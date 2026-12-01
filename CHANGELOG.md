@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-01
+
+### Changed
+
+- **EnvoyMesh 1.0.0** (desktop) — workspace version sync (`VERSION`, Tauri, packages, `ENVOYMESH_VERSION`)
+- Peer **envoy-harness 0.3.0** — lockfile metadata refresh (`package-lock.json` / `yarn.lock`); Mac/Win stage + verify scripts already cover `envoy-process` and need no structural change
+- EnvoyGo unchanged at **1.9.0+54** (no mobile release in this cut)
+
+### Fixed
+
+- Desktop Social reconnect after long idle (faster loopback backoff, heartbeat, wake, grace splash, Tauri re-arm)
+- macOS packaging nested codesign re-seal after app-bundle signing
+
 ## [0.9.0] - 2026-11-27
 
 ### Changed

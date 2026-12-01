@@ -87,8 +87,8 @@ describe("discoverOpenClaw", () => {
 // ENVOY_TOOL_CATALOG — schema validation
 // =========================================================================
 describe("ENVOY_TOOL_CATALOG", () => {
-  it("contains 13 tools", () => {
-    expect(ENVOY_TOOL_CATALOG).toHaveLength(13);
+  it("contains 17 tools", () => {
+    expect(ENVOY_TOOL_CATALOG).toHaveLength(17);
   });
 
   it("every tool has required fields", () => {
@@ -124,6 +124,10 @@ describe("ENVOY_TOOL_CATALOG", () => {
     expect(names).toContain("knowledge.query");
     expect(names).toContain("mesh.intelligence_report");
     expect(names).toContain("mesh.get-digest");
+    expect(names).toContain("mesh.market.search");
+    expect(names).toContain("mesh.market.shortlist");
+    expect(names).toContain("chat.send");
+    expect(names).toContain("mesh.intro.run_autopilot");
     expect(names).toContain("mesh.task.propose");
     expect(names).toContain("mesh.chat_rag_search");
   });
@@ -181,7 +185,7 @@ describe("version negotiation", () => {
     const hello = {
       type: "hello",
       protocol: "envoy-openclaw/1.0",
-      envoyVersion: "0.9.0",
+      envoyVersion: "1.0.0",
       tools: "ENVOY_TOOL_CATALOG",
       modelConfig: null,
     };

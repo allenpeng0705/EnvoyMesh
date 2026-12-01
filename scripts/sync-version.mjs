@@ -95,6 +95,29 @@ function updateCargoVersion(filePath) {
   changed++
 }
 
+/** Keep the local `envoymesh` package entry in Cargo.lock aligned with Cargo.toml.
+ *  `updateCargoVersion` only edits Cargo.toml; leaving Cargo.lock stale makes
+ *  `cargo metadata` / package tooling disagree with tauri.conf until the next
+ *  `cargo generate-lockfile`. */
+function updateCargoLockPackageVersion(filePath, packageName = "envoymesh") {
+  let raw
+  try {
+    raw = readFileSync(filePath, "utf8")
+  } catch {
+    return
+  }
+  const pattern = new RegExp(
+    `(name = "${packageName}"\\nversion = )"([^"]*)"`,
+  )
+  const match = raw.match(pattern)
+  if (!match) return
+  if (match[2] === version) return
+  const updated = raw.replace(pattern, `$1"${version}"`)
+  writeFileSync(filePath, updated)
+  console.log(`  ✏️  ${packageName} version in ${filePath.replace(ROOT + "/", "")}`)
+  changed++
+}
+
 function updateGradleVersion(filePath) {
   const raw = readFileSync(filePath, "utf8")
   const updated = raw.replace(
@@ -178,8 +201,9 @@ for (const name of ["tauri.conf.json", "tauri.conf.slim.json", "tauri.conf.full.
   updateJsonVersion(join(tauriDir, name))
 }
 
-// ---- 4. Cargo.toml ----
+// ---- 4. Cargo.toml + Cargo.lock (local package entry) ----
 updateCargoVersion(join(tauriDir, "Cargo.toml"))
+updateCargoLockPackageVersion(join(tauriDir, "Cargo.lock"))
 
 // ---- 5. Android build.gradle ----
 const gradlePath = join(ROOT, "apps", "mobile", "android", "app", "build.gradle")
