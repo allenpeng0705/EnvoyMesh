@@ -238,6 +238,18 @@ export function buildServiceContextDeps(host: any): ServiceContextDeps {
             mergeAdvertisedDiscoveryTopics: (topics) =>
               host._mergeAdvertisedDiscoveryTopics(topics),
             hasPublicMarketShop: () => host._hasPublicMarketShop(),
+            listPublicLibraryAdvertiseEntries: () => {
+              const ownerId = host._profile?.owner.ownerId;
+              const entries = [
+                ...host._publishedLibraryStore.getEntries("local"),
+                ...(ownerId ? host._publishedLibraryStore.getEntries(ownerId) : []),
+              ];
+              return entries.map((e) => ({
+                title: e.title,
+                sensitivity: e.sensitivity,
+                published: true as const,
+              }));
+            },
           },
       agentSetup: {
             saveConfig: (config) => host._configStore.save(config),

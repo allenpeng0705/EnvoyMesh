@@ -363,9 +363,21 @@ export async function handleMeshPeerDiscoveredViaRuntime(
         return;
       }
     }
-    // Do NOT emit a pending placeholder here — pending→lost→rediscover
-    // cycles flash the Discover page after restart. The probe emits a
-    // single resolved or unreachable result when it finishes.
+    // Emit a provisional "Identifying…" card for LAN/mDNS so Discover is not
+    // blank while the profile probe dials. Resolved/unreachable replaces it.
+    // Skip for forced refresh (probe results arrive immediately) and for
+    // peers already under probe cooldown (handled above).
+    if (source === "mdns" && !opts?.force) {
+      ctx.emit("peer:discovered", {
+        nodeId: peerId,
+        ownerId: "",
+        displayName: "",
+        interests: [],
+        profileVisibility: "private",
+        discoverySource: "mdns",
+        profileStatus: "pending",
+      });
+    }
     if (opts?.force) {
       // Discover refresh awaits probes so hydrate can show results immediately.
       await ctx.probeNearbyPeerProfileAfterDiscovery(peerId, multiaddrs, opts);

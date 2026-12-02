@@ -119,6 +119,12 @@ describe("discovery probe E2E", () => {
     expect(enriched).toBeDefined();
     expect(enriched!.ownerId).toBe(bob.profile.owner.ownerId);
 
+    // Wave 1 hydrate: resolved nearby cards must survive getNearbyDiscoveredPeers.
+    const nearby = await alice.service.getNearbyDiscoveredPeers();
+    expect(nearby.some((p) => p.nodeId === bob.mesh.peerId && p.displayName === "Bob")).toBe(
+      true,
+    );
+
     unsubDiscover();
   }, 30_000);
 });

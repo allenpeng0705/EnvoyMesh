@@ -65,6 +65,8 @@ export const emptyHintsMessages = {
     "Wider search needs the public mesh. In Settings → Network, choose Explore public mesh, or paste a contact link from your friend.",
   widerExplorePublic:
     "Try Settings → Network → Explore public mesh if you want to search beyond your local Wi‑Fi.",
+  widerLanFast:
+    "You are on Same Wi‑Fi mode. To find people by shared interests across the internet, switch to Explore public mesh in Settings → Network.",
   widerNameMode:
     "Name search looks for usernames and display names. For hobbies and interests, your friend must be a contact or have said hello so their profile is synced.",
   widerTopicPublic:
@@ -74,6 +76,12 @@ export const emptyHintsMessages = {
   widerNoMatches: "No matches yet. Try a contact link from a friend, or People nearby on the same Wi‑Fi.",
   widerTopicContactsOnly:
     "Topic search is off in contacts-only mode. Paste a contact link or choose Friends on the internet in Settings → Network.",
+  widerOffline: "Node is still starting — try again in a moment.",
+  widerRelayNotReady:
+    "Still connecting to the mesh relay. Search again in a few seconds — Discover needs a live hop to find people across the internet.",
+  /** Both-sides checklist when Discover is empty (LAN + WAN). */
+  operatorChecklist:
+    "Both sides: Discoverable profile + shared interests; searcher on Explore public mesh (or a healthy relay with a live hop); same Wi‑Fi needs local discovery on and Refresh nearby.",
 } as const;
 
 export const networkPresetsMessages = {

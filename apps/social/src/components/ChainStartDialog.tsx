@@ -130,6 +130,8 @@ export function ChainStartDialog({
   const [criticality, setCriticality] = useState<"normal" | "high">("normal");
   /** Wait for defaults so the first preview uses the node default mode. */
   const [defaultsReady, setDefaultsReady] = useState(assignmentModeProp != null);
+  const [inviteBusy, setInviteBusy] = useState(false);
+  const [inviteCopied, setInviteCopied] = useState(false);
   const iterationTouchedRef = useRef(false);
   const assignmentModeTouchedRef = useRef(assignmentModeProp != null);
   const teamStrategyTouchedRef = useRef(false);
@@ -201,6 +203,24 @@ export function ChainStartDialog({
     [diagnosticsWorkers, workerCandidates],
   );
 
+  const handleCopyWorkerInvite = useCallback(async () => {
+    setInviteBusy(true);
+    try {
+      const result = await nodeService.createCompanyInvite({
+        note: "Team jobs worker invite",
+        expiresInHours: 72,
+      });
+      await navigator.clipboard.writeText(result.uri);
+      setInviteCopied(true);
+      showToast(t("chains.start.inviteCopied", "Invite link copied"), "success");
+      window.setTimeout(() => setInviteCopied(false), 4000);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : String(err), "error");
+    } finally {
+      setInviteBusy(false);
+    }
+  }, [nodeService, showToast, t]);
+
   const readinessPanel = (
     <FleetReadinessPanel
       readiness={readiness}
@@ -232,6 +252,69 @@ export function ChainStartDialog({
       onRefreshCards={onRefreshWorkers}
       onRetryProbe={onRetryReachability}
     />
+  );
+
+  const noWorkersHelp = (
+    <>
+      <h4 className="chain-start-no-workers__title">{t("chains.start.noWorkersTitle")}</h4>
+      <p className="chain-start-no-workers__desc">{t("chains.start.noWorkersDesc")}</p>
+      {workerCandidates.filter((w) => !w.isSelf && w.health.optIn).length > 0 ? (
+        <ul className="chain-start-no-workers__joined" data-testid="chain-start-joined-workers">
+          {workerCandidates
+            .filter((w) => !w.isSelf && w.health.optIn)
+            .slice(0, 6)
+            .map((w) => (
+              <li key={w.bond.peerOwnerId}>
+                {w.bond.displayName ?? w.card?.displayName ?? w.bond.peerOwnerId}
+                {w.health.onlineStatus === "online"
+                  ? ` · ${t("chains.start.contactReady")}`
+                  : ` · ${t("chains.start.contactNotSelectable")}`}
+              </li>
+            ))}
+        </ul>
+      ) : null}
+      <div className="chain-start-no-workers__actions">
+        {onOpenManageWorkers ? (
+          <button
+            type="button"
+            className="primary"
+            data-testid="chain-start-office-lan-cta"
+            onClick={() => {
+              onClose();
+              onOpenManageWorkers();
+            }}
+          >
+            {t("chains.start.openOfficeLan", "Set up Office LAN (≈10 min)")}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="secondary"
+          data-testid="chain-start-copy-invite"
+          disabled={inviteBusy}
+          onClick={() => void handleCopyWorkerInvite()}
+        >
+          {inviteBusy
+            ? t("chains.start.copyingInvite", "Creating invite…")
+            : inviteCopied
+              ? t("chains.start.inviteCopied", "Invite link copied")
+              : t("chains.start.copyInvite", "Copy worker invite link")}
+        </button>
+        {onOpenDiscover ? (
+          <button
+            type="button"
+            className="secondary"
+            data-testid="chain-start-open-discover"
+            onClick={() => {
+              onClose();
+              onOpenDiscover();
+            }}
+          >
+            {t("chains.start.openDiscover")}
+          </button>
+        ) : null}
+      </div>
+    </>
   );
 
   // System-recommended workers from the preview, keyed by agent peer id.
@@ -548,7 +631,10 @@ export function ChainStartDialog({
         {loading ? (
           <p>{t("chains.loading")}</p>
         ) : readiness.skipPreview ? (
-          <div data-testid="chain-start-no-workers">{readinessPanel}</div>
+          <div className="chain-start-no-workers" data-testid="chain-start-no-workers">
+            {noWorkersHelp}
+            {readinessPanel}
+          </div>
         ) : preview && !preview.ok ? (
           <>
             <p className="chain-start-error">{preview.reason ?? t("chains.start.previewFailed")}</p>
@@ -781,6 +867,7 @@ export function ChainStartDialog({
 
             {noWorkers ? (
               <div className="chain-start-no-workers" data-testid="chain-start-no-workers">
+                {noWorkersHelp}
                 {readinessPanel}
               </div>
             ) : (preview.diagnostics ?? []).length > 0 ? (

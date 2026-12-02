@@ -320,6 +320,7 @@ export interface NodeServiceClient {
   getChatDiagnostics(peerOwnerId?: string): Promise<ChatDiagnostics>;
   getConnectivityDiagnostics(): Promise<ConnectivityDiagnostics>;
   getCircuitReservationStatus(): Promise<CircuitReservationStatus>;
+  getDiscoveryStatus(): Promise<import("@envoymesh/api").DiscoveryStatus>;
 
   // Phase 40 — Agent Network Collaboration Layer
   chainPlan(params: ChainPlanParams): Promise<ChainPlanResult>;
@@ -1509,6 +1510,9 @@ function createWsNodeServiceClient(
     },
     async getCircuitReservationStatus() {
       return wsClient.rpc("getCircuitReservationStatus", {}) as Promise<CircuitReservationStatus>;
+    },
+    async getDiscoveryStatus() {
+      return wsClient.rpc("getDiscoveryStatus", {}) as Promise<import("@envoymesh/api").DiscoveryStatus>;
     },
     // Phase 40 — chain RPCs
     async chainPlan(params: ChainPlanParams) {

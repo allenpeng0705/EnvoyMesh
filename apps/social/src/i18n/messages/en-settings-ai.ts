@@ -1,6 +1,31 @@
 export const aiSettingsMessages = {
   title: "AI Assistant Settings",
   sectionDesc: "Configure how the AI responds on your behalf.",
+  engineHealth: {
+    heading: "Agent engines",
+    desc: "Green means ready. Yellow needs a next step. Grey is optional or off.",
+    openclaw: "EnvoyAI (OpenClaw)",
+    openclawOk: "Ready",
+    openclawNext: "Start EnvoyAI or check model settings",
+    harness: "Envoy harness (Coding)",
+    harnessOk: "Ready for Coding",
+    harnessNext: "Optional — enable under Coding tools",
+    ext: "Ext Agent",
+    extOk: "Bridge ready",
+    extNext: "Optional — install a sidecar CLI",
+    pi: "Pi",
+    piOk: "Ready",
+    piNext: "Optional — enable under Coding tools",
+    refresh: "Refresh status",
+  },
+  agentReady: {
+    heading: "Agent ready checklist",
+    home: "Home node online",
+    model: "Model provider configured",
+    openclaw: "EnvoyAI ready",
+    bond: "At least one bond (for mesh tools / Team jobs)",
+    join: "Join Agent Network (Team jobs → Manage workers) when you want to be a worker",
+  },
   codingAgents: {
     heading: "Coding tools",
     intro:

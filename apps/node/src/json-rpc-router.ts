@@ -896,6 +896,8 @@ export async function routeRpcMethod(
       return ns.getConnectivityDiagnostics();
     case "getCircuitReservationStatus":
       return ns.getCircuitReservationStatus();
+    case "getDiscoveryStatus":
+      return ns.getDiscoveryStatus();
     case "getBootstrapPeers":
       return ns.getBootstrapPeers();
     case "runCapabilityDiscovery":

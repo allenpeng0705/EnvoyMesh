@@ -88,10 +88,11 @@ export function resolveConnectivityRuntime(input: {
     enableDht,
     maxConnections: resolveMaxConnections(tuning),
     // Office LAN / lan-fast needs frequent multicast; optimized/smart presets
-    // otherwise slow mDNS to 45–120s and Discover feels "flaky".
+    // otherwise slow mDNS to 45–120s and Discover feels "flaky". Cap at 8s so
+    // Same Wi‑Fi peers show up within ~30s of both nodes starting.
     mdnsIntervalMs:
       profile === "lan-fast"
-        ? Math.min(resolveMdnsIntervalMs(tuning), 12_000)
+        ? Math.min(resolveMdnsIntervalMs(tuning), 8_000)
         : resolveMdnsIntervalMs(tuning),
     capabilityDiscoveryIntervalMs: capabilityBase,
     capabilityDiscoveryJitterMs: DEFAULT_CAPABILITY_DISCOVERY_JITTER_MS,

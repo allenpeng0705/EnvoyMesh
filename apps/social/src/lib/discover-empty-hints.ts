@@ -53,7 +53,14 @@ export function widerEmptyHint(ctx: DiscoverEmptyContext, t: TFunction): string 
 
   if (profile === "contacts-only" || profile === "relay-only") {
     lines.push(t("emptyHints.widerContactsOnly"));
-  } else if (profile !== "wan-default" && profile !== "lan-fast") {
+  } else if (profile === "lan-fast") {
+    lines.push(
+      t(
+        "emptyHints.widerLanFast",
+        "You are on Same Wi‑Fi mode. To find people by shared interests across the internet, switch to Explore public mesh in Settings → Network.",
+      ),
+    );
+  } else if (profile !== "wan-default") {
     lines.push(t("emptyHints.widerExplorePublic"));
   }
 
@@ -71,10 +78,39 @@ export function widerEmptyHint(ctx: DiscoverEmptyContext, t: TFunction): string 
   return lines.join(" ");
 }
 
+/** True when Discover should offer a one-click switch to wan-default. */
+export function shouldOfferWanDefaultCta(ctx: DiscoverEmptyContext): boolean {
+  if (ctx.nodeStatus !== "running") return false;
+  const profile = discoveryProfile(ctx.nodeConfig);
+  return profile === "lan-fast" || profile === "contacts-only" || profile === "relay-only";
+}
+
+/** True when profile is not public but user has interests — offer Discoverable. */
+export function shouldOfferDiscoverableCta(ctx: DiscoverEmptyContext): boolean {
+  if (ctx.nodeStatus !== "running") return false;
+  // Profile still hydrating — show the CTA; click toasts "still loading".
+  if (!ctx.humanProfile) return true;
+  const visibility = ctx.humanProfile.profileVisibility ?? "private";
+  if (visibility === "public") return false;
+  const interests = [
+    ...(ctx.humanProfile.hobbies ?? []),
+    ...(ctx.humanProfile.knowledge ?? []),
+  ];
+  return interests.length > 0;
+}
+
 export function widerTopicHint(ctx: DiscoverEmptyContext, t: TFunction): string | null {
   const profile = discoveryProfile(ctx.nodeConfig);
   if (profile === "contacts-only") {
     return t("emptyHints.widerTopicContactsOnly");
   }
   return null;
+}
+
+/** Operator checklist shown under Discover empty / troubleshooter. */
+export function discoverOperatorChecklist(t: TFunction): string {
+  return t(
+    "emptyHints.operatorChecklist",
+    "Both sides: Discoverable profile + shared interests; searcher on Explore public mesh (or a healthy relay with a live hop); same Wi‑Fi needs local discovery on and Refresh nearby.",
+  );
 }

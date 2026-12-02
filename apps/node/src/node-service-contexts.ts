@@ -220,6 +220,7 @@ export interface CapabilityDiscoveryContextDeps {
   getProductDir: CapabilityDiscoveryContext["getProductDir"];
   mergeAdvertisedDiscoveryTopics?: CapabilityDiscoveryContext["mergeAdvertisedDiscoveryTopics"];
   hasPublicMarketShop?: CapabilityDiscoveryContext["hasPublicMarketShop"];
+  listPublicLibraryAdvertiseEntries?: CapabilityDiscoveryContext["listPublicLibraryAdvertiseEntries"];
 }
 
 export interface AgentSetupContextDeps {
@@ -826,6 +827,9 @@ export function buildCapabilityDiscoveryContext(deps: CapabilityDiscoveryContext
       : undefined,
     hasPublicMarketShop: deps.hasPublicMarketShop
       ? () => deps.hasPublicMarketShop!()
+      : undefined,
+    listPublicLibraryAdvertiseEntries: deps.listPublicLibraryAdvertiseEntries
+      ? () => deps.listPublicLibraryAdvertiseEntries!()
       : undefined,
   };
 }

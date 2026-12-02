@@ -699,6 +699,9 @@ export class DirectCallClient implements NodeServiceClient {
   async getCircuitReservationStatus() {
     return this._ns.getCircuitReservationStatus();
   }
+  async getDiscoveryStatus() {
+    return this._ns.getDiscoveryStatus();
+  }
 
   async discoverCapabilityTopic(params: Parameters<NodeService["discoverCapabilityTopic"]>[0]) {
     return this._ns.discoverCapabilityTopic(params);

@@ -94,6 +94,12 @@ export function AgentNetworkSettingsModal({ onClose }: AgentNetworkSettingsModal
 
           <>
             <p className="an-modal__intro">{t("chains.manageWorkers.intro")}</p>
+            <p className="an-modal__promo" data-testid="an-modal-office-lan-promo">
+              {t(
+                "chains.manageWorkers.officeLanFirst",
+                "Start here for a same-Wi-Fi team: enable Office LAN on each desk, share the fleet token, then refresh workers.",
+              )}
+            </p>
 
               <OfficeLanPresetSection />
 

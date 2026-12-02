@@ -94,6 +94,25 @@ describe("runCapabilityDiscoveryCycleViaRuntime", () => {
     expect(callArg.options.source).toBe("periodic");
     expect(callArg.options.runFind).toBe(false);
   });
+
+  it("merges public library title topics into capability advertise (Wave 2C race fix)", async () => {
+    const merge = vi.fn();
+    await runCapabilityDiscoveryCycleViaRuntime(
+      makeCtx({
+        listPublicLibraryAdvertiseEntries: () => [
+          { title: "Open jazz practice notes", sensitivity: "public", published: true },
+          { title: "Secret diary", sensitivity: "private", published: true },
+        ],
+        mergeAdvertisedDiscoveryTopics: merge,
+      }),
+      "periodic",
+      { connectivityRuntime: baseConnectivityRuntime as never, runFind: false },
+    );
+    expect(merge).toHaveBeenCalledTimes(1);
+    const topics = merge.mock.calls[0]?.[0] as string[];
+    expect(topics.some((t) => /jazz|practice|notes|open/i.test(t))).toBe(true);
+    expect(topics.every((t) => !/secret|diary/i.test(t))).toBe(true);
+  });
 });
 
 describe("startCapabilityDiscoverySchedulerViaRuntime", () => {

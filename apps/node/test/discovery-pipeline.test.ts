@@ -3,7 +3,7 @@
  * runs when a peer is discovered via libp2p (mDNS, DHT, bootstrap).
  *
  * Validates:
- * - No pending peer:discovered placeholder (avoids Discover UI flash)
+ * - Provisional pending peer:discovered for LAN/mDNS (Identifying… cards)
  * - Infrastructure filtering (bootstrap / relay peers excluded from UI)
  * - Self-peer exclusion
  * - Background bookkeeping (seed store, peer directory, dial hints)
@@ -67,16 +67,36 @@ const LOOPBACK_MULTIADDRS = ["/ip4/127.0.0.1/tcp/4001/p2p/12D3KooWSelf"];
 // ---------------------------------------------------------------------------
 
 describe("handleMeshPeerDiscoveredViaRuntime", () => {
-  // ---- No pending placeholder (avoids Discover page flash) ----------------
+  // ---- Provisional Identifying… card for LAN/mDNS -------------------------
 
-  it("does not emit a pending peer:discovered placeholder", async () => {
+  it("emits a pending peer:discovered placeholder for LAN/mDNS peers", async () => {
     const ctx = mockContext();
     await handleMeshPeerDiscoveredViaRuntime(ctx, "12D3KooWPeerA", LAN_MULTIADDRS);
 
+    expect(ctx.emit).toHaveBeenCalledWith(
+      "peer:discovered",
+      expect.objectContaining({
+        nodeId: "12D3KooWPeerA",
+        profileStatus: "pending",
+        discoverySource: "mdns",
+      }),
+    );
+    expect(ctx.probeNearbyPeerProfileAfterDiscovery).toHaveBeenCalledWith(
+      "12D3KooWPeerA",
+      LAN_MULTIADDRS,
+    );
+  });
+
+  it("does not emit pending placeholder on forced refresh (probe resolves immediately)", async () => {
+    const ctx = mockContext();
+    await handleMeshPeerDiscoveredViaRuntime(ctx, "12D3KooWPeerA", LAN_MULTIADDRS, {
+      force: true,
+    });
     expect(ctx.emit).not.toHaveBeenCalled();
     expect(ctx.probeNearbyPeerProfileAfterDiscovery).toHaveBeenCalledWith(
       "12D3KooWPeerA",
       LAN_MULTIADDRS,
+      { force: true },
     );
   });
 
@@ -103,6 +123,15 @@ describe("handleMeshPeerDiscoveredViaRuntime", () => {
     await handleMeshPeerDiscoveredViaRuntime(ctx, "12D3KooWPeerC", CIRCUIT_MULTIADDRS);
 
     expect(ctx.emit).not.toHaveBeenCalled();
+  });
+
+  it("does NOT emit pending Identifying for public DHT (unknown) peers", async () => {
+    const ctx = mockContext();
+    await handleMeshPeerDiscoveredViaRuntime(ctx, "12D3KooWPeerB", PUBLIC_MULTIADDRS);
+
+    // Probe may still run, but Wave 1 must not flood Discover with DHT placeholders.
+    expect(ctx.emit).not.toHaveBeenCalled();
+    expect(ctx.probeNearbyPeerProfileAfterDiscovery).toHaveBeenCalled();
   });
 
   // ---- Self-peer exclusion ----------------------------------------------
@@ -293,7 +322,10 @@ describe("handleMeshPeerDiscoveredViaRuntime", () => {
 
     await handleMeshPeerDiscoveredViaRuntime(ctx, "12D3KooWPeerA", LAN_MULTIADDRS);
 
-    expect(ctx.emit).not.toHaveBeenCalled();
+    expect(ctx.emit).toHaveBeenCalledWith(
+      "peer:discovered",
+      expect.objectContaining({ profileStatus: "pending", discoverySource: "mdns" }),
+    );
     expect(probe).toHaveBeenCalledWith("12D3KooWPeerA", LAN_MULTIADDRS);
   });
 
@@ -337,7 +369,10 @@ describe("handleMeshPeerDiscoveredViaRuntime", () => {
 
     await handleMeshPeerDiscoveredViaRuntime(ctx, "12D3KooWPeerA", LAN_MULTIADDRS);
 
-    expect(ctx.emit).not.toHaveBeenCalled();
+    expect(ctx.emit).toHaveBeenCalledWith(
+      "peer:discovered",
+      expect.objectContaining({ profileStatus: "pending", discoverySource: "mdns" }),
+    );
     expect(probe).toHaveBeenCalledWith("12D3KooWPeerA", LAN_MULTIADDRS);
   });
 

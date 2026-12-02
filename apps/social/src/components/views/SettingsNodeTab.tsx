@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useNodeState } from "../../context/NodeStateContext.js";
 import { useT } from "../../context/I18nContext.js";
+import { useToastOptional } from "../../hooks/useToast.js";
 import {
   useNodeService,
   useShareOffers,
@@ -68,6 +69,7 @@ function loadWanTwoNatChecklistDone(): Record<string, boolean> {
 
 export function SettingsNodeTab() {
   const t = useT();
+  const { showToast } = useToastOptional();
   const nodeService = useNodeService();
   const { nodeConfig, nodeStatus, peerId, bridgeStatus, refreshNodeConfig, connectionStatus, refreshConnectionStatus, bonds, appSettings, setAppSettings } =
     useNodeState();
@@ -930,6 +932,7 @@ export function SettingsNodeTab() {
         <p className="section-desc">
           {t("settings.network.trustMatching.desc")}
         </p>
+        <MeetPeoplePresetButton updateNodeConfig={updateNodeConfig} showToast={showToast} />
         <div className="settings-toggle-row">
           <div className="toggle-info">
             <strong>{t("settings.network.trustMatching.trustMode")}</strong>
@@ -2058,6 +2061,58 @@ export function SettingsNodeTab() {
         refreshNodeConfig={refreshNodeConfig}
       />
     </>
+  );
+}
+
+/**
+ * "Help me meet people" one-click Trust + friend-autopilot preset.
+ * Exported so the click → `meetPeoplePresetPatch` → `updateNodeConfig`
+ * path can be tested without mounting the full SettingsNodeTab.
+ */
+export function MeetPeoplePresetButton({
+  updateNodeConfig,
+  showToast,
+}: {
+  updateNodeConfig: (partial: Partial<NodeConfig>) => Promise<void>;
+  showToast?: (message: string, type?: "success" | "error" | "info") => void;
+}) {
+  const t = useT();
+  return (
+    <div className="settings-actions" style={{ marginBottom: "12px" }}>
+      <button
+        type="button"
+        className="btn-secondary btn-small"
+        data-testid="meet-people-preset"
+        onClick={() => {
+          void (async () => {
+            try {
+              const { meetPeoplePresetPatch } = await import("@envoymesh/api");
+              await updateNodeConfig(meetPeoplePresetPatch());
+              showToast?.(
+                t(
+                  "settings.network.trustMatching.meetPeopleApplied",
+                  "Help me meet people is on — Trust mode and daily friend suggestions are enabled.",
+                ),
+                "success",
+              );
+            } catch (err) {
+              showToast?.(
+                err instanceof Error ? err.message : String(err),
+                "error",
+              );
+            }
+          })();
+        }}
+      >
+        {t("settings.network.trustMatching.meetPeoplePreset", "Help me meet people")}
+      </button>
+      <p className="settings-hint" style={{ marginTop: "6px" }}>
+        {t(
+          "settings.network.trustMatching.meetPeoplePresetHint",
+          "Turns on Trust mode and a daily friend-finding pass. You still approve hellos and bonds.",
+        )}
+      </p>
+    </div>
   );
 }
 

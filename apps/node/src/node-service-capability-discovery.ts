@@ -34,6 +34,7 @@ import type {
 } from "@envoymesh/protocol";
 import { join } from "node:path";
 import { createWebContentStore } from "./web-content-store.js";
+import { collectPublicLibraryTopics } from "./public-library-topics.js";
 
 export interface CapabilityDiscoveryContext {
   /** Live mesh instance (or undefined when stopped). */
@@ -60,6 +61,16 @@ export interface CapabilityDiscoveryContext {
   mergeAdvertisedDiscoveryTopics?(topics: string[]): void;
   /** True when local shop has ≥1 active/reserved public listing (advertise `market:shop`). */
   hasPublicMarketShop?(): Promise<boolean>;
+  /**
+   * Public published library titles for Wave 2C stranger topic advertise.
+   * Included in the capability scope so the periodic cycle does not wipe
+   * topics written by {@code publishDocument}.
+   */
+  listPublicLibraryAdvertiseEntries?(): Array<{
+    title?: string;
+    sensitivity?: string;
+    published?: boolean;
+  }>;
 }
 
 /** Subset of `HumanProfilePayload` consumed by the discovery scheduler. */
@@ -124,6 +135,17 @@ export async function runCapabilityDiscoveryCycleViaRuntime(
     }
   } catch {
     // Non-fatal — shop advertise is best-effort.
+  }
+  // Wave 2C — public library titles share the capability relay scope.
+  // Include them here so the periodic replace does not erase post-publish advertise.
+  try {
+    const libraryEntries = ctx.listPublicLibraryAdvertiseEntries?.() ?? [];
+    const libraryTopics = collectPublicLibraryTopics(libraryEntries);
+    if (libraryTopics.length > 0) {
+      finalTopics = [...finalTopics, ...libraryTopics];
+    }
+  } catch {
+    // Non-fatal — library advertise is best-effort.
   }
   await runCapabilityDiscoveryCycle({
     mesh: mesh as never,

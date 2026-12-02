@@ -37,6 +37,11 @@ import type {
 import { isFamilyThreadKey, OWNER_FAMILY_PROFILE_ID } from "@envoymesh/api";
 import { parseNodeStatusFromRpc } from "../lib/effective-node-status.js";
 import { isStrangerInboxCandidate } from "../lib/inbox-pending-filter.js";
+import {
+  filterDiscoverNearbyCards,
+  isDiscoverNearbyCard,
+  mergeIncomingNearbyPeer,
+} from "../lib/nearby-discovered-filter.js";
 import { WS_HYDRATION_HOLD_MS } from "../lib/ws-reconnect-policy.js";
 import { NodeStateContext, type NodeStateValue } from "./node-state-context.js";
 
@@ -336,51 +341,28 @@ export function NodeStateProvider({ children }: { children: ReactNode }) {
   // People on this network — hydrate once, then stay static until the user
   // taps Refresh. Live peer:discovered/lost used to flood the list with
   // thousands of unreachable DHT probes and wipe real names like Allen.
+  // Wave 1: also keep provisional LAN "Identifying…" (pending) cards.
   useEffect(() => {
     if (!wsTransportOpen) return;
     const selfOwnerId = humanProfile?.ownerId?.trim() ?? "";
     let cancelled = false;
 
-    const onlyPeople = (peers: PeerSearchResult[]): PeerSearchResult[] => {
-      const byId = new Map<string, PeerSearchResult>();
-      for (const peer of peers) {
-        if (!peer?.nodeId) continue;
-        if (selfOwnerId && peer.ownerId === selfOwnerId) continue;
-        if (peer.profileStatus !== "resolved") continue;
-        if (!peer.ownerId?.trim()) continue;
-        byId.set(peer.nodeId, peer);
-      }
-      return [...byId.values()];
-    };
-
     void nodeService
       .getNearbyDiscoveredPeers()
       .then((peers) => {
         if (cancelled) return;
-        setDiscoveredPeers(onlyPeople(peers ?? []));
+        setDiscoveredPeers(filterDiscoverNearbyCards(peers ?? [], selfOwnerId));
       })
       .catch(() => undefined);
 
-    // Accept rare resolved people after hydrate; never pending/unreachable noise.
+    // Resolved people + provisional mDNS pending cards; never unreachable/DHT noise.
     const unsub1 = nodeService.on("peer:discovered", (data: any) => {
-      if (selfOwnerId && data.ownerId === selfOwnerId) return;
       const nodeId = typeof data?.nodeId === "string" ? data.nodeId : "";
       if (!nodeId) return;
-      if (data.profileStatus !== "resolved" || !data.ownerId?.trim()) return;
-      setDiscoveredPeers((prev) => {
-        const existing = prev.find((p) => p.nodeId === nodeId);
-        if (existing) {
-          if (
-            existing.ownerId === (data.ownerId ?? "") &&
-            existing.displayName === (data.displayName ?? "") &&
-            existing.username === data.username
-          ) {
-            return prev;
-          }
-          return prev.map((p) => (p.nodeId === nodeId ? { ...p, ...data } : p));
-        }
-        return [...prev, data as PeerSearchResult];
-      });
+      if (!isDiscoverNearbyCard(data, selfOwnerId)) return;
+      setDiscoveredPeers((prev) =>
+        mergeIncomingNearbyPeer(prev, data as PeerSearchResult) as PeerSearchResult[],
+      );
     });
 
     // Never remove an identified person on peer:lost — mDNS churn was
@@ -395,17 +377,11 @@ export function NodeStateProvider({ children }: { children: ReactNode }) {
     const selfOwnerId = humanProfile?.ownerId?.trim() ?? "";
     const result = await nodeService.refreshNearbyDiscovery();
     const peers = await nodeService.getNearbyDiscoveredPeers().catch(() => []);
-    const next: PeerSearchResult[] = [];
-    for (const peer of peers ?? []) {
-      if (!peer?.nodeId) continue;
-      if (selfOwnerId && peer.ownerId === selfOwnerId) continue;
-      if (peer.profileStatus !== "resolved" || !peer.ownerId?.trim()) continue;
-      next.push(peer);
-    }
+    const next = filterDiscoverNearbyCards(peers ?? [], selfOwnerId);
     setDiscoveredPeers(next);
     return {
       peered: result?.peered ?? 0,
-      resolved: result?.resolved ?? next.length,
+      resolved: result?.resolved ?? next.filter((p) => p.profileStatus === "resolved").length,
       unreachable: result?.unreachable ?? 0,
     };
   }, [nodeService, humanProfile?.ownerId]);

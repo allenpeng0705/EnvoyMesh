@@ -88,6 +88,7 @@ export * from "./social-proxy-session.js";
 export * from "./document-acquisition.js";
 export * from "./friend-autopilot.js";
 export * from "./social-proxy-schedule.js";
+export * from "./meet-people-preset.js";
 export * from "./bonded-resource-shortlist-schedule.js";
 export * from "./ipfs-pinning.js";
 export * from "./wan-join-invite.js";

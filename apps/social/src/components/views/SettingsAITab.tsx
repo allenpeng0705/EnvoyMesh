@@ -8,6 +8,7 @@ import {
 } from "../../hooks/useNodeService.js";
 import { useOptimisticToggle } from "../../hooks/useOptimisticToggle.js";
 import { AgentSettings } from "./settings/AgentSettings.js";
+import { AgentEngineHealth } from "./settings/AgentEngineHealth.js";
 import { CodingAgentsSettings } from "./settings/CodingAgentsSettings.js";
 import { SocialProxySessionsPanel } from "./settings/SocialProxySessionsPanel.js";
 import { ConfirmDialog } from "../ConfirmDialog.js";
@@ -4539,6 +4540,9 @@ export function SettingsAITab() {
         <h3>{t("settings.ai.title")}</h3>
         <p className="section-desc">{t("settings.ai.sectionDesc")}</p>
       </section>
+
+      {/* Wave 3 — engine health + Agent-ready checklist before detailed knobs. */}
+      <AgentEngineHealth />
 
       {/* ============================================================
        * Section order is "frequent first, defaults last":

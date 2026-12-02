@@ -295,8 +295,12 @@ export const chainsMessages = {
     previewFailed: "Could not preview plan",
     noWorkersTitle: "No workers found",
     noWorkersDesc:
-      "No Agent Network workers are available. Enable Join Agent Network so your agent can work on team jobs, or bond contacts who have joined.",
+      "No Agent Network workers are available yet. For same-Wi-Fi desks, use Office LAN (Join + LAN auto-bond). Or copy a worker invite link for a contact to redeem, then ask them to turn on Join Agent Network.",
     noWorkersToast: "No workers available — enable Join Agent Network, or ask contacts to join",
+    openOfficeLan: "Set up Office LAN (≈10 min)",
+    copyInvite: "Copy worker invite link",
+    copyingInvite: "Creating invite…",
+    inviteCopied: "Invite link copied",
     openDiscover: "Open Discover",
     workersTitle: "Worker candidates",
     workersDesc: "Bonded contacts who can join this team job. The system auto-assigns based on skills.",
@@ -479,6 +483,8 @@ export const chainsMessages = {
     title: "Manage workers & network",
     intro:
       "Bring more workers online and configure how your node connects with them. For most teams, Office LAN is all you need.",
+    officeLanFirst:
+      "Start here for a same-Wi-Fi team: enable Office LAN on each desk, share the fleet token, then refresh workers.",
     advancedGroup: "Advanced",
   },
   readiness: {

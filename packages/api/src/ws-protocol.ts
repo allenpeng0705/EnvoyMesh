@@ -224,6 +224,7 @@ export type ProductRpcMethods =
   | "getChatDiagnostics"
   | "getConnectivityDiagnostics"
   | "getCircuitReservationStatus"
+  | "getDiscoveryStatus"
   | "getBootstrapPeers"
   | "runCapabilityDiscovery"
   | "discoverCapabilityTopic"

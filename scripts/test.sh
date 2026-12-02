@@ -442,6 +442,7 @@ if [ "$E2E" = "1" ] && [ "$SKIP_PLAYWRIGHT" != "1" ] && [ "$BAIL_OUT" != "1" ] &
     apps/node/test/webrtc-call-e2e.test.ts
     apps/node/test/social-ui-e2e.test.ts
     apps/node/test/terminal-playwright-browser.test.ts
+    apps/node/test/discover-cta-playwright-e2e.test.ts
   )
   if ! ls "$HOME/Library/Caches/ms-playwright" >/dev/null 2>&1 \
      && ! ls "$HOME/.cache/ms-playwright" >/dev/null 2>&1; then

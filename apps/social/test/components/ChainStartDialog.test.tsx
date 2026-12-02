@@ -12,18 +12,21 @@ const mocks = vi.hoisted(() => {
   const chainStartFromGoal = vi.fn();
   const chainSaveRecipe = vi.fn();
   const chainGetDefaults = vi.fn();
+  const createCompanyInvite = vi.fn();
   const showToast = vi.fn();
   return {
     chainPreviewGoal,
     chainStartFromGoal,
     chainSaveRecipe,
     chainGetDefaults,
+    createCompanyInvite,
     showToast,
     nodeService: {
       chainPreviewGoal,
       chainStartFromGoal,
       chainSaveRecipe,
       chainGetDefaults,
+      createCompanyInvite,
     },
   };
 });
@@ -48,6 +51,14 @@ beforeEach(() => {
   mocks.chainSaveRecipe.mockReset();
   mocks.showToast.mockReset();
   mocks.chainGetDefaults.mockReset();
+  mocks.createCompanyInvite.mockReset();
+  mocks.createCompanyInvite.mockResolvedValue({
+    invite: { inviteId: "inv_1" },
+    uri: "envoy://invite?token=abc",
+  });
+  Object.assign(navigator, {
+    clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
+  });
   mocks.chainGetDefaults.mockResolvedValue({
     defaults: { awardMode: "direct", showCostUi: false, iterationMaxRounds: 1 },
   });
@@ -137,8 +148,54 @@ describe("ChainStartDialog", () => {
     await waitFor(() => {
       expect(screen.getByTestId("chain-start-no-workers")).toBeTruthy();
       expect(screen.getByTestId("fleet-readiness-panel")).toBeTruthy();
+      expect(screen.getByTestId("chain-start-joined-workers")).toBeTruthy();
+      expect(screen.getByTestId("chain-start-copy-invite")).toBeTruthy();
     });
     expect(mocks.chainPreviewGoal).toHaveBeenCalled();
+  });
+
+  it("no_workers Office LAN CTA opens manage workers and invite copies a link", async () => {
+    const { ChainStartDialog } = await import("../../src/components/ChainStartDialog.js");
+    mocks.chainPreviewGoal.mockResolvedValue({
+      ok: true,
+      subtasks: [
+        {
+          subtaskId: "st1",
+          depth: 0,
+          requiredSkill: "task.execute",
+          objective: "Do the thing",
+          workerCount: 0,
+        },
+      ],
+    });
+    const onClose = vi.fn();
+    const onOpenManageWorkers = vi.fn();
+    renderDialog(
+      <ChainStartDialog
+        goal="Ship a team job"
+        onClose={onClose}
+        onOpenManageWorkers={onOpenManageWorkers}
+        localJoinEnabled={true}
+        engineReady={true}
+        bondedPeerCount={0}
+        workerCandidates={[]}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("chain-start-office-lan-cta")).toBeTruthy();
+      expect(screen.getByTestId("chain-start-copy-invite")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByTestId("chain-start-copy-invite"));
+    await waitFor(() => {
+      expect(mocks.createCompanyInvite).toHaveBeenCalled();
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith("envoy://invite?token=abc");
+    });
+
+    fireEvent.click(screen.getByTestId("chain-start-office-lan-cta"));
+    expect(onClose).toHaveBeenCalled();
+    expect(onOpenManageWorkers).toHaveBeenCalled();
   });
 
   it("allows start when at least one worker is available", async () => {

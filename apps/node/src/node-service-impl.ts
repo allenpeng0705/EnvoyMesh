@@ -406,6 +406,12 @@ import { isMeshReadyForSponsorBond } from "./mesh-readiness.js";
 import { bondTrace } from "./bond-trace.js";
 import { formatSkillResult, StructuredResultError } from "./skill-result-formatter.js";
 import { seedAddrsForDiscoveryProfile, peerDiscoverySourceFromMultiaddrs, shouldPersistPeerDiscoverySeeds } from "./peer-discovery-telemetry.js";
+import {
+  filterNearbyHydrateCards,
+  shouldKeepNearbyAfterRefresh,
+  shouldKeepNearbyOnPeerLost,
+  shouldKeepStickyNearbyCard,
+} from "./nearby-hydrate-filter.js";
 import { resolveBootstrapAddresses, looksLikeDomain } from "./bootstrap-resolver.js";
 import { createInboundMessageGuard, type InboundMessageGuard } from "./inbound-guard.js";
 import { backfillBundledSponsorPeerAddresses, loadBundledSponsorFriendParsed, selectBundledSponsorBackfillAddrs } from "./bundled-sponsor-friend-loader.js";
@@ -1068,8 +1074,11 @@ import {
   syncDiscoveryTopics,
   queryRelayLookupWithDeps,
   resolveRelayClientControlTargets,
+  getRelayClientAdvertisedTopics,
+  getRelayClientAdvertisedTopicsForScope,
   type RelayClientCycleDeps,
 } from "./relay-client-cycle.js";
+import { discoveryProfileUsesDht } from "@envoymesh/api";
 import { createRelayRosterFeed } from "./relay-roster-feed.js";
 import { reloadRelayControlTargets } from "./relay-targets-reload.js";
 import { createVouchedRelayHintStore } from "./relay-hint-promote.js";
@@ -1146,6 +1155,7 @@ import {
   updateProfileGalleryPhotoVisibilityViaRuntime,
   upsertProfileGalleryPhotoViaRuntime,
   buildIdentityContext,
+  hasPublicDiscoveryReachability,
   type IdentityContext,
 } from "./node-service-identity.js";
 
@@ -2814,7 +2824,55 @@ class NodeServiceImpl implements NodeService {
     this.on("bond:established", (data) => {
       const peer = typeof data?.peerOwnerId === "string" ? data.peerOwnerId : "";
       this._bondAgentNetworkRefresh?.schedule(peer ? `bond:${peer}` : "bond");
+      // Wave 2B — one-shot Friends' library probe so Activity can suggest
+      // "ask their library about …" right after hello accept.
+      if (peer) {
+        void this._runPostBondLibraryShortlist(peer).catch((err) => {
+          console.warn(
+            `[bond] post-bond library shortlist failed: ${err instanceof Error ? err.message : String(err)}`,
+          );
+        });
+      }
     });
+  }
+
+  /** After a new bond, scan that peer's published library against owner interests. */
+  private async _runPostBondLibraryShortlist(peerOwnerId: string): Promise<void> {
+    const human = await this.getHumanProfile().catch(() => null);
+    const interests = [
+      ...(human?.hobbies ?? []),
+      ...(human?.knowledge ?? []),
+    ]
+      .map((s) => String(s).trim())
+      .filter(Boolean)
+      .slice(0, 3);
+    if (interests.length === 0) return;
+    const store = this._agentActivityStore;
+    if (!store) return;
+    const { recordBondedResourceShortlist } = await import("./agent-activity-hooks.js");
+    for (const topic of interests) {
+      const peers = await this.discoverPublishedLibrary({
+        fileTitleQuery: topic,
+        maxResultsPerPeer: 2,
+        overallTimeoutMs: 15_000,
+      });
+      const hit = peers.find((p) => p.peerOwnerId === peerOwnerId && p.files.length > 0);
+      if (!hit) continue;
+      const file = hit.files[0]!;
+      await recordBondedResourceShortlist(
+        store,
+        {
+          title: file.title || file.relativePath,
+          remoteOwnerId: peerOwnerId,
+          remoteDisplayName: hit.displayName,
+          matchedTopic: topic,
+          documentId: file.documentId,
+          score: 0.8,
+        },
+        (rec) => this.emit("agent:activity", rec),
+      );
+      break;
+    }
   }
 
   // ============================================
@@ -3193,9 +3251,12 @@ class NodeServiceImpl implements NodeService {
     void this._lanDiscoverySweepOnce();
   }
 
+  private _lastLanDiscoverySweepAt: string | undefined;
+
   private async _lanDiscoverySweepOnce(): Promise<void> {
     if (this._nodeStatus !== "running" || !this._mesh) return;
     this._lanDiscoverySweepTick += 1;
+    this._lastLanDiscoverySweepAt = new Date().toISOString();
     const force = this._lanDiscoverySweepTick % LAN_DISCOVERY_SWEEP_FORCE_EVERY_N === 0;
     try {
       if (force) {
@@ -10690,7 +10751,40 @@ class NodeServiceImpl implements NodeService {
 
   /** Restore the published library from disk (if present). */
   async loadPublishedLibraryFromDisk(): Promise<void> {
-    return loadPublishedLibraryFromDiskViaRuntime(this._persistenceContext());
+    await loadPublishedLibraryFromDiskViaRuntime(this._persistenceContext());
+    // Re-advertise public titles after restart so stranger topic search works
+    // without waiting for a fresh publishDocument.
+    await this._advertisePublicLibraryTopics();
+  }
+
+  /** Wave 2C — stranger-safe public catalog topics (titles only, no bytes). */
+  private async _advertisePublicLibraryTopics(): Promise<void> {
+    // `publish()` stores under the synthetic "local" key; peer catalogs use ownerId.
+    const ownerId = this._profile?.owner.ownerId;
+    try {
+      const { collectPublicLibraryTopics } = await import("./public-library-topics.js");
+      const entries = [
+        ...this._publishedLibraryStore.getEntries("local"),
+        ...(ownerId ? this._publishedLibraryStore.getEntries(ownerId) : []),
+      ];
+      const libraryTopics = collectPublicLibraryTopics(
+        entries.map((e) => ({
+          title: e.title,
+          sensitivity: e.sensitivity,
+          published: true,
+        })),
+      );
+      if (libraryTopics.length === 0) return;
+      // Union into the capability scope — a bare replace would wipe hobbies /
+      // web / market topics already advertised by the capability cycle (and
+      // the reverse race is handled by listing library entries in that cycle).
+      const existing = getRelayClientAdvertisedTopicsForScope("capability");
+      this._mergeAdvertisedDiscoveryTopics([...existing, ...libraryTopics]);
+    } catch (err) {
+      console.warn(
+        `[publish] public library topic advertise failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
   }
 
   async publishDocument(input: {
@@ -10702,6 +10796,7 @@ class NodeServiceImpl implements NodeService {
     if (!ownerId) throw new Error("owner profile not loaded");
     const entry = this._publishedLibraryStore.publish(input);
     await this._publishedLibraryStore.persist();
+    await this._advertisePublicLibraryTopics();
     return entry;
   }
 
@@ -11929,11 +12024,9 @@ class NodeServiceImpl implements NodeService {
     return this._discoveryRuntime().searchPeers(query);
   }
 
-  /** Snapshot of identifiable People-on-this-network cards for UI hydrate. */
+  /** Snapshot of People-on-this-network cards for UI hydrate (resolved + pending Identifying…). */
   async getNearbyDiscoveredPeers(): Promise<PeerSearchResult[]> {
-    return [...this._nearbyDiscoveredByPeerId.values()].filter(
-      (p) => p.profileStatus === "resolved" && Boolean(p.ownerId?.trim()),
-    );
+    return filterNearbyHydrateCards([...this._nearbyDiscoveredByPeerId.values()]);
   }
 
   /**
@@ -12003,9 +12096,10 @@ class NodeServiceImpl implements NodeService {
       (p) => p.profileStatus === "resolved" && Boolean(p.ownerId?.trim()),
     ).length;
     const unreachable = snap.filter((p) => p.profileStatus === "unreachable").length;
-    // Drop unreachable noise from the long-lived cache so Discover stays stable.
+    // Drop unreachable / DHT noise; keep resolved people and in-flight mDNS
+    // Identifying… cards so Refresh / force LAN sweep don't blank Discover.
     for (const [id, peer] of this._nearbyDiscoveredByPeerId) {
-      if (peer.profileStatus !== "resolved" || !peer.ownerId?.trim()) {
+      if (!shouldKeepNearbyAfterRefresh(peer)) {
         this._nearbyDiscoveredByPeerId.delete(id);
       }
     }
@@ -12083,6 +12177,52 @@ class NodeServiceImpl implements NodeService {
 
   async getCircuitReservationStatus(): Promise<import("@envoymesh/api").CircuitReservationStatus> {
     return getCircuitReservationStatusViaRuntime(this._wanRuntimeDeps());
+  }
+
+  async getDiscoveryStatus(): Promise<import("@envoymesh/api").DiscoveryStatus> {
+    const config = await this._configStore.load().catch(() => undefined);
+    const profile = config?.discoveryProfile ?? "wan-default";
+    const mdnsEnabled = config?.enableMdns !== false;
+    const reservation = await this.getCircuitReservationStatus();
+    let candidateCount = 0;
+    let routingTableSize = 0;
+    try {
+      const mesh = this._mesh;
+      if (mesh) {
+        candidateCount = (await mesh.listNearbyDiscoveryCandidatePeerIds()).length;
+        routingTableSize = typeof mesh.getRoutingTableSize === "function"
+          ? mesh.getRoutingTableSize()
+          : 0;
+      }
+    } catch {
+      // mesh may be mid-shutdown
+    }
+    const nearbyCardCount = [...this._nearbyDiscoveredByPeerId.values()].filter(
+      (p) => p.profileStatus === "resolved" || p.profileStatus === "pending",
+    ).length;
+    const human = await this.getHumanProfile().catch(() => null);
+    const advertised = getRelayClientAdvertisedTopics();
+    return {
+      checkedAt: new Date().toISOString(),
+      lan: {
+        mdnsEnabled,
+        discoveryProfile: profile,
+        candidateCount,
+        nearbyCardCount,
+        ...(this._lastLanDiscoverySweepAt
+          ? { lastSweepAt: this._lastLanDiscoverySweepAt }
+          : {}),
+      },
+      wan: {
+        discoveryProfile: profile,
+        dhtEnabled: discoveryProfileUsesDht(profile as never),
+        routingTableSize,
+        hasPublicReachability: hasPublicDiscoveryReachability(config as never),
+        profileVisibility: human?.profileVisibility ?? "unknown",
+        advertisedTopicCount: advertised.length,
+        reservation,
+      },
+    };
   }
 
   /**
@@ -18369,20 +18509,23 @@ class NodeServiceImpl implements NodeService {
       const nodeId = peer?.nodeId?.trim();
       if (nodeId) {
         const prev = this._nearbyDiscoveredByPeerId.get(nodeId);
-        const incomingOk =
-          peer.profileStatus === "resolved" && Boolean(peer.ownerId?.trim());
-        const prevOk =
-          prev?.profileStatus === "resolved" && Boolean(prev.ownerId?.trim());
         // Sticky Discover: never replace a good card with unreachable/empty
         // noise from a single failed re-probe (Refresh used to wipe peers).
-        if (prevOk && !incomingOk) {
+        if (shouldKeepStickyNearbyCard(prev, peer)) {
           return;
         }
         this._nearbyDiscoveredByPeerId.set(nodeId, peer);
       }
     } else if (event === "peer:lost") {
       const nodeId = (data as { nodeId?: string })?.nodeId?.trim();
-      if (nodeId) this._nearbyDiscoveredByPeerId.delete(nodeId);
+      if (nodeId) {
+        const prev = this._nearbyDiscoveredByPeerId.get(nodeId);
+        // Sticky: keep resolved Discover people across disconnect/reconnect.
+        // Provisional pending cards may drop — they re-appear on next mDNS.
+        if (!shouldKeepNearbyOnPeerLost(prev)) {
+          this._nearbyDiscoveredByPeerId.delete(nodeId);
+        }
+      }
     }
     const handlers = this.listeners.get(event);
     if (handlers) {

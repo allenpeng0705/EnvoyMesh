@@ -240,6 +240,11 @@ export const networkSettingsMessages = {
     desc: "Allow agent-mediated intros (social.intro.*). Use preferences below so your agent can align discovery with what you say you're looking for — never invented biography.",
     trustMode: "Trust mode",
     trustModeDesc: "Enable inbound/outbound Trust-mode intro intents",
+    meetPeoplePreset: "Help me meet people",
+    meetPeoplePresetHint:
+      "Turns on Trust mode and a daily friend-finding pass. You still approve hellos and bonds.",
+    meetPeopleApplied:
+      "Help me meet people is on — Trust mode and daily friend suggestions are enabled.",
     friendAutopilot: "Friend autopilot",
     friendAutopilotSuperseded:
       "Superseded by Social proxy (Settings → AI). Disable social proxy to use discovery-only autopilot.",

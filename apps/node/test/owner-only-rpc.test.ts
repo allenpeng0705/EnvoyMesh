@@ -225,6 +225,52 @@ describe("isOwnerOnlyRpcMethod", () => {
       ),
     ).rejects.toThrow(/Only the node owner/)
   })
+
+  it("gates createCompanyInvite as owner-only (Agent Network invite)", () => {
+    expect(isOwnerOnlyRpcMethod("createCompanyInvite")).toBe(true)
+  })
+
+  it("denies createCompanyInvite for family thin-client sessions", async () => {
+    const createCompanyInvite = vi.fn().mockResolvedValue({ inviteUrl: "envoy://x" })
+    const ns = { createCompanyInvite } as unknown as NodeService
+
+    await expect(
+      runWithRpcCaller(
+        {
+          ownerId: "envoy:owner:x",
+          profileId: "mom",
+          isOwnerProfile: false,
+          source: "session",
+        },
+        () => routeRpcMethod(ns, "createCompanyInvite", { kind: "company" }),
+      ),
+    ).rejects.toThrow(/Only the node owner/)
+
+    expect(createCompanyInvite).not.toHaveBeenCalled()
+  })
+
+  it("allows createCompanyInvite for the owner profile", async () => {
+    const createCompanyInvite = vi.fn().mockResolvedValue({
+      inviteId: "inv-1",
+      inviteUrl: "envoy://invite/inv-1",
+    })
+    const ns = { createCompanyInvite } as unknown as NodeService
+
+    const result = await runWithRpcCaller(
+      {
+        ownerId: "envoy:owner:x",
+        profileId: "owner",
+        isOwnerProfile: true,
+        source: "session",
+      },
+      () => routeRpcMethod(ns, "createCompanyInvite", { kind: "company" }),
+    )
+
+    expect(createCompanyInvite).toHaveBeenCalled()
+    expect(result).toEqual(
+      expect.objectContaining({ inviteId: "inv-1" }),
+    )
+  })
 })
 
 describe("EM-P follow-up owner surfaces", () => {

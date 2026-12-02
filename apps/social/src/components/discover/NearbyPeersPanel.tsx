@@ -6,13 +6,22 @@ import { nearbyPeerLabel } from "../../lib/display.js";
 import { DiscoverPeerCard } from "./DiscoverPeerCard.js";
 import { resolvePeerHelloState } from "../../lib/discover-peer-state.js";
 
-/** Only show people we can actually recognize (name + owner). */
+/** Resolved Envoy people (name + owner), or provisional LAN "Identifying…" cards. */
 export function isIdentifiableNearbyPeer(
   t: ReturnType<typeof useT>,
   peer: PeerSearchResult,
 ): boolean {
+  if (isPendingNearbyPeer(peer)) return true;
   if (!peer.ownerId?.trim()) return false;
   return nearbyPeerLabel(t, peer.displayName, peer.nodeId) !== t("display.nearbyPeerFallback", "Someone nearby");
+}
+
+export function isPendingNearbyPeer(peer: PeerSearchResult): boolean {
+  return (
+    peer.profileStatus === "pending" &&
+    peer.discoverySource === "mdns" &&
+    !peer.ownerId?.trim()
+  );
 }
 
 /**
@@ -52,6 +61,15 @@ export function enrichNearbyPeersWithBonds(
         out.push(enriched);
         seen.add(peer.nodeId);
       }
+      continue;
+    }
+
+    if (isPendingNearbyPeer(peer)) {
+      out.push({
+        ...peer,
+        displayName: peer.displayName?.trim() || t("discover.nearby.identifying", "Identifying…"),
+      });
+      seen.add(peer.nodeId);
       continue;
     }
 
@@ -180,6 +198,16 @@ export function NearbyPeersPanel({
       {identifiable.length > 0 ? (
         <ul className="around-me-list" data-testid="nearby-peers-list">
           {identifiable.map((peer) => {
+            if (isPendingNearbyPeer(peer)) {
+              return (
+                <DiscoverPeerCard
+                  key={peer.nodeId}
+                  peer={peer}
+                  helloState="none"
+                  subtitle={t("discover.nearby.identifyingSubtitle", "Heard on this Wi‑Fi — confirming Envoy…")}
+                />
+              );
+            }
             const targetId = peer.ownerId.trim();
             const helloState = resolvePeerHelloState(
               peer.ownerId,

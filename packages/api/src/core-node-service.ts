@@ -640,6 +640,32 @@ export interface CircuitReservationStatus {
   checkedAt: string;
 }
 
+/**
+ * Compact Discover health snapshot — answers "why can't I find them?"
+ * without reading logs. Prefer this over {@link getConnectivityDiagnostics}
+ * for the Discover header chip.
+ */
+export interface DiscoveryStatus {
+  checkedAt: string;
+  lan: {
+    mdnsEnabled: boolean;
+    discoveryProfile: string;
+    candidateCount: number;
+    nearbyCardCount: number;
+    lastSweepAt?: string;
+  };
+  wan: {
+    discoveryProfile: string;
+    dhtEnabled: boolean;
+    routingTableSize: number;
+    hasPublicReachability: boolean;
+    profileVisibility: ProfileVisibility | "unknown";
+    advertisedTopicCount: number;
+    reservation: CircuitReservationStatus;
+    lastRelayCheckinOk?: boolean;
+  };
+}
+
 export interface DiscoverCapabilityTopicParams {
   topic: string;
   maxResults?: number;
@@ -725,6 +751,7 @@ export type CoreRpcMethods =
   | "sendSyncStateUpdate"
   | "getConnectivityDiagnostics"
   | "getCircuitReservationStatus"
+  | "getDiscoveryStatus"
   | "getBootstrapPeers"
   | "advertiseTopic"
   | "stopAdvertiseTopic"
@@ -916,6 +943,11 @@ export interface CoreNodeService {
    * tails and full WAN axis diagnostics.
    */
   getCircuitReservationStatus(): Promise<CircuitReservationStatus>;
+
+  /**
+   * Compact LAN + WAN Discover health for empty-state CTAs and troubleshooter.
+   */
+  getDiscoveryStatus(): Promise<DiscoveryStatus>;
 
   /**
    * Returns the full list of bootstrap peer addresses for DHT discovery and circuit relay.

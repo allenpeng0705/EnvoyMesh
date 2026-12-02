@@ -226,6 +226,9 @@ export function OfficeLanPresetSection() {
   return (
     <section className="settings-section" data-testid="agent-network-office-lan-section">
       <h4>{t("settings.agentNetwork.officeLan.heading")}</h4>
+      <p className="settings-hint an-office-lan-recommended" data-testid="office-lan-recommended">
+        {t("settings.agentNetwork.officeLan.recommended", "Recommended · small team in ~10 minutes")}
+      </p>
       <p className="section-desc">{t("settings.agentNetwork.officeLan.desc")}</p>
 
       <label className="field-desc" htmlFor="office-lan-fleet-token" style={{ display: "block", marginBottom: 4 }}>

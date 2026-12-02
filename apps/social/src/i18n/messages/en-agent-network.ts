@@ -103,6 +103,7 @@ export const agentNetworkSettingsMessages = {
   },
   officeLan: {
     heading: "Office LAN",
+    recommended: "Recommended · small team in ~10 minutes",
     desc:
       "Same-Wi-Fi Team jobs setup: Join Agent Network + LAN auto-bond. Fleet token is optional — leave it empty to auto-bond with any other desk that also enabled Office LAN with no token (trusted office Wi‑Fi only).",
     enableButton: "Enable office LAN team",

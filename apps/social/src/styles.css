@@ -5128,6 +5128,87 @@ textarea::placeholder {
   border: 1px solid var(--color-border);
 }
 
+/* Wave 3 — Agent engines health + Agent-ready checklist */
+.agent-engine-health__list {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.agent-engine-health__list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle, var(--color-border));
+  font-size: var(--text-sm);
+}
+.agent-engine-health__list li strong {
+  min-width: 10rem;
+}
+.agent-engine-health__ok {
+  border-color: color-mix(in srgb, var(--color-success, #16a34a) 45%, var(--color-border));
+  background: color-mix(in srgb, var(--color-success, #16a34a) 8%, var(--color-surface));
+}
+.agent-engine-health__warn {
+  border-color: color-mix(in srgb, var(--color-warning, #d97706) 45%, var(--color-border));
+  background: color-mix(in srgb, var(--color-warning, #d97706) 8%, var(--color-surface));
+}
+.agent-engine-health__off {
+  opacity: 0.85;
+  color: var(--color-text-muted);
+}
+.agent-ready-checklist {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.agent-ready-checklist li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  font-size: var(--text-sm);
+}
+.agent-ready-checklist__ok {
+  color: var(--color-success, #16a34a);
+}
+.agent-ready-checklist__todo {
+  color: var(--color-text-muted);
+}
+.an-office-lan-recommended {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+  color: var(--color-primary, var(--color-text));
+}
+.an-modal__promo {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--color-primary, #2563eb) 35%, var(--color-border));
+  background: color-mix(in srgb, var(--color-primary, #2563eb) 8%, var(--color-surface));
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
+.chain-start-no-workers__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+}
+.chain-start-no-workers__joined {
+  margin: 0 0 0.75rem;
+  padding-left: 1.1rem;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
 /* Phase 32 + 44 — Agent Network mode + AI Engine blocks (Settings → AI).
  *
  * Layout philosophy: derived status lives on a single quiet row at the

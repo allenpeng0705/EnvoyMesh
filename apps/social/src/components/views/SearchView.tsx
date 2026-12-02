@@ -10,11 +10,14 @@ import {
 } from "../discover/DiscoverCards.js";
 import { DiscoverSections } from "../discover/AddFriendWizard.js";
 import { ContactLinkScanner } from "../discover/ContactLinkScanner.js";
+import { FriendsFilesPanel } from "../discover/FriendsFilesPanel.js";
 import { useT } from "../../context/I18nContext.js";
 import { looksLikePeerId, parseContactCode } from "../../lib/discover-contact-code.js";
 import {
   codeEmptyHint,
   nearbyEmptyHint,
+  shouldOfferDiscoverableCta,
+  shouldOfferWanDefaultCta,
   widerEmptyHint,
   widerTopicHint,
 } from "../../lib/discover-empty-hints.js";
@@ -37,6 +40,7 @@ import {
 
 export type { DiscoverPath } from "../../lib/discover-default-path.js";
 type WiderSearchMode = "name" | "topic" | "place";
+type DiscoverMainTab = "people" | "friends-books";
 
 /** Deduplicate peer hits from interest + publish topic searches. */
 function mergePeerSearchResults(...lists: PeerSearchResult[][]): PeerSearchResult[] {
@@ -64,6 +68,7 @@ export function SearchView({ embedded = false }: { embedded?: boolean }) {
     nodeStatus,
     nodeConfig,
     refreshNodeConfig,
+    refreshHumanProfile,
     bonds,
     pendingHellOs,
     acceptHello,
@@ -139,6 +144,7 @@ export function SearchView({ embedded = false }: { embedded?: boolean }) {
   const [outboundHellos, setOutboundHellos] = useState(() => loadOutboundHellos());
   const [helloHint, setHelloHint] = useState<string | null>(null);
   const [widerMode, setWiderMode] = useState<WiderSearchMode>("name");
+  const [discoverMainTab, setDiscoverMainTab] = useState<DiscoverMainTab>("people");
 
   useEffect(() => {
     void nodeService.runCapabilityDiscovery({ find: true }).catch(() => {
@@ -562,6 +568,7 @@ export function SearchView({ embedded = false }: { embedded?: boolean }) {
   };
 
   const emptyHintContext = {
+    path: "wider" as const,
     widerMode,
     nodeStatus,
     nodeConfig,
@@ -605,21 +612,46 @@ export function SearchView({ embedded = false }: { embedded?: boolean }) {
           <p className="search-view__lede">{t("discover.lede")}</p>
         </header>
       )}
-      <DiscoverSections
-        discoveredPeers={discoveredPeers}
-        bonds={bonds}
-        outboundHellos={outboundHellos}
-        nodeStatus={nodeStatus}
-        nodeConfig={nodeConfig}
-        helloHint={helloHint}
-        nearbyEmptyHint={nearbyEmptyHint({ ...emptyHintContext, path: "nearby" }, t)}
-        pendingHellOs={pendingHellOs}
-        onSayHello={handleSayHello}
-        onAcceptHello={(request) => acceptHello(request.messageId)}
-        onDeclineHello={(request) => declineHello(request.messageId)}
-        networkPanel={renderLookupPanel("network")}
-        pastePanel={renderLookupPanel("paste")}
-      />
+      <div className="search-mode-tabs" role="tablist" aria-label={t("discover.mainTabsLabel", "Discover")}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={discoverMainTab === "people"}
+          className={discoverMainTab === "people" ? "active" : ""}
+          onClick={() => setDiscoverMainTab("people")}
+        >
+          {t("discover.tabPeople", "People")}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={discoverMainTab === "friends-books"}
+          className={discoverMainTab === "friends-books" ? "active" : ""}
+          onClick={() => setDiscoverMainTab("friends-books")}
+          data-testid="discover-tab-friends-books"
+        >
+          {t("discover.tabFriendsBooks", "Friends' books")}
+        </button>
+      </div>
+      {discoverMainTab === "friends-books" ? (
+        <FriendsFilesPanel />
+      ) : (
+        <DiscoverSections
+          discoveredPeers={discoveredPeers}
+          bonds={bonds}
+          outboundHellos={outboundHellos}
+          nodeStatus={nodeStatus}
+          nodeConfig={nodeConfig}
+          helloHint={helloHint}
+          nearbyEmptyHint={nearbyEmptyHint({ ...emptyHintContext, path: "nearby" }, t)}
+          pendingHellOs={pendingHellOs}
+          onSayHello={handleSayHello}
+          onAcceptHello={(request) => acceptHello(request.messageId)}
+          onDeclineHello={(request) => declineHello(request.messageId)}
+          networkPanel={renderLookupPanel("network")}
+          pastePanel={renderLookupPanel("paste")}
+        />
+      )}
     </div>
   );
 
@@ -918,6 +950,80 @@ export function SearchView({ embedded = false }: { embedded?: boolean }) {
                 ? codeEmptyHint({ ...emptyHintContext, path: "code" }, t)
                 : widerEmptyHint({ ...emptyHintContext, path: "wider" }, t)}
             </small>
+            {!isPaste && shouldOfferWanDefaultCta(emptyHintContext) ? (
+              <button
+                type="button"
+                className="btn-secondary btn-small"
+                data-testid="discover-enable-wan-default"
+                onClick={() => {
+                  void (async () => {
+                    try {
+                      await nodeService.updateNodeConfig({
+                        discoveryProfile: "wan-default",
+                        enableMdns: true,
+                      });
+                      await refreshNodeConfig();
+                      showToast?.(
+                        t(
+                          "discover.search.enabledWanDefault",
+                          "Wider mesh search is on. Try searching again.",
+                        ),
+                        "success",
+                      );
+                    } catch (err) {
+                      showToast?.(
+                        err instanceof Error ? err.message : String(err),
+                        "error",
+                      );
+                    }
+                  })();
+                }}
+              >
+                {t("discover.search.enableWanDefault", "Find people on the internet")}
+              </button>
+            ) : null}
+            {!isPaste && shouldOfferDiscoverableCta(emptyHintContext) ? (
+              <button
+                type="button"
+                className="btn-secondary btn-small"
+                data-testid="discover-make-discoverable"
+                onClick={() => {
+                  void (async () => {
+                    try {
+                      if (!humanProfile) {
+                        showToast?.(
+                          t(
+                            "discover.search.profileNotReady",
+                            "Your profile is still loading — try again in a moment.",
+                          ),
+                          "error",
+                        );
+                        return;
+                      }
+                      await nodeService.updateHumanProfile({
+                        displayName: humanProfile.displayName,
+                        username: humanProfile.username,
+                        bio: humanProfile.bio ?? "",
+                        hobbies: humanProfile.hobbies ?? [],
+                        knowledge: humanProfile.knowledge,
+                        profileVisibility: "public",
+                        discoveryLocation: humanProfile.discoveryLocation,
+                        discoveryLocationPrecision: humanProfile.discoveryLocationPrecision,
+                      });
+                      await refreshHumanProfile();
+                      showToast?.(t("settings.account.nowDiscoverable"), "success");
+                    } catch (err) {
+                      showToast?.(
+                        err instanceof Error ? err.message : String(err),
+                        "error",
+                      );
+                    }
+                  })();
+                }}
+              >
+                {t("discover.search.makeDiscoverable", "Let people with shared interests find me")}
+              </button>
+            ) : null}
           </div>
         ) : !isSearching && isPaste && !query ? (
           <div className="discover-empty">

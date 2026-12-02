@@ -16,7 +16,17 @@ describe("lan-discovery-sweep", () => {
     ).toBe(true);
   });
 
-  it("stays off for wan-default without LAN auto-bond, and for lan-fast alone", () => {
+  it("runs soft sweep for lan-fast when mDNS is on", () => {
+    expect(shouldRunLanDiscoverySweep({ discoveryProfile: "lan-fast" })).toBe(true);
+    expect(
+      shouldRunLanDiscoverySweep({
+        discoveryProfile: "lan-fast",
+        enableMdns: true,
+      }),
+    ).toBe(true);
+  });
+
+  it("stays off for wan-default without LAN auto-bond, and lan-fast with mDNS off", () => {
     expect(shouldRunLanDiscoverySweep(undefined)).toBe(false);
     expect(shouldRunLanDiscoverySweep({})).toBe(false);
     expect(
@@ -25,8 +35,12 @@ describe("lan-discovery-sweep", () => {
         discoveryProfile: "wan-default",
       }),
     ).toBe(false);
-    // lan-fast profile alone must not start probes — only explicit auto-bond.
-    expect(shouldRunLanDiscoverySweep({ discoveryProfile: "lan-fast" })).toBe(false);
+    expect(
+      shouldRunLanDiscoverySweep({
+        discoveryProfile: "lan-fast",
+        enableMdns: false,
+      }),
+    ).toBe(false);
   });
 
   it("keeps a ~20s soft / ~60s force cadence", () => {

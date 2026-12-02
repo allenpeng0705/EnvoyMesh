@@ -48,12 +48,12 @@ function peer(partial: Partial<PeerSearchResult> & Pick<PeerSearchResult, "nodeI
 describe("NearbyPeersPanel", () => {
   afterEach(() => cleanup());
 
-  it("does not list nameless pending peers as cards", () => {
+  it("lists provisional pending peers as Identifying cards without Say hello", () => {
     render(
       <NearbyPeersPanel
         discoveredPeers={[
-          peer({ nodeId: "12D3KooWPending1", profileStatus: "pending" }),
-          peer({ nodeId: "12D3KooWPending2", profileStatus: "pending" }),
+          peer({ nodeId: "12D3KooWPending1", profileStatus: "pending", discoverySource: "mdns" }),
+          peer({ nodeId: "12D3KooWPending2", profileStatus: "pending", discoverySource: "mdns" }),
         ]}
         bonds={[]}
         outboundHellos={new Set()}
@@ -61,8 +61,12 @@ describe("NearbyPeersPanel", () => {
         onSayHello={() => {}}
       />,
     );
-    expect(screen.queryByTestId("nearby-peers-list")).toBeNull();
-    expect(screen.getByText("No one nearby yet.")).toBeTruthy();
+    const list = screen.getByTestId("nearby-peers-list");
+    expect(list).toBeTruthy();
+    expect(list.querySelectorAll("li").length).toBe(2);
+    expect(screen.queryByText("No one nearby yet.")).toBeNull();
+    // Bond-first: strangers must not get hello until profile probe resolves.
+    expect(screen.queryByRole("button", { name: "Say hello" })).toBeNull();
   });
 
   it("shows bonded contact by name instead of stuck identifying when mDNS peer matches bond", () => {
@@ -77,7 +81,7 @@ describe("NearbyPeersPanel", () => {
     ];
     render(
       <NearbyPeersPanel
-        discoveredPeers={[peer({ nodeId: "12D3KooWAliceNode", profileStatus: "pending" })]}
+        discoveredPeers={[peer({ nodeId: "12D3KooWAliceNode", profileStatus: "pending", discoverySource: "mdns" })]}
         bonds={bonds}
         outboundHellos={new Set()}
         nodeStatus="running"
