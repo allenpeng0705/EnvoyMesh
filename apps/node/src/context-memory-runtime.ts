@@ -56,6 +56,9 @@ export interface ContextMemoryBackend {
   /** Force a new managed install attempt (Settings Retry). */
   retryManagedInstall(): Promise<void>;
   maybeSeedMemoryMd(memoryMdPath: string): Promise<{ seeded: boolean; count: number }>;
+  /** Node-stop teardown: stop a managed sidecar and drop handles. Does not
+   *  persist config — the next start re-applies settings from disk. */
+  shutdown(): Promise<void>;
 }
 
 function toFact(f: {
@@ -132,6 +135,15 @@ export function createContextMemoryRuntime(input: {
   let managedRun: Promise<void> = Promise.resolve();
   /** Bumps on every new managed attempt so stale runs cannot apply status. */
   let managedGeneration = 0;
+
+  /** applySettings with unchanged settings within this TTL trusts the cached
+   *  OV status instead of re-probing the sidecar on every OpenClaw turn /
+   *  status poll. Errors and ready alike re-probe once the TTL expires. */
+  const OV_REPROBE_TTL_MS = 60_000;
+  let lastOvProbeAt = 0;
+  /** True while a BYO/managed OV probe runs; recall/remember gates treat this
+   *  as not-ready so they never hit a half-switched client. */
+  let probeInflight = false;
 
   function isManagedMode(settings: ContextMemorySettings): boolean {
     return settings.backend === "openviking" && !settings.endpoint;
@@ -210,12 +222,15 @@ export function createContextMemoryRuntime(input: {
       await store.open();
       lastError = undefined;
       return true;
-    } catch (err) {
-      store = null;
-      lastError = err instanceof Error ? err.message : String(err);
-      lastStatus = "error";
-      return false;
-    }
+      } catch (err) {
+        store = null;
+        console.warn(
+          `[context-memory] native store open failed: ${err instanceof Error ? err.message : String(err)}`,
+        );
+        lastError = "Could not open the local memory store. Try restarting the node.";
+        lastStatus = "error";
+        return false;
+      }
   }
 
   async function cancelManaged(): Promise<void> {
@@ -225,8 +240,10 @@ export function createContextMemoryRuntime(input: {
     await managedRun.catch(() => undefined);
     try {
       await managedDriver.stop(managedRoot);
-    } catch {
-      /* best-effort */
+    } catch (err) {
+      console.warn(
+        `[context-memory] managed stop failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
     managedActive = false;
     managedEndpoint = undefined;
@@ -234,14 +251,32 @@ export function createContextMemoryRuntime(input: {
     installProgress = undefined;
   }
 
+  /** Recovery hygiene: once the runtime is healthy again, drop any persisted
+   *  contextMemory.lastError so the next sync does not resurrect stale text. */
+  async function clearPersistedLastErrorIfNeeded(): Promise<void> {
+    if (!appliedSettings.lastError || !patchSettings) return;
+    const next: ContextMemorySettings = { ...appliedSettings, lastError: undefined };
+    try {
+      await patchSettings(next);
+      appliedSettings = resolveContextMemorySettings(next);
+    } catch (err) {
+      // Runtime state already recovered — only the persisted cleanup failed.
+      console.warn(
+        `[context-memory] clearing persisted lastError failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  }
+
   function applyProbeResult(health: {
     ok: boolean;
     needsModels?: boolean;
     error?: string;
   }): void {
+    lastOvProbeAt = Date.now();
     if (health.needsModels) {
       lastStatus = "needs_models";
       lastError = undefined;
+      void clearPersistedLastErrorIfNeeded();
       return;
     }
     if (!health.ok) {
@@ -253,6 +288,7 @@ export function createContextMemoryRuntime(input: {
     }
     lastStatus = "ready";
     lastError = undefined;
+    void clearPersistedLastErrorIfNeeded();
   }
 
   async function startManagedInstall(force: boolean): Promise<void> {
@@ -302,10 +338,11 @@ export function createContextMemoryRuntime(input: {
           return;
         }
         lastStatus = "error";
+        console.warn(
+          `[context-memory] managed install failed: ${err instanceof Error ? err.message : String(err)}`,
+        );
         lastError =
-          err instanceof Error
-            ? err.message
-            : "Could not set up OpenViking. Try again or use a URL of a server you already run.";
+          "Could not set up OpenViking. Try again or use a URL of a server you already run.";
         installPhase = undefined;
         installProgress = undefined;
       }
@@ -319,22 +356,41 @@ export function createContextMemoryRuntime(input: {
     managedEndpoint = undefined;
     installPhase = undefined;
     installProgress = undefined;
-    const client = ensureOvClient(settings);
-    const health = await client.probeReady();
-    applyProbeResult(health);
+    probeInflight = true;
+    try {
+      const client = ensureOvClient(settings);
+      const health = await client.probeReady();
+      applyProbeResult(health);
+    } finally {
+      probeInflight = false;
+    }
   }
 
   async function reprobeManaged(): Promise<void> {
-    if (!managedEndpoint) {
-      await startManagedInstall(true);
-      return;
-    }
-    const client = ensureOvClient(appliedSettings);
-    const health = await client.probeReady();
-    applyProbeResult(health);
-    // Process died after Ready — surface error so Retry can reinstall.
-    if (lastStatus === "error") {
-      managedEndpoint = undefined;
+    probeInflight = true;
+    try {
+      if (!managedEndpoint) {
+        await startManagedInstall(true);
+        return;
+      }
+      const client = ensureOvClient(appliedSettings);
+      const health = await client.probeReady();
+      applyProbeResult(health);
+      // Process died after Ready — surface error so Retry can reinstall, and
+      // stop the orphaned sidecar so the retry starts from a clean slate.
+      if (lastStatus === "error") {
+        managedEndpoint = undefined;
+        try {
+          await managedDriver.stop(managedRoot);
+          managedActive = false;
+        } catch (err) {
+          console.warn(
+            `[context-memory] stopping failed managed install failed: ${err instanceof Error ? err.message : String(err)}`,
+          );
+        }
+      }
+    } finally {
+      probeInflight = false;
     }
   }
 
@@ -360,11 +416,20 @@ export function createContextMemoryRuntime(input: {
     async applySettings(settings): Promise<void> {
       return enqueueApply(async () => {
         const resolved = resolveContextMemorySettings(settings ?? getSettings());
+        const unchanged =
+          resolved.enabled === appliedSettings.enabled &&
+          resolved.backend === appliedSettings.backend &&
+          resolved.namespace === appliedSettings.namespace &&
+          resolved.endpoint === appliedSettings.endpoint &&
+          resolved.apiKey === appliedSettings.apiKey;
         appliedSettings = resolved;
         lastBackend = resolved.backend;
-        if (resolved.lastError) lastError = resolved.lastError;
+        // Note: persisted contextMemory.lastError is intentionally NOT copied
+        // into runtime state — stale text would clobber fresher probe/install
+        // errors. Recovery clears the persisted field instead.
 
         if (!resolved.enabled) {
+          if (unchanged && lastStatus === "off") return;
           await cancelManaged();
           lastStatus = "off";
           lastError = undefined;
@@ -375,6 +440,12 @@ export function createContextMemoryRuntime(input: {
 
         if (resolved.backend === "openviking") {
           store = null;
+
+          if (unchanged && Date.now() - lastOvProbeAt < OV_REPROBE_TTL_MS) {
+            // Settings unchanged and probed recently — trust the cached
+            // status instead of hitting OV on every sync / chat turn.
+            return;
+          }
 
           if (!isManagedMode(resolved)) {
             // BYO — cancel any managed sidecar and probe the given URL.
@@ -407,7 +478,10 @@ export function createContextMemoryRuntime(input: {
         dropOvClient();
         const ok = await ensureNativeOpen();
         lastStatus = ok ? "ready" : "error";
-        if (ok) lastError = undefined;
+        if (ok) {
+          lastError = undefined;
+          await clearPersistedLastErrorIfNeeded();
+        }
       });
     },
 
@@ -428,26 +502,30 @@ export function createContextMemoryRuntime(input: {
     },
 
     async recallForTurn(query: string): Promise<string> {
-      if (lastStatus !== "ready") return "";
+      if (lastStatus !== "ready" || probeInflight) return "";
       try {
         if (lastBackend === "openviking") {
           return await ensureOvClient().searchContext(query);
         }
         if (!store?.ready()) return "";
         return await store.renderContext(query);
-      } catch {
+      } catch (err) {
+        console.warn(
+          `[context-memory] recall failed: ${err instanceof Error ? err.message : String(err)}`,
+        );
         return "";
       }
     },
 
     async rememberFromTurn(inputTurn): Promise<void> {
-      if (lastStatus !== "ready") return;
+      if (lastStatus !== "ready" || probeInflight) return;
       try {
         if (lastBackend === "openviking") {
           await ensureOvClient().rememberTurn(inputTurn);
           return;
         }
         if (!store?.ready()) return;
+        const activeStore = store;
         const heuristic = extractDurableFactsFromTurn(inputTurn);
         let llmFacts: string[] = [];
         if (
@@ -456,58 +534,76 @@ export function createContextMemoryRuntime(input: {
         ) {
           try {
             llmFacts = await extractFactsWithModel(inputTurn);
-          } catch {
+          } catch (err) {
+            console.warn(
+              `[context-memory] LLM fact extract failed, using heuristic facts: ${err instanceof Error ? err.message : String(err)}`,
+            );
             llmFacts = [];
           }
         }
         const facts = mergeExtractedFacts(heuristic, llmFacts);
         for (const text of facts) {
-          await store.remember({
+          // Abort mid-loop if CM was disabled or the backend switched while
+          // the (potentially slow) LLM extract was in flight.
+          if (store !== activeStore || lastStatus !== "ready") return;
+          await activeStore.remember({
             text,
             source: llmFacts.includes(text) ? "envoyai-llm" : "envoyai-turn",
             importance: 0.7,
           });
         }
-      } catch {
-        /* soft-fail */
+      } catch (err) {
+        // Soft-fail: a memory-write hiccup must not break the chat turn.
+        console.warn(
+          `[context-memory] rememberFromTurn failed: ${err instanceof Error ? err.message : String(err)}`,
+        );
       }
     },
 
     async listFacts(): Promise<ContextMemoryFact[]> {
-      if (lastStatus !== "ready") return [];
+      if (lastStatus !== "ready" || probeInflight) return [];
       try {
         if (lastBackend === "openviking") {
           return (await ensureOvClient().listMemories(40)).map(toFact);
         }
         if (!store?.ready()) return [];
         return (await store.listFacts()).map(toFact);
-      } catch {
+      } catch (err) {
+        console.warn(
+          `[context-memory] listFacts failed: ${err instanceof Error ? err.message : String(err)}`,
+        );
         return [];
       }
     },
 
     async forget(id: string): Promise<boolean> {
-      if (lastStatus !== "ready") return false;
+      if (lastStatus !== "ready" || probeInflight) return false;
       try {
         if (lastBackend === "openviking") {
           return ensureOvClient().forgetMemory(id);
         }
         if (!store?.ready()) return false;
         return store.forget(id);
-      } catch {
+      } catch (err) {
+        console.warn(
+          `[context-memory] forget failed: ${err instanceof Error ? err.message : String(err)}`,
+        );
         return false;
       }
     },
 
     async pin(id: string, pinned: boolean): Promise<boolean> {
-      if (lastStatus !== "ready") return false;
+      if (lastStatus !== "ready" || probeInflight) return false;
       try {
         if (lastBackend === "openviking") {
           return ensureOvClient().pinMemory(id, pinned);
         }
         if (!store?.ready()) return false;
         return store.pin(id, pinned);
-      } catch {
+      } catch (err) {
+        console.warn(
+          `[context-memory] pin failed: ${err instanceof Error ? err.message : String(err)}`,
+        );
         return false;
       }
     },
@@ -527,11 +623,10 @@ export function createContextMemoryRuntime(input: {
       try {
         const md = await readFile(memoryMdPath, "utf8");
         const lines = parseMemoryMdSeedLines(md);
-        let count = 0;
-        for (const text of lines) {
-          await store.remember({ text, source: "memory-md-seed", importance: 0.55 });
-          count++;
-        }
+        // Persist the seeded marker BEFORE importing facts: if the process
+        // dies mid-seed, a missing marker would re-run the whole import on the
+        // next sync. Identical lines would dedupe in the store, but each one
+        // still rewrites the record — marker-first avoids that churn.
         const memorySeededAt = new Date().toISOString();
         seededMap[ns] = memorySeededAt;
         const nextPartial: ContextMemorySettings = {
@@ -543,6 +638,11 @@ export function createContextMemoryRuntime(input: {
           await patchSettings(nextPartial);
         }
         appliedSettings = resolveContextMemorySettings(nextPartial);
+        let count = 0;
+        for (const text of lines) {
+          await store.remember({ text, source: "memory-md-seed", importance: 0.55 });
+          count++;
+        }
         return { seeded: count > 0, count };
       } catch (err) {
         if (isMissingFileError(err)) {
@@ -550,6 +650,16 @@ export function createContextMemoryRuntime(input: {
         }
         return { seeded: false, count: 0 };
       }
+    },
+
+    async shutdown(): Promise<void> {
+      return enqueueApply(async () => {
+        // Stop a managed OpenViking sidecar and drop handles. Config is left
+        // untouched so the next start re-applies settings from disk.
+        await cancelManaged();
+        store = null;
+        dropOvClient();
+      });
     },
   };
 

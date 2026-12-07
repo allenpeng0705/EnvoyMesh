@@ -17,8 +17,9 @@ vi.mock("../../src/hooks/useToast.js", () => ({
   useToastOptional: () => ({ showToast: vi.fn() }),
 }));
 
-vi.mock("../../src/hooks/useNodeService.js", () => ({
-  useNodeService: () => partialNodeService({
+vi.mock("../../src/hooks/useNodeService.js", () => {
+  let nodeService: unknown;
+  const createNodeService = () => partialNodeService({
     updateNodeConfig,
     getOpenClawStatus: vi.fn().mockResolvedValue({ enabled: true, running: false, url: "" }),
     getPiStatus: vi.fn().mockResolvedValue({ enabled: false, state: "disabled" }),
@@ -47,12 +48,16 @@ vi.mock("../../src/hooks/useNodeService.js", () => ({
     }),
     on,
     isConnected: true,
-  }),
-  useModelProviderUiScope: () => "full",
-}));
+  });
+  return {
+    useNodeService: () => (nodeService ??= createNodeService()),
+    useModelProviderUiScope: () => "full",
+  };
+});
 
-vi.mock("../../src/context/NodeStateContext.js", () => ({
-  useNodeState: () => ({
+vi.mock("../../src/context/NodeStateContext.js", () => {
+  let nodeState: unknown;
+  const createNodeState = () => ({
     // Intentionally incomplete — missing rules / nested defaults.
     nodeConfig: {
       modelProviders: { mode: "disabled" },
@@ -65,8 +70,11 @@ vi.mock("../../src/context/NodeStateContext.js", () => ({
     },
     refreshNodeConfig,
     bridgeStatus: null,
-  }),
-}));
+  });
+  return {
+    useNodeState: () => (nodeState ??= createNodeState()),
+  };
+});
 
 describe("SettingsAITab — partial aiSettings", () => {
   afterEach(() => {

@@ -332,6 +332,28 @@ interface RateLimitEntry {
 /** In-memory sliding-window rate limit state, keyed by peerId. */
 const queryRateLimiters = new Map<string, RateLimitEntry>();
 
+/** Soft cap on tracked peers per limiter — a flood of one-off peerIds must not
+ * grow the maps without bound (they only self-clean when the same peer returns). */
+export const RATE_LIMIT_MAX_TRACKED_PEERS = 10_000;
+
+/** Lazy prune: drop expired windows, then oldest entries (insertion order),
+ * until the map is back under the cap. Runs only when the cap is exceeded. */
+function pruneRateLimiterMap(
+  map: Map<string, RateLimitEntry>,
+  now: number,
+  windowMs: number,
+): void {
+  if (map.size <= RATE_LIMIT_MAX_TRACKED_PEERS) return;
+  for (const [peerId, entry] of map) {
+    if (now - entry.windowStart >= windowMs) map.delete(peerId);
+  }
+  while (map.size > RATE_LIMIT_MAX_TRACKED_PEERS) {
+    const oldest = map.keys().next();
+    if (oldest.done) break;
+    map.delete(oldest.value);
+  }
+}
+
 export interface RateLimitResult {
   allowed: boolean;
   remaining: number;
@@ -357,6 +379,7 @@ export function checkCapabilityTopicRateLimit(
 
   if (!entry || now - entry.windowStart >= windowMs) {
     // Start a new window
+    pruneRateLimiterMap(queryRateLimiters, now, windowMs);
     queryRateLimiters.set(peerId, { count: 1, windowStart: now });
     return { allowed: true, remaining: maxQueries - 1, resetAt: now + windowMs };
   }
@@ -394,6 +417,7 @@ export function checkPublicKnowledgeRateLimit(
   const entry = publicKnowledgeRateLimiters.get(peerId);
 
   if (!entry || now - entry.windowStart >= windowMs) {
+    pruneRateLimiterMap(publicKnowledgeRateLimiters, now, windowMs);
     publicKnowledgeRateLimiters.set(peerId, { count: 1, windowStart: now });
     return { allowed: true, remaining: maxQueries - 1, resetAt: now + windowMs };
   }

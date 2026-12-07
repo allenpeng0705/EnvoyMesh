@@ -242,7 +242,7 @@ export const en = {
     heartbeatAdd: "Schedule this task…",
     heartbeatAddTitle: "Schedule this task",
     heartbeatAddDesc:
-      "On a schedule, send a prompt to “{title}”. This continues the task you already have.",
+      "On a schedule, send a prompt to “{title}”. This continues the task you already have. It runs while your node is online.",
     heartbeatDefaultName: "Scheduled · {title}",
     heartbeatDefaultPrompt:
       "Check progress on this task and continue useful next steps.",
@@ -298,6 +298,13 @@ export const en = {
     schedulerResume: "Resume",
     schedulerRunNow: "Run now",
     schedulerDelete: "Delete",
+    schedulerIssueBusy: "Skipped — the previous run was still going.",
+    schedulerIssuePiStart: "Couldn’t start the Pi session for this run.",
+    schedulerIssueDispatch: "This run didn’t start.",
+    schedulerDeleteTitle: "Delete this schedule?",
+    schedulerDeleteTitleHeartbeat: "Delete this heartbeat?",
+    schedulerDeleteMessage:
+      "“{name}” will stop running. This can’t be undone.",
     heartbeatListDesc:
       "Scheduled prompts for existing Coding tasks. Not Team jobs.",
     heartbeatLoading: "Loading…",
@@ -313,7 +320,7 @@ export const en = {
     heartbeatDelete: "Delete",
     scheduleAddTitle: "Start a new task",
     scheduleAddDesc:
-      "On a schedule, create a new Coding task and run the prompt once.",
+      "On a schedule, create a new Coding task and run the prompt once. It runs while your node is online.",
     scheduleDefaultName: "Scheduled run",
     scheduleDefaultPrompt:
       "Start this scheduled coding task and make useful progress.",

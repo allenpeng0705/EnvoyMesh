@@ -98,4 +98,10 @@ describe("context-memory-extract", () => {
       parseMemoryMdSeedLines("# Title\n\n- Keep this durable line please\n- x\nMEMORY.md\n"),
     ).toEqual(["Keep this durable line please"]);
   });
+
+  it("parseMemoryMdSeedLines strips markers from indented/nested bullets", () => {
+    expect(
+      parseMemoryMdSeedLines("# Notes\n  - Owner prefers concise answers\n    * Nested sub fact here\n"),
+    ).toEqual(["Owner prefers concise answers", "Nested sub fact here"]);
+  });
 });

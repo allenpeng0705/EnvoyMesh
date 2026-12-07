@@ -129,6 +129,7 @@ export const zhContactChatMessages = {
   dateYesterday: "昨天",
   nodeOffline: "您的节点已离线 — 发送前请先启动节点。",
   sendFailed: "发送消息失败",
+  retryVoiceNote: "重发语音留言",
   fileTooLarge: "文件过大（最大 {maxMb} MB）",
   sendFileFailed: "发送文件失败",
   sendingFile: "正在发送 {filename}…",

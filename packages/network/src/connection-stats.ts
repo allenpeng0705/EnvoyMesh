@@ -1,3 +1,5 @@
+import { relayPeerIdFromCircuitAddr } from "./relay-circuit-hints.js";
+
 /**
  * Default libp2p connection cap for client (home) nodes.
  *
@@ -57,6 +59,13 @@ export interface MeshConnectionStats {
   totalConnections: number;
   circuitPeerIds: string[];
   circuitConnections: number;
+  /**
+   * Relay hop ids extracted from circuit remote addrs
+   * (`/p2p/<relay>/p2p-circuit/p2p/<target>`) — the relays actually
+   * carrying our relayed traffic. Distinct from {@link circuitPeerIds},
+   * which lists the remote PEERS (contacts) reached via a circuit.
+   */
+  circuitRelayHopIds: string[];
   /** Open libp2p remote peer ids (direct + relay). */
   connectedPeerIds: string[];
   /** Pending outbound dials in libp2p queue (if available). */
@@ -81,6 +90,7 @@ function aggregatePeerConnectionStats(
   peerConns: Iterable<[string, Libp2pConnectionLike[]]>,
 ): MeshConnectionStats {
   const circuitPeerIds: string[] = [];
+  const circuitRelayHopIds: string[] = [];
   const connectedPeerIds: string[] = [];
   let totalConnections = 0;
   let circuitConnections = 0;
@@ -100,10 +110,16 @@ function aggregatePeerConnectionStats(
     totalConnections += openConns.length;
     connectedPeerIds.push(String(peerIdStr));
 
-    const hasCircuit = openConns.some((conn) => remoteAddrIncludesCircuit(conn));
-    if (hasCircuit) {
+    const circuitConns = openConns.filter((conn) => remoteAddrIncludesCircuit(conn));
+    if (circuitConns.length > 0) {
       circuitPeerIds.push(String(peerIdStr));
-      circuitConnections += openConns.filter((conn) => remoteAddrIncludesCircuit(conn)).length;
+      circuitConnections += circuitConns.length;
+      for (const conn of circuitConns) {
+        const hopId = relayPeerIdFromCircuitAddr(conn?.remoteAddr?.toString?.() ?? "");
+        if (hopId && !circuitRelayHopIds.includes(hopId)) {
+          circuitRelayHopIds.push(hopId);
+        }
+      }
     }
   }
 
@@ -112,6 +128,7 @@ function aggregatePeerConnectionStats(
     totalConnections,
     circuitPeerIds,
     circuitConnections,
+    circuitRelayHopIds,
     connectedPeerIds,
   };
 }
@@ -128,6 +145,7 @@ export function scanLibp2pConnectionsFlat(
       totalConnections: 0,
       circuitPeerIds: [],
       circuitConnections: 0,
+      circuitRelayHopIds: [],
       connectedPeerIds: [],
     };
   }
@@ -158,6 +176,7 @@ export function scanLibp2pConnectionsMap(
       totalConnections: 0,
       circuitPeerIds: [],
       circuitConnections: 0,
+      circuitRelayHopIds: [],
       connectedPeerIds: [],
     };
   }

@@ -19,6 +19,14 @@ import { webrtcCallTrace, webrtcCallWarn, shortCallId } from "./webrtc-call-trac
 // Internal session bookkeeping
 // --------------------------------------------------------------------------
 
+/**
+ * Grace period before an ended session is evicted from `_sessions`.
+ * Post-end lookups (e.g. `getSessionPeerOwnerId` right after `hangupCall`)
+ * run synchronously in the same tick, so a short delay keeps them working
+ * while bounding map growth on long-lived nodes.
+ */
+export const ENDED_SESSION_EVICTION_DELAY_MS = 60_000;
+
 type CallDirection = "inbound" | "outbound";
 
 interface InternalSession {
@@ -125,6 +133,20 @@ export class CallManager {
     }
   }
 
+  /** Evict an ended session after a grace period so `_sessions` stays bounded. */
+  private _scheduleSessionEviction(callId: string): void {
+    const timer = setTimeout(() => {
+      const session = this._sessions.get(callId);
+      // Only evict when still ended — a session object is never resurrected,
+      // but guard anyway against future state-machine changes.
+      if (session && session.status === "ended") {
+        this._sessions.delete(callId);
+      }
+    }, ENDED_SESSION_EVICTION_DELAY_MS);
+    // Never hold the node process open for bookkeeping.
+    (timer as { unref?: () => void }).unref?.();
+  }
+
   // ------------------------------------------------------------------
   // Outbound — caller initiates a call
   // ------------------------------------------------------------------
@@ -171,6 +193,7 @@ export class CallManager {
     if (session.ringTimer) clearTimeout(session.ringTimer);
     session.ringTimer = undefined;
     session.status = "ended";
+    this._scheduleSessionEviction(callId);
     this._emit({ type: "call:error", callId, error });
     this._emit({ type: "call:ended", callId, reason: "error" });
   }
@@ -248,6 +271,7 @@ export class CallManager {
     session.status = "ended";
     if (session.ringTimer) clearTimeout(session.ringTimer);
     session.ringTimer = undefined;
+    this._scheduleSessionEviction(callId);
 
     this._emit({
       type: "call:rejected",
@@ -395,6 +419,7 @@ export class CallManager {
     if (session.ringTimer) clearTimeout(session.ringTimer);
     session.ringTimer = undefined;
     session.status = "ended";
+    this._scheduleSessionEviction(callId);
 
     this._emit({
       type: "call:rejected",
@@ -415,6 +440,7 @@ export class CallManager {
     if (session.ringTimer) clearTimeout(session.ringTimer);
     session.ringTimer = undefined;
     session.status = "ended";
+    this._scheduleSessionEviction(callId);
 
     this._emit({
       type: "call:ended",

@@ -16,7 +16,7 @@ import type { BridgeStatus } from "@envoymesh/api";
 interface MockMesh {
   peerId: string;
   multiaddrs: string[];
-  getConnectionStats(): { circuitPeerIds: string[] };
+  getConnectionStats(): { circuitPeerIds: string[]; circuitRelayHopIds?: string[] };
 }
 
 function makeCtx(
@@ -77,7 +77,12 @@ describe("getConnectionStatusViaRuntime", () => {
         mesh: {
           peerId: "peer-1",
           multiaddrs: ["/ip4/1.2.3.4/tcp/4001"],
-          getConnectionStats: () => ({ circuitPeerIds: ["relay-1"] }),
+          // circuitPeerIds are relayed CONTACTS (not relays); only live
+          // relay hop ids may feed the Connected Relays labels.
+          getConnectionStats: () => ({
+            circuitPeerIds: ["contact-1"],
+            circuitRelayHopIds: ["relay-1"],
+          }),
         },
         nodeStatus: "running",
         bootstrapPeers: ["/dns4/relay-a.example/tcp/443"],
@@ -108,6 +113,8 @@ describe("getConnectionStatusViaRuntime", () => {
   });
 
   it("keeps Connected Relays populated from /p2p-circuit/ multiaddrs when no live circuit peer is open", () => {
+    // Advertised circuits are /p2p/<relayId>/p2p-circuit/p2p/<selfId> — the
+    // label must be the relay hop (Relay1), never the trailing self id.
     const out = getConnectionStatusViaRuntime(
       makeCtx({
         mesh: {
@@ -121,7 +128,23 @@ describe("getConnectionStatusViaRuntime", () => {
         relayBook: [],
       }),
     );
-    expect(out.connectedRelays).toEqual(["12D3KooWRelay2"]);
+    expect(out.connectedRelays).toEqual(["12D3KooWRelay1"]);
+  });
+
+  it("labels reservation-style addrs ending in /p2p-circuit with their relay id", () => {
+    const out = getConnectionStatusViaRuntime(
+      makeCtx({
+        mesh: {
+          peerId: "self",
+          multiaddrs: [
+            "/ip4/185.255.131.86/tcp/4001/p2p/12D3KooWRelay1/p2p-circuit",
+          ],
+          getConnectionStats: () => ({ circuitPeerIds: [] }),
+        },
+        relayBook: [],
+      }),
+    );
+    expect(out.connectedRelays).toEqual(["12D3KooWRelay1"]);
   });
 
   it("unions live circuit peers with relay-book entries (live leads, book fills churn gaps)", () => {
@@ -132,11 +155,36 @@ describe("getConnectionStatusViaRuntime", () => {
           multiaddrs: [
             "/ip4/185.255.131.86/tcp/4001/p2p/12D3KooWRelay2/p2p-circuit/p2p/12D3KooWBookedRelay",
           ],
-          getConnectionStats: () => ({ circuitPeerIds: ["12D3KooWRelay2"] }),
+          getConnectionStats: () => ({
+            circuitPeerIds: ["12D3KooWContact2"],
+            circuitRelayHopIds: ["12D3KooWRelay2"],
+          }),
         },
       }),
     );
     expect(out.connectedRelays).toEqual(["12D3KooWRelay2", "12D3KooWBookedRelay"]);
+  });
+
+  it("never labels a relayed chat contact as a Connected Relay (regression)", () => {
+    const out = getConnectionStatusViaRuntime(
+      makeCtx({
+        mesh: {
+          peerId: "peer-1",
+          multiaddrs: [],
+          // A chat contact reached over a circuit: remotePeer = contact,
+          // hop = the real relay. Only the hop id may surface as a relay.
+          getConnectionStats: () => ({
+            circuitPeerIds: ["12D3KooWContact"],
+            circuitRelayHopIds: ["12D3KooWRelayLive"],
+          }),
+        },
+        nodeStatus: "running",
+        bootstrapPeers: [],
+        relayBook: [],
+      }),
+    );
+    expect(out.connectedRelays).toEqual(["12D3KooWRelayLive"]);
+    expect(out.connectedRelays).not.toContain("12D3KooWContact");
   });
 
   it("falls back to relay-book entries when live stats and multiaddrs have no circuit info", () => {

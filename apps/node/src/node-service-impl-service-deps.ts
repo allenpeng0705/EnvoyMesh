@@ -134,6 +134,8 @@ export function buildServiceContextDeps(host: any): ServiceContextDeps {
             emitChatMessage: (msg) => host.emit("chat:message", msg),
             markOutboundChatDelivered: (threadPeerOwnerId, messageId, deliveredAt) =>
               host._markOutboundChatDelivered(threadPeerOwnerId, messageId, deliveredAt),
+            markOutboundChatFailed: (threadPeerOwnerId, messageId, reason) =>
+              host._markOutboundChatFailed(threadPeerOwnerId, messageId, threadPeerOwnerId, reason),
             learnFromMessage: (outgoing, text) => {
               host._styleAdapter?.learnFromMessage(outgoing, text);
             },

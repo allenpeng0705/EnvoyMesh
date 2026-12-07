@@ -246,6 +246,16 @@ export async function createRagService(input: CreateRagServiceInput): Promise<Ra
   let lastBackfillFailureAt = 0;
   const BACKFILL_FAILURE_BACKOFF_MS = 5 * 60_000;
 
+  // Serialize full vault reindex runs (and the manifest reset on embedder
+  // switch): each run loads the manifest, mutates it, then saves it, so
+  // overlapping runs would lose each other's entries (last writer wins).
+  let reindexChain: Promise<void> = Promise.resolve();
+  const enqueueSerializedReindex = (job: () => Promise<void>): Promise<void> => {
+    const run = reindexChain.then(job);
+    reindexChain = run.catch(() => {});
+    return run;
+  };
+
   async function ensureRuntime(): Promise<{ embedder: EmbeddingProvider; store: VectorStore }> {
     if (input.ensureEmbedReady) {
       try {
@@ -270,8 +280,12 @@ export async function createRagService(input: CreateRagServiceInput): Promise<Ra
         profileDir: input.profileDir,
         modelKey: embedder.modelKey,
       });
-      await saveRagVaultManifest(input.profileDir, { version: "0.1", documents: {} });
-      await syncTrackedDocuments();
+      // Chain the manifest reset after any in-flight reindex so that run's
+      // stale save lands before the wipe, not after it.
+      void enqueueSerializedReindex(async () => {
+        await saveRagVaultManifest(input.profileDir, { version: "0.1", documents: {} });
+        await syncTrackedDocuments();
+      });
     }
     indexStatus = { ...indexStatus, embedderModelKey: embedder.modelKey };
     return { embedder, store };
@@ -829,12 +843,20 @@ export async function createRagService(input: CreateRagServiceInput): Promise<Ra
   };
 
   if (input.chatLogStore) {
+    // unref: a pending backfill must not hold the process open on shutdown.
     setTimeout(() => {
       void service.backfillChatHistory(input.chatLogStore!).catch((error) =>
         console.warn(`[rag] chat backfill failed: ${error}`),
       );
-    }, 120_000);
+    }, 120_000).unref();
   }
+
+  // Serialize full reindex runs: concurrent callers (boot init, embed-ready,
+  // "Rebuild index", connector import follow-up, vault file watch) would
+  // otherwise interleave manifest load → mutate → save and lose entries.
+  const reindexVaultUnlocked = service.reindexVault;
+  service.reindexVault = (reindexInput) =>
+    enqueueSerializedReindex(() => reindexVaultUnlocked(reindexInput));
 
   return service;
 }

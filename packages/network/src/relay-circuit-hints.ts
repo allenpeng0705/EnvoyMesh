@@ -1,5 +1,27 @@
 /** Build `/p2p-circuit/p2p/<target>` multiaddrs from relay bootstrap bases. */
 
+/**
+ * Extract the relay's peer ID from a `/p2p-circuit` multiaddr.
+ *
+ * Standard circuit-relay-v2 addresses put the relay hop BEFORE `/p2p-circuit`:
+ *   /ip4/x/tcp/y/p2p/<relayId>/p2p-circuit/p2p/<targetId>  (full dial addr)
+ *   /ip4/x/tcp/y/p2p/<relayId>/p2p-circuit                 (reservation addr)
+ * A legacy layout with the relay AFTER `/p2p-circuit` is accepted as a
+ * fallback. Returns undefined for non-circuit addresses.
+ */
+export function relayPeerIdFromCircuitAddr(addr: string): string | undefined {
+  const a = addr.trim();
+  if (!a.includes("/p2p-circuit")) {
+    return undefined;
+  }
+  const before = a.match(/\/p2p\/([^/]+)\/p2p-circuit(?:\/|$)/);
+  if (before?.[1]) {
+    return before[1];
+  }
+  const after = a.match(/\/p2p-circuit\/p2p\/([^/]+)/);
+  return after?.[1];
+}
+
 export function relayCircuitToPeer(relayBaseMultiaddr: string, targetPeerId: string): string | undefined {
   const s = relayBaseMultiaddr.trim().replace(/\/$/, "");
   if (!s || !s.includes("/p2p/") || s.includes("/p2p-circuit/")) {

@@ -106,6 +106,39 @@ describe("createRagService", () => {
     expect(rag.getIndexStatus().progress.indexed).toBe(0);
   });
 
+  it("serializes concurrent reindex runs so the second sees the first's manifest", async () => {
+    await writeFile(
+      join(vaultDir, "knowledge", "product.md"),
+      "EnvoyMesh is a decentralized P2P mesh for autonomous AI agents.",
+    );
+    await writeFile(
+      join(vaultDir, "knowledge", "roadmap.md"),
+      "Phase 63 ships Envoy Market for Social and EnvoyGo.",
+    );
+    const vaultIndex = await buildVaultIndex({ rootDir: vaultDir });
+    const rag = await createRagService({
+      profileDir,
+      knowledgeBase: {
+        enabled: true,
+        ragMode: "vector",
+        embedding: { mode: "mock" },
+        publicVaultPaths: ["knowledge/"],
+      },
+    });
+
+    await Promise.all([rag.reindexVault({ vaultIndex }), rag.reindexVault({ vaultIndex })]);
+
+    // The second run must start only after the first persisted its manifest,
+    // so it skips both documents instead of re-indexing them over a stale
+    // (empty) manifest snapshot.
+    const progress = rag.getIndexStatus().progress;
+    expect(progress.indexed).toBe(0);
+    expect(progress.skipped).toBe(2);
+    const { loadRagVaultManifest } = await import("@envoymesh/rag");
+    const manifest = await loadRagVaultManifest(profileDir);
+    expect(Object.keys(manifest.documents)).toHaveLength(2);
+  });
+
   it("purges chat voice-note paths from the vault RAG manifest", async () => {
     const { loadRagVaultManifest, saveRagVaultManifest, ragVaultManifestKey } = await import(
       "@envoymesh/rag"

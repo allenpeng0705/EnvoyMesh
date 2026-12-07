@@ -3,7 +3,10 @@ import {
   filterDiscoverNearbyCards,
   isDiscoverNearbyCard,
   mergeIncomingNearbyPeer,
+  type NearbyCardLike,
 } from "../../src/lib/nearby-discovered-filter.js";
+
+type TestNearbyCard = NearbyCardLike & { displayName?: string; username?: string };
 
 describe("nearby-discovered-filter", () => {
   it("keeps resolved people with ownerId", () => {
@@ -91,7 +94,7 @@ describe("nearby-discovered-filter", () => {
   });
 
   it("mergeIncoming keeps sticky resolved over late pending (UI flash regression)", () => {
-    const prev = [
+    const prev: TestNearbyCard[] = [
       {
         nodeId: "12D3KooWAlice",
         ownerId: "envoy:owner:alice",
@@ -111,7 +114,7 @@ describe("nearby-discovered-filter", () => {
   });
 
   it("mergeIncoming upgrades pending → resolved", () => {
-    const prev = [
+    const prev: TestNearbyCard[] = [
       {
         nodeId: "12D3KooWAlice",
         ownerId: "",
@@ -132,7 +135,7 @@ describe("nearby-discovered-filter", () => {
   });
 
   it("mergeIncoming skips no-op identical resolved updates", () => {
-    const prev = [
+    const prev: TestNearbyCard[] = [
       {
         nodeId: "12D3KooWAlice",
         ownerId: "envoy:owner:alice",

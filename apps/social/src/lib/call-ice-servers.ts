@@ -39,6 +39,10 @@ export function resolveCallIceServers(
   return DEFAULT_CALL_ICE_SERVERS as RTCIceServer[];
 }
 
+/**
+ * True only when the invite itself carries ICE servers (Path 2 signaling).
+ * Must NOT fall back to defaults — those make every invite look like Path 2.
+ */
 export function isPath2Call(inviteIce?: CallIceServerConfig[]): boolean {
-  return resolveCallIceServers(inviteIce).length > 0;
+  return Boolean(inviteIce && inviteIce.length > 0);
 }

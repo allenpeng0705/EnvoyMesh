@@ -83,6 +83,11 @@ export const it = mergeMessages(
     composerToolbarAria: "Opzioni del composer di coding",
     harnessCatalogHint:
       "Envoy e Pi sono integrati in EnvoyMesh. Le altre opzioni sono CLI su questo computer — Coding le usa e basta. Se una non è ancora installata, mostreremo i passaggi di installazione all'avvio di un'attività.",
+    harnessNoneReady:
+      "Nessun agente pronto al momento. Apri gli strumenti Coding per installarne uno, poi riprova il controllo.",
+    harnessNotReadySummary:
+      "{count} altri agenti non sono pronti su questo computer.",
+    openCodingTools: "Apri impostazioni strumenti Coding",
     harnessChecking: "Verifica…",
     harnessNotReady: "Non pronto",
     historyAllTasks: "Tutte le attività",
@@ -155,14 +160,14 @@ export const it = mergeMessages(
     heartbeatAdd: "Pianifica questa attività…",
     heartbeatAddTitle: "Pianifica questa attività",
     heartbeatAddDesc:
-      "A orario, invia un prompt a «{title}». Continua l’attività già aperta.",
+      "A orario, invia un prompt a «{title}». Continua l’attività già aperta. Funziona finché il tuo nodo è online.",
     heartbeatDefaultName: "Pianificata · {title}",
     heartbeatSave: "Salva",
     heartbeatSaved: "Salvato.",
     heartbeatSaveFailed: "Salvataggio non riuscito. Riprova.",
     scheduleAddTitle: "Avvia una nuova attività",
     scheduleAddDesc:
-      "A orario, crea una nuova attività di Coding ed esegue il prompt una volta.",
+      "A orario, crea una nuova attività di Coding ed esegue il prompt una volta. Funziona finché il tuo nodo è online.",
     scheduleNew: "Avvia una nuova attività",
     schedulerTitle: "Pianificazione",
     schedulerDesc:
@@ -182,6 +187,14 @@ export const it = mergeMessages(
     schedulerResume: "Riprendi",
     schedulerRunNow: "Esegui ora",
     schedulerDelete: "Elimina",
+    schedulerIssueBusy: "Saltato — l’esecuzione precedente era ancora in corso.",
+    schedulerIssuePiStart:
+      "Impossibile avviare la sessione Pi per questa esecuzione.",
+    schedulerIssueDispatch: "Questa esecuzione non è partita.",
+    schedulerDeleteTitle: "Eliminare questa pianificazione?",
+    schedulerDeleteTitleHeartbeat: "Eliminare questo heartbeat?",
+    schedulerDeleteMessage:
+      "“{name}” non verrà più eseguito. L’azione è irreversibile.",
   },
   header: {
     starting: "Avvio…",

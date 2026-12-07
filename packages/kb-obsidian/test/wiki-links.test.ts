@@ -139,6 +139,12 @@ describe("stripPrivateWikiLinks", () => {
     const result = stripPrivateWikiLinks(md, new Set(["Private Note"]))
     expect(result).toBe("PN")
   })
+
+  it("strips case-mismatched links (Obsidian resolves case-insensitively)", () => {
+    const md = "See [[secret note]] and [[Public Note]]"
+    const result = stripPrivateWikiLinks(md, new Set(["Secret Note"]))
+    expect(result).toBe("See secret note and [[Public Note]]")
+  })
 })
 
 describe("buildLinkGraph", () => {
@@ -171,6 +177,43 @@ describe("buildLinkGraph", () => {
   it("handles empty note set", () => {
     const graph = buildLinkGraph(new Map())
     expect(Object.keys(graph)).toHaveLength(0)
+  })
+
+  it("resolves link targets case-insensitively to the canonical title", () => {
+    const notes = new Map([
+      ["alpha", "See [[project-beta]] and [[GAMMA]]"],
+      ["Project-Beta", "No links"],
+      ["Gamma", "No links"],
+    ])
+    const graph = buildLinkGraph(notes)
+
+    // Outgoing stores the actual note casing; incoming registers too.
+    expect(graph.alpha.outgoing).toEqual(["Project-Beta", "Gamma"])
+    expect(graph["Project-Beta"].incoming).toEqual(["alpha"])
+    expect(graph.Gamma.incoming).toEqual(["alpha"])
+    expect(resolveLinksForNote("alpha", graph)).toEqual(["Project-Beta", "Gamma"])
+    expect(getBacklinks("Project-Beta", graph)).toEqual(["alpha"])
+  })
+
+  it("keeps unresolved targets as written", () => {
+    const notes = new Map([["alpha", "[[missing note]]"]])
+    const graph = buildLinkGraph(notes)
+    expect(graph.alpha.outgoing).toEqual(["missing note"])
+  })
+
+  it("picks the first sorted title on case-fold collisions", () => {
+    // Only possible on case-sensitive filesystems (Foo.md + foo.md coexist).
+    const notes = new Map([
+      ["foo", "No links"],
+      ["Foo", "No links"],
+      ["alpha", "[[FOO]]"],
+    ])
+    const graph = buildLinkGraph(notes)
+    // Both notes stay in the graph; the link canonicalizes deterministically.
+    expect(graph.foo).toBeDefined()
+    expect(graph.Foo).toBeDefined()
+    expect(graph.alpha.outgoing).toEqual(["Foo"])
+    expect(graph.Foo.incoming).toEqual(["alpha"])
   })
 
   it("deduplicates outgoing links", () => {

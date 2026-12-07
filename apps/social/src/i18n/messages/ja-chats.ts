@@ -102,6 +102,7 @@ export const jaContactChatMessages = {
   dateYesterday: "昨日",
   nodeOffline: "ノードがオフラインです — 送信前にノードを起動してください。",
   sendFailed: "メッセージの送信に失敗しました",
+  retryVoiceNote: "音声メモを再送",
   fileTooLarge: "ファイルが大きすぎます (最大 {maxMb} MB)",
   sendFileFailed: "ファイルの送信に失敗しました",
   sendingFile: "{filename} を送信中…",

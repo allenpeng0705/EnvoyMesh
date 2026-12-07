@@ -77,14 +77,6 @@
       "askingControl": "catalog-acp"
     },
     {
-      "id": "deepseek-harness",
-      "extAgentId": "codewhale",
-      "canSetMode": false,
-      "permissions": false,
-      "agentModeIds": [],
-      "askingControl": "unattended-mode"
-    },
-    {
       "id": "minimax-code",
       "extAgentId": "minimax-code",
       "canSetMode": false,

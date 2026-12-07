@@ -708,6 +708,11 @@ export const aiSettingsMessages = {
     indexStatusTrackedSuffix: " · {count} tracked file(s)",
     indexStatusEmbedder: "Embedder: {modelKey}",
     indexStatusEmbedError: "Embedding error: {message} · {time}",
+    embedErrorAuth: "The embedding provider rejected the API key. Check the key in Knowledge setup.",
+    embedErrorRateLimited: "The embedding provider is rate-limiting requests. Wait a moment, then try again.",
+    embedErrorModelMissing: "The embedding model or endpoint was not found. Check the model name and server URL in Knowledge setup.",
+    embedErrorUnreachable: "Could not reach the embedding provider. Check the server URL and that the provider is running.",
+    embedErrorTimeout: "The embedding provider took too long to answer. Try again.",
     rebuildIndex: "Rebuild knowledge index",
     rebuildIndexBusy: "Rebuilding…",
     rebuildIndexConfirm:

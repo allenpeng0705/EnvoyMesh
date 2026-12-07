@@ -34,8 +34,8 @@ export interface ParsedFrontmatter {
 /** Opening delimiter for YAML frontmatter. */
 const FRONTMATTER_OPEN = /^---[ \t]*\r?\n/
 
-/** Closing delimiter for YAML frontmatter (multiline). */
-const FRONTMATTER_CLOSE = /^[ \t]*---[ \t]*\r?\n/m
+/** Closing delimiter for YAML frontmatter (multiline; may end at EOF without a newline). */
+const FRONTMATTER_CLOSE = /^[ \t]*---[ \t]*(?:\r?\n|$)/m
 
 /**
  * Extract and parse YAML frontmatter from a Markdown string.
@@ -100,7 +100,7 @@ function parseYamlBlock(yaml: string): Record<string, FrontmatterValue> {
     }
 
     // Key: value pair.
-    const kvMatch = line.match(/^([a-zA-Z_][a-zA-Z0-9_ -]*)[ \t]*:[ \t]?(.*)/);
+    const kvMatch = line.match(/^([a-zA-Z_][a-zA-Z0-9_. -]*)[ \t]*:[ \t]?(.*)/);
     if (kvMatch) {
       const key = kvMatch[1].trim();
       const rawValue = kvMatch[2].trim();
@@ -110,7 +110,10 @@ function parseYamlBlock(yaml: string): Record<string, FrontmatterValue> {
         const arr: string[] = [];
         i++;
         while (i < lines.length && /^[ \t]*-[ \t]+(.+)/.test(lines[i])) {
-          const val = lines[i].match(/^[ \t]*-[ \t]+(.+)/)?.[1].trim();
+          const val = lines[i]
+            .match(/^[ \t]*-[ \t]+(.+)/)?.[1]
+            .trim()
+            .replace(/^["']|["']$/g, "");
           if (val !== undefined) arr.push(val);
           i++;
         }

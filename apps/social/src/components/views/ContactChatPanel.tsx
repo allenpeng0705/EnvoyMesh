@@ -35,7 +35,7 @@ import { EditIcon, ChatIcon, BridgeIcon, RemoveIcon, AIIcon } from "../../icons.
 import { ChatComposer } from "../ChatComposer.js";
 import { ChatComposerAttachMenu } from "../ChatComposerAttachMenu.js";
 import { VoiceNoteRecorderBar } from "../VoiceNoteRecorderBar.js";
-import { useVoiceNoteRecorder } from "../../hooks/useVoiceNoteRecorder.js";
+import { useVoiceNoteRecorder, type VoiceNoteCapture } from "../../hooks/useVoiceNoteRecorder.js";
 import { useToast } from "../../hooks/useToast.js";
 import { PeerProfileAvatar } from "../PeerProfileAvatar.js";
 import { ContactWebContentShortcuts } from "../ContactWebContentShortcuts.js";
@@ -193,6 +193,8 @@ export function ContactChatPanel({
     sendErrorClearTimerRef.current = setTimeout(() => {
       sendErrorClearTimerRef.current = null;
       setSendError(null);
+      // The latest error wins — drop any stale voice-note retry with it.
+      setFailedVoiceCapture(null);
     }, ms);
   }, []);
   useEffect(() => {
@@ -243,6 +245,10 @@ export function ContactChatPanel({
   const [shareOpen, setShareOpen] = useState(false);
   const [attachBusy, setAttachBusy] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+  // Kept when a voice note fails to send so the user can retry without
+  // re-recording (the text composer keeps drafts on failure; voice should too).
+  const [failedVoiceCapture, setFailedVoiceCapture] = useState<VoiceNoteCapture | null>(null);
+  const [voiceRetryBusy, setVoiceRetryBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const lastChatSendRef = useRef<{ at: number; contact: string; text: string } | null>(null);
 
@@ -831,6 +837,25 @@ export function ContactChatPanel({
 
   const voiceNoteExtension = (mimeType: string) => (mimeType.includes("mp4") ? "m4a" : "webm");
 
+  const sendVoiceCapture = useCallback(
+    async (capture: VoiceNoteCapture) => {
+      const { blob, mimeType, transcription } = capture;
+      const ext = voiceNoteExtension(mimeType);
+      const filename = `voice-note.${ext}`;
+      const contentBase64 = await fileToBase64(
+        new File([blob], `voice-${Date.now()}.${ext}`, { type: mimeType }),
+      );
+      await nodeService.sendChatAttachment({
+        targetOwnerId: selectedContact,
+        filename,
+        contentBase64,
+        mimeType,
+        chatText: transcription || "",
+      });
+    },
+    [nodeService, selectedContact],
+  );
+
   const handleSendVoiceNote = useCallback(async () => {
     if (voiceRecorder.phase === "sending") {
       return;
@@ -843,20 +868,13 @@ export function ContactChatPanel({
       return;
     }
 
-    const { blob, mimeType, transcription } = capture;
-    const ext = voiceNoteExtension(mimeType);
-    const filename = `voice-note.${ext}`;
-
     try {
-      const contentBase64 = await fileToBase64(new File([blob], `voice-${Date.now()}.${ext}`, { type: mimeType }));
-      await nodeService.sendChatAttachment({
-        targetOwnerId: selectedContact,
-        filename,
-        contentBase64,
-        mimeType,
-        chatText: transcription || "",
-      });
+      await sendVoiceCapture(capture);
+      setFailedVoiceCapture(null);
     } catch (err) {
+      // Keep the capture so the error overlay can offer a retry without
+      // re-recording.
+      setFailedVoiceCapture(capture);
       const msg = err instanceof Error ? err.message : t("contactChat.sendFailed");
       setSendError(msg);
       scheduleClearSendError(8000);
@@ -864,16 +882,36 @@ export function ContactChatPanel({
       voiceRecorder.setIdle();
     }
   }, [
-    nodeService,
+    sendVoiceCapture,
     pinToBottom,
     scheduleClearSendError,
-    selectedContact,
     t,
     voiceRecorder.finalizeCapture,
     voiceRecorder.setIdle,
     voiceRecorder.setSending,
     voiceRecorder.phase,
   ]);
+
+  const handleRetryVoiceNote = useCallback(async () => {
+    const capture = failedVoiceCapture;
+    if (!capture || voiceRetryBusy) return;
+    setVoiceRetryBusy(true);
+    try {
+      await sendVoiceCapture(capture);
+      setFailedVoiceCapture(null);
+      if (sendErrorClearTimerRef.current !== null) {
+        clearTimeout(sendErrorClearTimerRef.current);
+        sendErrorClearTimerRef.current = null;
+      }
+      setSendError(null);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : t("contactChat.sendFailed");
+      setSendError(msg);
+      scheduleClearSendError(8000);
+    } finally {
+      setVoiceRetryBusy(false);
+    }
+  }, [failedVoiceCapture, voiceRetryBusy, sendVoiceCapture, scheduleClearSendError, t]);
 
   const handleAttachFile = async (file: File) => {
     if (!nodeMeshOnline) {
@@ -1191,9 +1229,22 @@ export function ContactChatPanel({
         ),
       );
     });
+    const unsubDeliveryFailed = nodeService.on?.(
+      "chat:delivery-failed",
+      (data: { messageId: string }) => {
+        setPendingOutbound((prev) =>
+          prev.map((m) =>
+            m.messageId === data.messageId
+              ? { ...m, metadata: { ...m.metadata, deliveryReceipt: "failed" as const } }
+              : m,
+          ),
+        );
+      },
+    );
     return () => {
       window.clearInterval(refreshTimer);
       unsubDelivered?.();
+      unsubDeliveryFailed?.();
     };
   }, [nodeService, selectedContact, threadKind]);
 
@@ -1509,7 +1560,23 @@ export function ContactChatPanel({
       <div className="chat-composer">
         {/* Floating overlays — render above the input row without pushing it down */}
         <div className="chat-composer-overlays">
-          {sendError && <div className="chat-send-error">{sendError}</div>}
+          {sendError && (
+            <div className="chat-send-error">
+              <span>{sendError}</span>
+              {failedVoiceCapture ? (
+                <button
+                  type="button"
+                  className="chat-send-error-retry"
+                  disabled={voiceRetryBusy}
+                  onClick={handleRetryVoiceNote}
+                >
+                  {voiceRetryBusy
+                    ? t("chat.audioMessage.sendingLabel")
+                    : t("contactChat.retryVoiceNote", "Retry voice note")}
+                </button>
+              ) : null}
+            </div>
+          )}
         </div>
 
         {latestDraft && (

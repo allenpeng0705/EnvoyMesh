@@ -83,6 +83,11 @@ export const ko = mergeMessages(
     composerToolbarAria: "코딩 입력 옵션",
     harnessCatalogHint:
       "Envoy와 Pi는 EnvoyMesh에 내장되어 있습니다. 다른 옵션은 이 컴퓨터의 CLI이며 Coding은 이를 호출할 뿐입니다. 아직 설치되지 않았다면 작업을 시작할 때 설치 단계를 표시합니다.",
+    harnessNoneReady:
+      "아직 준비된 에이전트가 없습니다. Coding 도구에서 설치한 다음 다시 확인하세요.",
+    harnessNotReadySummary:
+      "이 컴퓨터에서 에이전트 {count}개가 아직 준비되지 않았습니다.",
+    openCodingTools: "Coding 도구 설정 열기",
     harnessChecking: "확인 중…",
     harnessNotReady: "준비 안 됨",
     historyAllTasks: "모든 작업",
@@ -155,14 +160,14 @@ export const ko = mergeMessages(
     heartbeatAdd: "이 작업 예약…",
     heartbeatAddTitle: "이 작업 예약",
     heartbeatAddDesc:
-      "정한 시간에 “{title}”로 프롬프트를 보냅니다. 이미 있는 작업을 이어갑니다.",
+      "정한 시간에 “{title}”로 프롬프트를 보냅니다. 이미 있는 작업을 이어갑니다. 노드가 온라인일 때만 실행됩니다.",
     heartbeatDefaultName: "예약 · {title}",
     heartbeatSave: "저장",
     heartbeatSaved: "저장했습니다.",
     heartbeatSaveFailed: "저장하지 못했습니다. 다시 시도하세요.",
     scheduleAddTitle: "새 작업 시작",
     scheduleAddDesc:
-      "정한 시간에 새 코딩 작업을 만들고 프롬프트를 한 번 실행합니다.",
+      "정한 시간에 새 코딩 작업을 만들고 프롬프트를 한 번 실행합니다. 노드가 온라인일 때만 실행됩니다.",
     scheduleNew: "새 작업 시작",
     schedulerTitle: "스케줄",
     schedulerDesc:
@@ -182,6 +187,13 @@ export const ko = mergeMessages(
     schedulerResume: "다시 시작",
     schedulerRunNow: "지금 실행",
     schedulerDelete: "삭제",
+    schedulerIssueBusy: "건너뛰었습니다 — 이전 실행이 아직 진행 중입니다.",
+    schedulerIssuePiStart: "이 실행의 Pi 세션을 시작할 수 없습니다.",
+    schedulerIssueDispatch: "이 실행을 시작하지 못했습니다.",
+    schedulerDeleteTitle: "이 스케줄을 삭제할까요?",
+    schedulerDeleteTitleHeartbeat: "이 Heartbeat을 삭제할까요?",
+    schedulerDeleteMessage:
+      "“{name}”은(는) 더 이상 실행되지 않습니다. 이 작업은 되돌릴 수 없습니다.",
   },
   header: {
     starting: "시작 중…",

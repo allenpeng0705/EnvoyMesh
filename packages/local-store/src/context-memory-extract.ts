@@ -144,7 +144,8 @@ export function mergeExtractedFacts(
 export function parseMemoryMdSeedLines(markdown: string): string[] {
   const lines: string[] = [];
   for (const raw of String(markdown ?? "").split("\n")) {
-    const line = raw.replace(/^#+\s*/, "").replace(/^[-*]\s+/, "").trim();
+    // Trim first so nested/indented bullets ("  - fact") lose their marker too.
+    const line = raw.trim().replace(/^#+\s*/, "").replace(/^[-*]\s+/, "").trim();
     if (!line || line.length < 8) continue;
     if (/^memory\.md$/i.test(line)) continue;
     lines.push(cleanText(line));

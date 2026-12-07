@@ -76,6 +76,15 @@ export function createSensitivityOverrideStore(profileDir: string): SensitivityO
     await rename(tmp, filePath);
   }
 
+  // Serialize read-modify-write so concurrent set/delete/clear calls
+  // (plugin bulk-sync vs UI toggle) don't lose updates.
+  let queue: Promise<unknown> = Promise.resolve();
+  function enqueue<T>(op: () => Promise<T>): Promise<T> {
+    const run = queue.then(op);
+    queue = run.catch(() => {});
+    return run;
+  }
+
   return {
     async load(): Promise<Map<string, VaultItemSensitivity>> {
       const file = await loadFile();
@@ -87,22 +96,28 @@ export function createSensitivityOverrideStore(profileDir: string): SensitivityO
       return file.overrides[documentId];
     },
 
-    async set(documentId: string, sensitivity: VaultItemSensitivity): Promise<void> {
-      const file = await loadFile();
-      file.overrides[documentId] = sensitivity;
-      await writeFileAtomic(file);
+    set(documentId: string, sensitivity: VaultItemSensitivity): Promise<void> {
+      return enqueue(async () => {
+        const file = await loadFile();
+        file.overrides[documentId] = sensitivity;
+        await writeFileAtomic(file);
+      });
     },
 
-    async delete(documentId: string): Promise<boolean> {
-      const file = await loadFile();
-      if (!(documentId in file.overrides)) return false;
-      delete file.overrides[documentId];
-      await writeFileAtomic(file);
-      return true;
+    delete(documentId: string): Promise<boolean> {
+      return enqueue(async () => {
+        const file = await loadFile();
+        if (!(documentId in file.overrides)) return false;
+        delete file.overrides[documentId];
+        await writeFileAtomic(file);
+        return true;
+      });
     },
 
-    async clear(): Promise<void> {
-      await writeFileAtomic({ version: 1, overrides: {} });
+    clear(): Promise<void> {
+      return enqueue(async () => {
+        await writeFileAtomic({ version: 1, overrides: {} });
+      });
     },
   };
 }

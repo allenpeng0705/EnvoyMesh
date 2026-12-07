@@ -243,6 +243,21 @@ describe("NodeServiceImpl.sendCallInvite (Phase 42A)", () => {
     expect(sends).toHaveLength(0);
   });
 
+  it("8b. resolve failure surfaces call:error + call:ended so the UI shows a toast", async () => {
+    const events: import("@envoymesh/api").CallEvent[] = [];
+    node.callManager.onCallEvent((e) => events.push(e));
+    (node as any)._resolvePeerTransportForOwner = async () => {
+      throw new Error("Peer not found for owner: envoy:owner:unknown");
+    };
+    const callId = await node.sendCallInvite("envoy:owner:unknown", "v=0\r\n...");
+    expect(callId).toBeNull();
+    // Previously this path only emitted call:rejected, which the UI handles
+    // silently — the call button looked dead. It must use the call:error
+    // (toast) path like delivery failures do.
+    expect(events.some((e) => e.type === "call:error")).toBe(true);
+    expect(events.some((e) => e.type === "call:ended")).toBe(true);
+  });
+
   it("9. returns null when self profile is missing", async () => {
     (node as any)._profile = null;
     const callId = await node.sendCallInvite(FAKE_OWNER_ID, "v=0\r\n...");

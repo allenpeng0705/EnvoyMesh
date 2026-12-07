@@ -130,15 +130,19 @@ export function stripWikiLinks(markdown: string): string {
 /**
  * Strip only wiki-links whose targets are in the given set of private titles.
  * Links to non-private notes are kept as-is.
+ *
+ * Matching is case-insensitive: Obsidian resolves `[[secret]]` to `Secret.md`,
+ * so an exact-case check would leak the link.
  */
 export function stripPrivateWikiLinks(
   markdown: string,
   privateTitles: Set<string>,
 ): string {
+  const foldedPrivate = new Set([...privateTitles].map((t) => t.toLowerCase()))
   WIKI_LINK_STRIP_RE.lastIndex = 0;
   return markdown.replace(WIKI_LINK_STRIP_RE, (_full, target, alias) => {
     const normalized = normalizeWikiTarget(target)
-    if (privateTitles.has(normalized)) {
+    if (foldedPrivate.has(normalized.toLowerCase())) {
       // Replace with plain text (alias or normalized target).
       return alias?.trim() || normalized;
     }
@@ -221,13 +225,26 @@ export function buildLinkGraph(
 ): LinkGraph {
   const graph: LinkGraph = {}
 
-  // First pass: collect outgoing links for each note (deduplicated).
+  // Case-fold title index: Obsidian resolves wiki-links case-insensitively
+  // (`[[foo]]` → `Foo.md`), so link targets are canonicalized to the actual
+  // note title. Graph keys stay exact titles; on a fold collision (only
+  // possible on case-sensitive filesystems) the first sorted title wins.
+  const foldIndex = new Map<string, string>()
+  for (const title of [...notes.keys()].sort()) {
+    const folded = title.toLowerCase()
+    if (!foldIndex.has(folded)) foldIndex.set(folded, title)
+  }
+  const canonicalTarget = (target: string): string =>
+    foldIndex.get(target.toLowerCase()) ?? target
+
+  // First pass: collect outgoing links for each note (deduplicated,
+  // canonicalized to the linked note's actual casing when it exists).
   for (const [title, content] of notes) {
     const links = parseWikiLinks(content)
     const outgoingSet = new Set<string>()
     for (const l of links) {
       const t = normalizeWikiTarget(l.target)
-      if (t.length > 0) outgoingSet.add(t)
+      if (t.length > 0) outgoingSet.add(canonicalTarget(t))
     }
     const outgoing = [...outgoingSet]
 

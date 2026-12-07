@@ -1,5 +1,12 @@
 import type { AiKnowledgeBaseSettings } from "@envoymesh/api/core";
 import { resolveAiKnowledgeBaseSettings } from "@envoymesh/api/core";
+import {
+  clearMcpSessionCacheForTests,
+  executeMcpToolCall,
+  MAX_MCP_RESPONSE_BYTES,
+} from "./mcp-streamable-transport.js";
+
+export { clearMcpSessionCacheForTests, MAX_MCP_RESPONSE_BYTES };
 
 export interface ExternalKnowledgeSnippet {
   title: string;
@@ -59,78 +66,38 @@ export async function searchExternalMcpKnowledge(
   }
 
   const toolName = kb.mcpSearchTool?.trim() || "memex_search";
-  const fetchImplementation = input.fetchImplementation ?? fetch;
   const limit = input.limit ?? kb.vaultSnippetLimit;
-  const timeoutMs = clampTimeoutMs(input.timeoutMs ?? kb.mcpTimeoutMs);
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-  try {
-    const response = await fetchImplementation(url, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        accept: "application/json",
-        ...(kb.mcpApiKey ? { authorization: `Bearer ${kb.mcpApiKey}` } : {}),
-      },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: `rag-${Date.now()}`,
-        method: "tools/call",
-        params: {
-          name: toolName,
-          arguments: {
-            query: input.query,
-            limit,
-            ...(typeof input.offset === "number" && Number.isFinite(input.offset)
-              ? { offset: Math.max(0, Math.floor(input.offset)) }
-              : {}),
-          },
-        },
-      }),
-      signal: controller.signal,
-    });
-
-    if (!response.ok) {
-      return { snippets: [], error: `mcp_http_${response.status}` };
-    }
-
-    const payload = (await response.json()) as {
-      result?: { content?: Array<{ type?: string; text?: string }> };
-      error?: { message?: string };
-    };
-    if (payload.error?.message) {
-      return { snippets: [], error: `mcp_rpc: ${payload.error.message}` };
-    }
-
-    const textBlocks =
-      payload.result?.content
-        ?.map((block) => block.text?.trim())
-        .filter((text): text is string => Boolean(text)) ?? [];
-
-    if (textBlocks.length === 0) {
-      return { snippets: [] };
-    }
-
-    const snippets = parseMcpKnowledgeText(textBlocks.join("\n"), limit).map((entry) => ({
-      title: entry.title,
-      source: kb.externalMcpServer ?? toolName,
-      text: entry.text,
-      ...(entry.url ? { url: entry.url } : {}),
-      ...(entry.externalId ? { externalId: entry.externalId } : {}),
-      ...(entry.editedAt ? { editedAt: entry.editedAt } : {}),
-    }));
-    return { snippets };
-  } catch (err) {
-    if (isAbortError(err)) {
-      return { snippets: [], error: `mcp_timeout_${timeoutMs}ms` };
-    }
-    const message = err instanceof Error ? err.message : String(err);
-    return { snippets: [], error: `mcp_fetch: ${message}` };
-  } finally {
-    clearTimeout(timer);
+  const result = await executeMcpToolCall({
+    knowledgeBase: kb,
+    url,
+    toolName,
+    args: {
+      query: input.query,
+      limit,
+      ...(typeof input.offset === "number" && Number.isFinite(input.offset)
+        ? { offset: Math.max(0, Math.floor(input.offset)) }
+        : {}),
+    },
+    fetchImplementation: input.fetchImplementation ?? fetch,
+    timeoutMs: clampTimeoutMs(input.timeoutMs ?? kb.mcpTimeoutMs),
+  });
+  if (result.error) {
+    return { snippets: [], error: result.error };
   }
+  if (result.textBlocks.length === 0) {
+    return { snippets: [] };
+  }
+
+  const snippets = parseMcpKnowledgeText(result.textBlocks.join("\n"), limit).map((entry) => ({
+    title: entry.title,
+    source: kb.externalMcpServer ?? toolName,
+    text: entry.text,
+    ...(entry.url ? { url: entry.url } : {}),
+    ...(entry.externalId ? { externalId: entry.externalId } : {}),
+    ...(entry.editedAt ? { editedAt: entry.editedAt } : {}),
+  }));
+  return { snippets };
 }
 
 /** Allow only http(s) URLs; reject file/data/etc. */
@@ -152,12 +119,6 @@ function clampTimeoutMs(value: number | undefined): number {
     return DEFAULT_MCP_KNOWLEDGE_TIMEOUT_MS;
   }
   return Math.min(MAX_MCP_KNOWLEDGE_TIMEOUT_MS, Math.max(1_000, Math.floor(value)));
-}
-
-function isAbortError(err: unknown): boolean {
-  if (!err || typeof err !== "object") return false;
-  const name = (err as { name?: string }).name;
-  return name === "AbortError" || name === "TimeoutError";
 }
 
 function parseMcpKnowledgeText(
@@ -194,7 +155,7 @@ function normalizeSnippet(
   }
   if (item && typeof item === "object") {
     const row = item as Record<string, unknown>;
-    const title = String(row.title ?? row.name ?? row.id ?? `Result ${index + 1}`);
+    const title = String(row.title ?? row.name ?? row.id ?? `Result ${index + 1}`).slice(0, 200);
     const text = String(row.text ?? row.content ?? row.summary ?? row.body ?? JSON.stringify(row));
     const urlRaw = row.url ?? row.link ?? row.permalink ?? row.notionUrl ?? row.notion_url;
     const url = typeof urlRaw === "string" && urlRaw.trim() ? urlRaw.trim() : undefined;
@@ -363,57 +324,14 @@ export async function callMcpTool(input: CallMcpToolInput): Promise<CallMcpToolR
     return { textBlocks: [], error: urlError };
   }
 
-  const fetchImplementation = input.fetchImplementation ?? fetch;
-  const timeoutMs = clampTimeoutMs(input.timeoutMs ?? kb.mcpTimeoutMs);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-  try {
-    const response = await fetchImplementation(url, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        accept: "application/json",
-        ...(kb.mcpApiKey ? { authorization: `Bearer ${kb.mcpApiKey}` } : {}),
-      },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: `rag-${Date.now()}`,
-        method: "tools/call",
-        params: {
-          name: input.toolName,
-          arguments: input.args,
-        },
-      }),
-      signal: controller.signal,
-    });
-
-    if (!response.ok) {
-      return { textBlocks: [], error: `mcp_http_${response.status}` };
-    }
-
-    const payload = (await response.json()) as {
-      result?: { content?: Array<{ type?: string; text?: string }> };
-      error?: { message?: string };
-    };
-    if (payload.error?.message) {
-      return { textBlocks: [], error: `mcp_rpc: ${payload.error.message}` };
-    }
-
-    const textBlocks =
-      payload.result?.content
-        ?.map((block) => block.text?.trim())
-        .filter((text): text is string => Boolean(text)) ?? [];
-    return { textBlocks };
-  } catch (err) {
-    if (isAbortError(err)) {
-      return { textBlocks: [], error: `mcp_timeout_${timeoutMs}ms` };
-    }
-    const message = err instanceof Error ? err.message : String(err);
-    return { textBlocks: [], error: `mcp_fetch: ${message}` };
-  } finally {
-    clearTimeout(timer);
-  }
+  return executeMcpToolCall({
+    knowledgeBase: kb,
+    url,
+    toolName: input.toolName,
+    args: input.args,
+    fetchImplementation: input.fetchImplementation ?? fetch,
+    timeoutMs: clampTimeoutMs(input.timeoutMs ?? kb.mcpTimeoutMs),
+  });
 }
 
 /**

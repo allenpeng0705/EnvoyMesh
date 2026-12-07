@@ -277,6 +277,8 @@ export interface ChainSideState {
    * "recovering"`, watchdog / reassignment loops must not advance awards.
    */
   recovery: Map<string, import("./chain-reconcile-recovery.js").ChainRecoveryState>;
+  /** Phase 64D — chainIds with an in-flight reconcile loop (reclaim double-click guard). */
+  reconcileRunning: Set<string>;
   /** Phase 60D — assigner process epoch (regenerated each process start). */
   orchestratorEpoch: string;
   /** Phase 60D — worker process epoch for reconcile responses. */
@@ -2678,16 +2680,17 @@ function clampLatencyComponent(
 
 export function _startChainTracking(deps: ChainOrchestrationContext, chainId: string): void {
   _stopChainTracking(deps, chainId);
-  const runtime = deps.getChainStore().getRuntime(chainId);
-  if (!runtime || runtime.state.published || runtime.state.chainCancelled) return;
-
   const abort = new AbortController();
   deps.getChainSideState().trackAbort.set(chainId, abort);
 
   void (async () => {
     while (!abort.signal.aborted) {
+      // The loop performs the only runtime read — terminal chains exit on the
+      // first iteration, so tests/mocks see exactly one read per iteration.
       const rt = deps.getChainStore().getRuntime(chainId);
       if (!rt || rt.state.published || rt.state.chainCancelled) {
+        // Chain finished (or vanished) — any parked recovery entry is dead weight.
+        deps.getChainSideState().recovery?.delete(chainId);
         _stopChainTracking(deps, chainId);
         return;
       }
@@ -2696,6 +2699,11 @@ export function _startChainTracking(deps: ChainOrchestrationContext, chainId: st
         // Phase 60D — pause watchdog / reassignment until reconcile or grace.
         const { tickChainRecovery } = await import("./chain-reconcile-recovery.js");
         tickChainRecovery({ recovery });
+        if (recovery.phase !== "recovering") {
+          // Done via loop tick (grace expiry) — drop the entry so the map does
+          // not accumulate one per recovered chain over the process lifetime.
+          deps.getChainSideState().recovery?.delete(chainId);
+        }
         await new Promise((r) => setTimeout(r, 2_000));
         continue;
       }

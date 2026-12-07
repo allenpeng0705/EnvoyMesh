@@ -79,6 +79,15 @@ describe("isCronMatch", () => {
     expect(isCronMatch("0 9 * * 4", date)).toBe(false);
   });
 
+  it("treats day-of-week 7 as Sunday alongside 0", () => {
+    const sunday = new Date("2026-05-10T09:00:00Z"); // Sunday
+    expect(sunday.getUTCDay()).toBe(0);
+    expect(isCronMatch("0 9 * * 0", sunday)).toBe(true);
+    expect(isCronMatch("0 9 * * 7", sunday)).toBe(true);
+    const monday = new Date("2026-05-11T09:00:00Z"); // Monday
+    expect(isCronMatch("0 9 * * 7", monday)).toBe(false);
+  });
+
   it("matches */N minute steps", () => {
     expect(isCronMatch("*/5 * * * *", new Date("2026-05-07T09:10:00Z"))).toBe(
       true,

@@ -183,7 +183,12 @@ export function isCronMatch(cron: string, date: Date): boolean {
   if (!cronFieldMatches(hourStr!, currentHour)) return false;
   if (!cronFieldMatches(dayOfMonthStr!, currentDayOfMonth)) return false;
   if (!cronFieldMatches(monthStr!, currentMonth)) return false;
-  if (!cronFieldMatches(dayOfWeekStr!, currentDayOfWeek)) return false;
+  // POSIX allows 7 as Sunday alongside 0; JS getUTCDay() yields 0.
+  if (
+    !cronFieldMatches(dayOfWeekStr!, currentDayOfWeek) &&
+    !(currentDayOfWeek === 0 && cronFieldMatches(dayOfWeekStr!, 7))
+  )
+    return false;
 
   return true;
 }

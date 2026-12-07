@@ -1,4 +1,4 @@
-import { mkdtemp, readFile } from "node:fs/promises"
+import { mkdtemp, readFile, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
@@ -103,6 +103,81 @@ describe("CodingHeartbeatStore", () => {
     await store2.init(dir)
     expect(store2.list()).toHaveLength(1)
     expect(store2.get(hb.id)?.name).toBe("persist")
+  })
+
+  it("serializes concurrent mutations without losing writes", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "coding-hb-"))
+    const store = new CodingHeartbeatStore()
+    await store.init(dir)
+    const hb = await store.create({
+      name: "race",
+      cron: "* * * * *",
+      prompt: "hi",
+      target: { kind: "eh", chatId: "c" },
+    })
+    // A UI edit racing the ticker's recordFire shares one tmp file; the
+    // persist queue must let both resolve and keep both writes.
+    const [updated] = await Promise.all([
+      store.update({ id: hb.id, name: "renamed" }),
+      store.recordFire(hb.id),
+    ])
+    expect(updated.name).toBe("renamed")
+    expect(store.get(hb.id)?.runCount).toBe(1)
+
+    const reloaded = new CodingHeartbeatStore()
+    await reloaded.init(dir)
+    expect(reloaded.get(hb.id)?.name).toBe("renamed")
+    expect(reloaded.get(hb.id)?.runCount).toBe(1)
+  })
+
+  it("drops rows with an invalid cron on load", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "coding-hb-"))
+    const store = new CodingHeartbeatStore()
+    await store.init(dir)
+    const good = await store.create({
+      name: "good",
+      cron: "* * * * *",
+      prompt: "hi",
+      target: { kind: "eh", chatId: "c" },
+    })
+    // Simulate a hand-edited store file with a garbage cron.
+    await writeFile(
+      join(dir, "coding-heartbeats.json"),
+      JSON.stringify({
+        heartbeats: [
+          store.get(good.id),
+          { ...store.get(good.id), id: "hand-edited", cron: "99 * * * *" },
+        ],
+      }),
+    )
+    const reloaded = new CodingHeartbeatStore()
+    await reloaded.init(dir)
+    expect(reloaded.list()).toHaveLength(1)
+    expect(reloaded.get("hand-edited")).toBeUndefined()
+    expect(reloaded.get(good.id)?.name).toBe("good")
+  })
+
+  it("records skips as lastSkip without clobbering lastError", async () => {
+    const store = await freshStore()
+    const hb = await store.create({
+      name: "skippy",
+      cron: "* * * * *",
+      prompt: "hi",
+      target: { kind: "pi", sessionId: "s1" },
+    })
+    await store.recordFire(hb.id, { error: "dispatch_failed" })
+    expect(store.get(hb.id)?.lastError).toBe("dispatch_failed")
+
+    const skipped = await store.recordSkip(hb.id, "turn_busy")
+    expect(skipped?.lastSkip).toBe("turn_busy")
+    expect(skipped?.lastSkipAt).toBeTruthy()
+    expect(skipped?.lastError).toBe("dispatch_failed")
+    expect(skipped?.runCount).toBe(1)
+
+    const fired = await store.recordFire(hb.id)
+    expect(fired?.lastSkip).toBeUndefined()
+    expect(fired?.lastSkipAt).toBeUndefined()
+    expect(fired?.lastError).toBeUndefined()
   })
 
   it("matches */5 cron steps via isCronMatch", () => {

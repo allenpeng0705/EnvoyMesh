@@ -761,6 +761,11 @@ export const zhAiSettingsMessages = {
     indexStatusTrackedSuffix: " · {count} 个已跟踪文件",
     indexStatusEmbedder: "嵌入器：{modelKey}",
     indexStatusEmbedError: "嵌入错误：{message} · {time}",
+    embedErrorAuth: "嵌入服务拒绝了 API 密钥。请在知识库设置中检查密钥。",
+    embedErrorRateLimited: "嵌入服务正在限流。请稍等片刻后重试。",
+    embedErrorModelMissing: "未找到嵌入模型或接口。请在知识库设置中检查模型名称和服务地址。",
+    embedErrorUnreachable: "无法连接嵌入服务。请检查服务地址，并确认服务正在运行。",
+    embedErrorTimeout: "嵌入服务响应超时。请重试。",
     rebuildIndex: "重建知识索引",
     rebuildIndexBusy: "重建中…",
     rebuildIndexConfirm:

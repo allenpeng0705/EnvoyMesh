@@ -1,9 +1,15 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { spawn, type ChildProcess } from "node:child_process";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createContextMemoryRuntime } from "../src/context-memory-runtime.js";
-import type { OvManagedDriver } from "../src/context-memory-ov-managed.js";
+import {
+  createDefaultOvManagedDriver,
+  isOvVenvSidecarProcess,
+  ovInstallMarkerPath,
+  type OvManagedDriver,
+} from "../src/context-memory-ov-managed.js";
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -258,5 +264,111 @@ describe("execFileAbortable", () => {
     ac.abort();
     await expect(run).rejects.toMatchObject({ name: "AbortError" });
     expect(Date.now() - started).toBeLessThan(5000);
+  });
+});
+
+describe("venv PID-reuse guard", () => {
+  // ps-based cmdline verification is POSIX-only; Windows takes the
+  // conservative no-kill path, so there is nothing to exercise there.
+  const itPosix = process.platform === "win32" ? it.skip : it;
+  const dirs: string[] = [];
+  const children: ChildProcess[] = [];
+
+  afterEach(async () => {
+    for (const child of children.splice(0)) {
+      try {
+        child.kill("SIGKILL");
+      } catch {
+        /* already gone */
+      }
+    }
+    await Promise.all(dirs.splice(0).map((d) => rm(d, { recursive: true, force: true })));
+  });
+
+  /** Long-lived process whose command line carries `markerArg` (like the
+   *  venv's openviking-server path carries the install root). */
+  function spawnMarkerProcess(markerArg: string): ChildProcess {
+    const child = spawn(
+      process.execPath,
+      ["-e", "setTimeout(() => {}, 30000)", markerArg],
+      { stdio: "ignore" },
+    );
+    children.push(child);
+    return child;
+  }
+
+  async function pidAlive(pid: number): Promise<boolean> {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function writeVenvMarker(rootDir: string, pid: number): Promise<void> {
+    await mkdir(rootDir, { recursive: true });
+    await writeFile(
+      ovInstallMarkerPath(rootDir),
+      JSON.stringify({
+        version: "0.0.0-test",
+        installedAt: new Date().toISOString(),
+        port: 19099,
+        backend: "venv",
+        pid,
+      }),
+      "utf8",
+    );
+  }
+
+  /** ps needs a beat to see a fresh process's args line. */
+  async function waitForGuard(pid: number, rootDir: string): Promise<boolean> {
+    for (let i = 0; i < 50; i++) {
+      if (await isOvVenvSidecarProcess(pid, rootDir)) return true;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    return false;
+  }
+
+  itPosix("identifies a sidecar by the install root in its cmdline", async () => {
+    const marker = "/tmp/ov-sidecar-marker-test";
+    const child = spawnMarkerProcess(marker);
+    expect(child.pid).toBeTruthy();
+    expect(await waitForGuard(child.pid!, marker)).toBe(true);
+    expect(await isOvVenvSidecarProcess(child.pid!, "/tmp/some-other-root")).toBe(false);
+  });
+
+  itPosix("stop leaves an unverified (recycled-pid) process alone", async () => {
+    const rootDir = await mkdtemp(join(tmpdir(), "ov-pidguard-"));
+    dirs.push(rootDir);
+    // Simulates a recycled PID: process is alive, but its cmdline is not our
+    // install root — stop must not SIGTERM it.
+    const decoy = spawnMarkerProcess("/tmp/not-the-ov-root");
+    expect(decoy.pid).toBeTruthy();
+    await writeVenvMarker(rootDir, decoy.pid!);
+
+    await createDefaultOvManagedDriver().stop(rootDir);
+
+    expect(await pidAlive(decoy.pid!)).toBe(true);
+  });
+
+  itPosix("stop terminates a verified sidecar", async () => {
+    const rootDir = await mkdtemp(join(tmpdir(), "ov-pidkill-"));
+    dirs.push(rootDir);
+    const sidecar = spawnMarkerProcess(rootDir);
+    expect(sidecar.pid).toBeTruthy();
+    // If the guard cannot see the process the stop would (correctly) skip the
+    // kill, so wait until verification works before exercising stop.
+    expect(await waitForGuard(sidecar.pid!, rootDir)).toBe(true);
+    await writeVenvMarker(rootDir, sidecar.pid!);
+
+    await createDefaultOvManagedDriver().stop(rootDir);
+
+    let alive = true;
+    for (let i = 0; i < 50 && alive; i++) {
+      alive = await pidAlive(sidecar.pid!);
+      if (alive) await new Promise((r) => setTimeout(r, 20));
+    }
+    expect(alive).toBe(false);
   });
 });

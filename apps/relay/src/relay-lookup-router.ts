@@ -33,6 +33,16 @@ export interface RelayLookupRouterOptions {
   now?: () => number;
   seenQueryTtlMs?: number;
   negativeCacheTtlMs?: number;
+  /**
+   * Minimum ms between O(n) expiry sweeps of seenQueries / negativeCache.
+   * Default 0 = sweep on every call (previous behavior; deterministic for
+   * tests). Production relays set a few seconds: every lookup previously
+   * swept both maps (up to 50k + 20k entries) at least twice. Hard caps
+   * (dropOldestKeys) are NOT throttled, so memory bounds hold; a delayed
+   * sweep only means an expired queryId/negative lingers up to the
+   * interval past its TTL.
+   */
+  pruneIntervalMs?: number;
 }
 
 export interface RelayLookupRouterMetrics {
@@ -59,8 +69,10 @@ export function createRelayLookupRouter(options: RelayLookupRouterOptions = {}) 
   const now = options.now ?? Date.now;
   const seenQueryTtlMs = options.seenQueryTtlMs ?? DEFAULT_SEEN_QUERY_TTL_MS;
   const negativeCacheTtlMs = options.negativeCacheTtlMs ?? DEFAULT_NEGATIVE_CACHE_TTL_MS;
+  const pruneIntervalMs = options.pruneIntervalMs ?? 0;
   const seenQueries = new Map<string, number>();
   const negativeCache = new Map<string, number>();
+  let lastExpirySweepAt = 0;
   const metrics: RelayLookupRouterMetrics = {
     forwardedLookupCount: 0,
     duplicateQueryDropCount: 0,
@@ -83,11 +95,16 @@ export function createRelayLookupRouter(options: RelayLookupRouterOptions = {}) 
 
   function prune(): void {
     const current = now();
-    for (const [key, expiresAt] of seenQueries) {
-      if (expiresAt <= current) seenQueries.delete(key);
-    }
-    for (const [key, expiresAt] of negativeCache) {
-      if (expiresAt <= current) negativeCache.delete(key);
+    // Expiry sweep is throttled (see pruneIntervalMs); hard caps are not —
+    // memory bounds must not lag behind a lookup flood.
+    if (pruneIntervalMs <= 0 || current - lastExpirySweepAt >= pruneIntervalMs) {
+      lastExpirySweepAt = current;
+      for (const [key, expiresAt] of seenQueries) {
+        if (expiresAt <= current) seenQueries.delete(key);
+      }
+      for (const [key, expiresAt] of negativeCache) {
+        if (expiresAt <= current) negativeCache.delete(key);
+      }
     }
     // Hard cap against unique-queryId / negative-key flood (TTL alone is not enough).
     dropOldestKeys(seenQueries, MAX_SEEN_QUERIES);

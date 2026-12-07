@@ -58,6 +58,28 @@ export const RELAY_TOPIC_UNION_WITH_DHT_MS = 2_500;
 /** When DHT is empty, allow a longer relay round-trip before giving up. */
 export const RELAY_TOPIC_UNION_EMPTY_DHT_MS = 12_000;
 
+/** Bond queries are independent — run them a few wide instead of serial 18s timeouts. */
+export const MULTIHOP_BOND_QUERY_CONCURRENCY = 3;
+
+async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  if (items.length === 0) return [];
+  const results: R[] = new Array(items.length);
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    while (next < items.length) {
+      const i = next++;
+      results[i] = await fn(items[i]!);
+    }
+  };
+  const n = Math.min(Math.max(1, concurrency), items.length);
+  await Promise.all(Array.from({ length: n }, () => worker()));
+  return results;
+}
+
 /**
  * Resolve `promise` or return `fallback` after `ms`. Late settlement is ignored.
  */
@@ -475,26 +497,22 @@ export class NodeDiscoveryRuntime {
       }
 
       // Upsert before dial so strictDialPolicy allow-set includes this peer.
-      const seedAddr = `/p2p/${peerId}`;
-      this.deps.noteStrictDialPeer?.(peerId, seedAddr);
-      try {
-        await this.deps.discoverySeedStore?.upsertMany([seedAddr], "manual-bootstrap");
-      } catch {
-        /* non-fatal */
-      }
+      // NOTE: do NOT seed a bare `/p2p/<id>` addr into discoverySeedStore —
+      // transport-less addrs are undialable and only pollute the 256-slot
+      // dial pool. Real addrs land via DHT/relay.lookup/peer directory.
+      this.deps.noteStrictDialPeer?.(peerId, `/p2p/${peerId}`);
 
       try {
         // Try to find the peer via DHT first (if enabled)
-        const node = (mesh as any).node;
-        if (node?.peerRouting) {
-          const peer = await node.peerRouting.findPeer(peerId, { timeout: 10000 });
+        const peer = await mesh.findPeer(peerId, { timeoutMs: 10_000 });
+        if (peer) {
           console.log(
             `[searchPeers] found ${peerId.slice(0, 16)}… via DHT (${peer.multiaddrs.length} addr(s))`,
           );
           return [{
-            nodeId: peer.id.toString(),
-            ownerId: peer.id.toString(),
-            displayName: peer.id.toString().slice(0, 12) + "...",
+            nodeId: peer.peerId,
+            ownerId: peer.peerId,
+            displayName: peer.peerId.slice(0, 12) + "...",
             interests: [],
             profileVisibility: "public",
             discoverySource: "dht-peer-routing",
@@ -623,6 +641,7 @@ export class NodeDiscoveryRuntime {
         providers = await mesh.findCapabilityTopicProviders(topic, {
           limit: maxResults,
           queryTimeoutMs: 8_000,
+          verifySignedRecords: true,
         });
         console.log(`[searchPeers] Found ${providers.length} providers for topic "${topic}"`);
       } catch (err) {
@@ -1123,9 +1142,9 @@ export class NodeDiscoveryRuntime {
       const matches: MultiHopDiscoveryMatch[] = [];
       const seenOwners = new Set<string>();
 
-      for (const bond of bonds) {
+      const queryBond = async (bond: (typeof bonds)[number]): Promise<void> => {
         const peerRecord = await this.deps.peerDirectoryStore.getPeerByOwnerId(bond.peerOwnerId);
-        if (!peerRecord) continue;
+        if (!peerRecord) return;
         try {
           const transportPeerId = peerRecord.peerId;
           const { recipientEnvelopePeerId } = await this.deps.resolvePeerTransportForOwner(bond.peerOwnerId);
@@ -1157,7 +1176,7 @@ export class NodeDiscoveryRuntime {
             dialHints,
             timeoutMs: 18_000,
           });
-          if (reply.intent !== "discovery.response") continue;
+          if (reply.intent !== "discovery.response") return;
           const resp = parseDiscoveryResponsePayload(reply.payload);
           for (const match of resp.matches) {
             if (seenOwners.has(match.ownerId)) continue;
@@ -1202,7 +1221,9 @@ export class NodeDiscoveryRuntime {
             error instanceof Error ? error.message : error,
           );
         }
-      }
+      };
+
+      await mapWithConcurrency(bonds, MULTIHOP_BOND_QUERY_CONCURRENCY, queryBond);
 
       if (this.deps.taskStore) {
         await this.deps.taskStore.appendAuditEvent(
@@ -1287,9 +1308,9 @@ export class NodeDiscoveryRuntime {
       });
 
       let forwarded = 0;
-      for (const bond of bonds.slice(0, 8)) {
+      const forwardToBond = async (bond: (typeof bonds)[number]): Promise<void> => {
         const peerRecord = await this.deps.peerDirectoryStore.getPeerByOwnerId(bond.peerOwnerId);
-        if (!peerRecord) continue;
+        if (!peerRecord) return;
         try {
           const transportPeerId = peerRecord.peerId;
           const { recipientEnvelopePeerId } = await this.deps.resolvePeerTransportForOwner(bond.peerOwnerId);
@@ -1312,6 +1333,8 @@ export class NodeDiscoveryRuntime {
             dialHints,
             timeoutMs: 18_000,
           });
+          // Count successful sends immediately (serial-loop semantics): a
+          // later relay-back failure must not un-count the forward.
           forwarded += 1;
           if (this.deps.taskStore) {
             const replyIntent = reply.intent;
@@ -1357,7 +1380,9 @@ export class NodeDiscoveryRuntime {
             error instanceof Error ? error.message : error,
           );
         }
-      }
+      };
+
+      await mapWithConcurrency(bonds.slice(0, 8), MULTIHOP_BOND_QUERY_CONCURRENCY, forwardToBond);
 
       if (this.deps.taskStore) {
         await this.deps.taskStore.appendAuditEvent(
@@ -1649,7 +1674,7 @@ export class NodeDiscoveryRuntime {
         // provideCapabilityTopic returns { timedOut } so we can log
         // accurately. Previously the function swallowed the timeout and
         // we logged "Successfully advertised" even when nothing landed.
-        const result = await mesh.provideCapabilityTopic(topic);
+        const result = await mesh.provideCapabilityTopic(topic, { sign: "self" });
         if (result.timedOut) {
           console.warn(
             `[node-service] advertiseTopic "${topic}" TIMED OUT — ` +

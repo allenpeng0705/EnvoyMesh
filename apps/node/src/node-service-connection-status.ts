@@ -6,6 +6,7 @@ import type {
   ConnectionStatus,
   OpenClawStatus,
 } from "@envoymesh/api";
+import { relayPeerIdFromCircuitAddr } from "@envoymesh/network";
 import type { SessionTokenRecord } from "./session-token-store.js";
 
 export interface ConnectionStatusContext {
@@ -17,7 +18,7 @@ export interface ConnectionStatusContext {
   getReachableMesh(): {
     peerId: string;
     multiaddrs: string[];
-    getConnectionStats(): { circuitPeerIds: string[] };
+    getConnectionStats(): { circuitPeerIds: string[]; circuitRelayHopIds?: string[] };
   } | undefined;
   /** Return the current node status string ("running", "stopping", etc.). */
   getNodeStatus(): string;
@@ -59,7 +60,7 @@ export function getConnectionStatusViaRuntime(
     peerId: mesh.peerId,
     multiaddrs: mesh.multiaddrs,
     connectedRelays: collectConnectedRelayLabels(
-      mesh.getConnectionStats().circuitPeerIds,
+      mesh.getConnectionStats().circuitRelayHopIds ?? [],
       mesh.multiaddrs,
       ctx.getRelayBook?.(),
     ),
@@ -74,7 +75,9 @@ export function getConnectionStatusViaRuntime(
  * no outbound dial is active the array is empty even though the node is
  * ready to relay. To avoid the "Offline" flicker, we union three sources:
  *
- *   1. live circuit-relay peer IDs from libp2p connection stats
+ *   1. live relay HOP ids extracted from circuit remote addrs by
+ *      libp2p connection stats (circuitRelayHopIds) — never
+ *      circuitPeerIds, which are the relayed *contacts*, not relays
  *   2. relay hosts already known via our advertised /p2p-circuit multiaddrs
  *   3. verified relay-book entries (relay.checkin → discovery, persisted)
  *
@@ -82,7 +85,7 @@ export function getConnectionStatusViaRuntime(
  * sources) — duplicate peer ids collapse naturally.
  */
 function collectConnectedRelayLabels(
-  circuitPeerIds: string[],
+  liveRelayHopIds: string[],
   multiaddrs: string[],
   relayBook?: Array<{ relayId: string; region?: string; addrs: string[] }>,
 ): string[] {
@@ -93,11 +96,13 @@ function collectConnectedRelayLabels(
     seen.add(id);
     labels.push(id);
   };
-  for (const id of circuitPeerIds) push(id);
-  // /p2p-circuit/p2p/<relayPeerId> — the relay's libp2p id
+  for (const id of liveRelayHopIds) push(id);
+  // Our advertised circuits are /p2p/<relayId>/p2p-circuit/p2p/<selfId> —
+  // the relay hop sits BEFORE /p2p-circuit (extracting the trailing id
+  // would label our own peer as a "connected relay").
   for (const maddr of multiaddrs) {
-    const m = maddr.match(/\/p2p-circuit\/p2p\/([^/]+)/);
-    if (m?.[1]) push(m[1]);
+    const relayId = relayPeerIdFromCircuitAddr(maddr);
+    if (relayId) push(relayId);
   }
   // Relay book entries survive across restarts and dial churn — show them
   // last so live connections still lead.

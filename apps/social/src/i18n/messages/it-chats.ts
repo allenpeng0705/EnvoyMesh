@@ -102,6 +102,7 @@ export const itContactChatMessages = {
   dateYesterday: "Ieri",
   nodeOffline: "Il tuo nodo è offline — avvialo prima di inviare.",
   sendFailed: "Invio del messaggio non riuscito",
+  retryVoiceNote: "Reinvia la nota vocale",
   fileTooLarge: "File troppo grande (max {maxMb} MB)",
   sendFileFailed: "Invio del file non riuscito",
   sendingFile: "Invio di {filename}…",

@@ -83,6 +83,11 @@ export const fr = mergeMessages(
     composerToolbarAria: "Options du composeur de code",
     harnessCatalogHint:
       "Envoy et Pi sont intégrés à EnvoyMesh. Les autres options sont des CLI sur cet ordinateur — Coding les utilise simplement. Si l'une n'est pas encore installée, nous afficherons les étapes d'installation au démarrage d'une tâche.",
+    harnessNoneReady:
+      "Aucun agent prêt pour l'instant. Ouvrez les outils Coding pour en installer un, puis relancez la vérification.",
+    harnessNotReadySummary:
+      "{count} autres agents ne sont pas prêts sur cet ordinateur.",
+    openCodingTools: "Ouvrir les réglages des outils Coding",
     harnessChecking: "Vérification…",
     harnessNotReady: "Pas prêt",
     historyAllTasks: "Toutes les tâches",
@@ -156,14 +161,14 @@ export const fr = mergeMessages(
     heartbeatAdd: "Planifier cette tâche…",
     heartbeatAddTitle: "Planifier cette tâche",
     heartbeatAddDesc:
-      "À l’heure prévue, envoyer une consigne à « {title} ». Cela continue la tâche déjà ouverte.",
+      "À l’heure prévue, envoyer une consigne à « {title} ». Cela continue la tâche déjà ouverte. Fonctionne tant que votre nœud est en ligne.",
     heartbeatDefaultName: "Planifié · {title}",
     heartbeatSave: "Enregistrer",
     heartbeatSaved: "Enregistré.",
     heartbeatSaveFailed: "Enregistrement impossible. Réessayez.",
     scheduleAddTitle: "Démarrer une nouvelle tâche",
     scheduleAddDesc:
-      "À l’heure prévue, créer une nouvelle tâche Coding et exécuter la consigne une fois.",
+      "À l’heure prévue, créer une nouvelle tâche Coding et exécuter la consigne une fois. Fonctionne tant que votre nœud est en ligne.",
     scheduleNew: "Démarrer une nouvelle tâche",
     schedulerTitle: "Planificateur",
     schedulerDesc:
@@ -183,6 +188,14 @@ export const fr = mergeMessages(
     schedulerResume: "Reprendre",
     schedulerRunNow: "Exécuter maintenant",
     schedulerDelete: "Supprimer",
+    schedulerIssueBusy: "Ignoré — l’exécution précédente était encore en cours.",
+    schedulerIssuePiStart:
+      "Impossible de démarrer la session Pi pour cette exécution.",
+    schedulerIssueDispatch: "Cette exécution n’a pas démarré.",
+    schedulerDeleteTitle: "Supprimer cette planification ?",
+    schedulerDeleteTitleHeartbeat: "Supprimer ce heartbeat ?",
+    schedulerDeleteMessage:
+      "« {name} » ne s’exécutera plus. Cette action est irréversible.",
   },
   header: {
     starting: "Démarrage…",

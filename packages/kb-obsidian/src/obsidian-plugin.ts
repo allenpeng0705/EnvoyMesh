@@ -94,6 +94,15 @@ interface NoteEntry {
   frontmatter: ParsedFrontmatter
   /** Raw markdown content (full file). */
   rawContent: string
+  /** Host-reported file size — freshness token for the incremental index. */
+  byteLength: number
+}
+
+/** Import copies under notes/imports/ carry provenance frontmatter, not owner
+ * intent — published sync must never act on them (defense-in-depth alongside
+ * the import-time strip in knowledge-hub). */
+function isImportedCopyPath(relativePath: string): boolean {
+  return relativePath.startsWith("notes/imports/")
 }
 
 // ---------------------------------------------------------------------------
@@ -110,83 +119,127 @@ export interface ObsidianPluginDeps {
 /**
  * Create the Obsidian KB plugin.
  *
- * The plugin is stateless between calls — it rebuilds the note index
- * from the vault on each `enrichMetadata()` invocation. The link graph
- * is persisted to disk and incrementally updated.
+ * The plugin keeps an incremental in-memory note index across `enrichMetadata()`
+ * calls: unchanged files (same path, documentId, byteLength) are not re-read,
+ * published sync fires only on state changes, and the link graph is rebuilt +
+ * persisted only when the index changed. Steady-state calls are in-memory only.
  */
 export function createObsidianPlugin(deps: ObsidianPluginDeps): KnowledgeBasePlugin {
-  // Cached note index (rebuilt on each enrichMetadata call).
-  let notes = new Map<string, NoteEntry>()
+  // Note index keyed by relativePath (unique). Previously keyed by title,
+  // which merged duplicate-basename notes — the loser's published flag was
+  // silently dropped and both documents got the winner's metadata.
+  const notes = new Map<string, NoteEntry>()
   let graph: LinkGraph = {}
   let profileDir: string | undefined
+  let autoSyncPublished = true
+  /** documentId → last synced published state (delta sync, no per-call store writes). */
+  const lastSyncedPublished = new Map<string, boolean>()
 
   // ---------------------------------------------------------------------------
-  // Internal: rebuild note index from vault
+  // Internal: incremental note-index maintenance
   // ---------------------------------------------------------------------------
 
-  async function rebuildNoteIndex(
+  /**
+   * Bring the index up to date with the given documents. Re-reads only new or
+   * size-changed files (byteLength is the freshness token — a same-size edit
+   * is a documented miss) and evicts entries whose file became unreadable.
+   * Returns whether anything changed, so callers can skip downstream rebuilds.
+   * Entries for files not present in this (possibly filtered) document list
+   * are kept — a filtered list must not flush the cache.
+   */
+  async function updateNoteIndex(
     documents: Array<{
       documentId: string
       relativePath: string
       extension: string
+      byteLength: number
     }>,
-  ): Promise<void> {
-    const newNotes = new Map<string, NoteEntry>()
+  ): Promise<boolean> {
+    let changed = false
 
     for (const doc of documents) {
       if (doc.extension !== ".md") continue
 
+      const cached = notes.get(doc.relativePath)
+      if (
+        cached &&
+        cached.byteLength === doc.byteLength &&
+        cached.documentId === doc.documentId
+      ) {
+        continue
+      }
+
       try {
         const content = await deps.readVaultFile(doc.relativePath)
-        if (!content) continue
+        if (!content) {
+          if (notes.delete(doc.relativePath)) changed = true
+          continue
+        }
 
         const frontmatter = parseFrontmatter(content)
         const title = basename(doc.relativePath, extname(doc.relativePath))
 
-        newNotes.set(title, {
+        notes.set(doc.relativePath, {
           documentId: doc.documentId,
           relativePath: doc.relativePath,
           title,
           frontmatter,
           rawContent: content,
+          byteLength: doc.byteLength,
         })
+        changed = true
       } catch {
         // Individual file errors are non-fatal.
       }
     }
 
-    notes = newNotes
+    return changed
   }
 
   // ---------------------------------------------------------------------------
-  // Internal: sync published → sensitivity
+  // Internal: sync published → sensitivity (delta only)
   // ---------------------------------------------------------------------------
 
   async function syncPublishedFrontmatter(): Promise<void> {
-    if (!deps.onSensitivitySync) return
+    if (!deps.onSensitivitySync || !autoSyncPublished) return
 
+    const seen = new Set<string>()
     for (const [, entry] of notes) {
+      if (isImportedCopyPath(entry.relativePath)) continue
       const published = frontmatterBoolean(entry.frontmatter.data, "published")
-      if (published !== undefined) {
-        try {
-          // Must key by vault documentId (same as Library Published toggle / RAG).
-          await deps.onSensitivitySync(entry.documentId, published)
-        } catch {
-          // Non-fatal — individual sync failures don't block other notes.
-        }
+      if (published === undefined) continue
+      seen.add(entry.documentId)
+      if (lastSyncedPublished.get(entry.documentId) === published) continue
+      try {
+        // Must key by vault documentId (same as Library Published toggle / RAG).
+        await deps.onSensitivitySync(entry.documentId, published)
+        lastSyncedPublished.set(entry.documentId, published)
+      } catch {
+        // Non-fatal — individual sync failures don't block other notes.
       }
+    }
+    // Forget docs that no longer carry a published key, so re-adding the key
+    // later re-syncs. (Removing the key does not unpublish — same semantics as
+    // before; the Library Published toggle is the way to unpublish.)
+    for (const id of [...lastSyncedPublished.keys()]) {
+      if (!seen.has(id)) lastSyncedPublished.delete(id)
     }
   }
 
   // ---------------------------------------------------------------------------
-  // Internal: rebuild link graph
+  // Internal: rebuild link graph (only when the index changed)
   // ---------------------------------------------------------------------------
 
-  async function rebuildGraph(): Promise<void> {
-    // Collect title → full markdown content for graph builder.
+  async function rebuildGraph(changed: boolean): Promise<void> {
+    if (!changed) return
+
+    // Collect title → full markdown content for graph builder. First note
+    // wins on duplicate basenames (same ambiguity Obsidian has with wiki-links).
     const notesContent = new Map<string, string>()
     for (const [, entry] of notes) {
-      notesContent.set(entry.title, entry.rawContent)
+      if (!notesContent.has(entry.title)) {
+        notesContent.set(entry.title, entry.rawContent)
+      }
     }
 
     graph = buildLinkGraph(notesContent)
@@ -218,9 +271,11 @@ export function createObsidianPlugin(deps: ObsidianPluginDeps): KnowledgeBasePlu
       }
 
       profileDir = cfg.profileDir as string | undefined
+      // Default true: hosts that predate the flag expect the sync to run.
+      autoSyncPublished = cfg.autoSyncPublished !== false
 
-      // Load existing link graph from disk (if available). Full rebuild happens
-      // on enrichMetadata (called by the host on activate / Library list).
+      // Load existing link graph from disk (if available). Rebuilt on the
+      // first enrichMetadata that detects index changes.
       if (profileDir) {
         graph = await loadLinkGraph(profileDir)
       }
@@ -235,6 +290,7 @@ export function createObsidianPlugin(deps: ObsidianPluginDeps): KnowledgeBasePlu
         await deleteLinkGraph(profileDir)
       }
       notes.clear()
+      lastSyncedPublished.clear()
       graph = {}
     },
 
@@ -251,20 +307,21 @@ export function createObsidianPlugin(deps: ObsidianPluginDeps): KnowledgeBasePlu
       const mdDocs = documents.filter((d) => d.extension === ".md")
       if (mdDocs.length === 0) return meta
 
-      // Rebuild note index.
-      await rebuildNoteIndex(mdDocs)
+      // Incremental index update — unchanged files are not re-read.
+      const changed = await updateNoteIndex(mdDocs)
 
-      // Sync published frontmatter → sensitivity overrides.
+      // Sync published frontmatter → sensitivity overrides (delta only).
       await syncPublishedFrontmatter()
 
-      // Rebuild link graph.
-      await rebuildGraph()
+      // Rebuild link graph (no-op when nothing changed).
+      await rebuildGraph(changed)
 
       // Enrich each document with frontmatter metadata and link info.
       for (const doc of mdDocs) {
-        const title = basename(doc.relativePath, extname(doc.relativePath))
-        const note = notes.get(title)
+        // Exact per-path lookup — duplicate basenames no longer cross-apply.
+        const note = notes.get(doc.relativePath)
         if (!note) continue
+        const title = note.title
 
         const entries: KbPluginMetadataEntry[] = []
 

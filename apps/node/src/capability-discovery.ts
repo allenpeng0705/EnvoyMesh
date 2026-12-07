@@ -372,7 +372,7 @@ export async function runCapabilityDiscoveryCycle(deps: {
   await Promise.allSettled(
     topics.map(async (topic) => {
       try {
-        const result = await mesh.provideCapabilityTopic(topic);
+        const result = await mesh.provideCapabilityTopic(topic, { sign: "self" });
         await taskStore.appendAuditEvent(
           createAuditEvent({
             type: "p2p.trace",
@@ -417,6 +417,7 @@ export async function runCapabilityDiscoveryCycle(deps: {
         providers = await mesh.findCapabilityTopicProviders(topic, {
           queryTimeoutMs,
           limit,
+          verifySignedRecords: true,
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);

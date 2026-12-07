@@ -97,6 +97,7 @@ function makeCtx(overrides: Partial<OutboundMessagingContext> = {}): OutboundMes
     persistChatMessage: vi.fn(),
     emitChatMessage: vi.fn(),
     markOutboundChatDelivered: vi.fn(async () => {}),
+    markOutboundChatFailed: vi.fn(async () => {}),
     learnFromMessage: vi.fn(),
     resolvePeerTransportForOwner: async () => ({
       transportPeerId: TRANSPORT_ID,
@@ -612,6 +613,29 @@ describe("sendChatViaRuntime", () => {
     const result = await sendChatViaRuntime(ctx, OWNER_ID, "hello");
 
     expect(result.deliveryReceipt).toBe("sent");
+    expect(ctx.getTransportCache().has(OWNER_ID)).toBe(false);
+  });
+
+  it("marks the pre-delivery row as failed when delivery throws", async () => {
+    const markOutboundChatFailed = vi.fn(async () => {});
+    const ctx = makeCtx({
+      deliverChatEnvelope: async () => {
+        throw new Error("dial timeout");
+      },
+      markOutboundChatFailed,
+    });
+
+    await expect(sendChatViaRuntime(ctx, OWNER_ID, "hello")).rejects.toThrow("dial timeout");
+
+    // The "sent" row was persisted pre-delivery; it must be flipped to failed
+    // so the UI does not show a phantom success.
+    expect(ctx.persistChatMessage).toHaveBeenCalledTimes(1);
+    expect(markOutboundChatFailed).toHaveBeenCalledTimes(1);
+    expect(markOutboundChatFailed).toHaveBeenCalledWith(
+      OWNER_ID,
+      expect.any(String),
+      "dial timeout",
+    );
     expect(ctx.getTransportCache().has(OWNER_ID)).toBe(false);
   });
 

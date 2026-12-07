@@ -101,6 +101,41 @@ describe("validateIceCandidate", () => {
     ).toBe(true);
   });
 
+  it("accepts a Chromium srflx candidate with ufrag + network-id + network-cost", () => {
+    // Real Chrome candidate string shape — ufrag and network-id appear after
+    // `generation`, before `network-cost`. Dropping these breaks cross-NAT
+    // trickle from Chrome/Edge senders.
+    expect(
+      validateIceCandidate(
+        "candidate:842163049 1 udp 1677729535 198.51.100.7 56342 typ srflx raddr 192.0.2.1 rport 56342 generation 0 ufrag AbCd network-id 1 network-cost 10",
+      ),
+    ).toBe(true);
+  });
+
+  it("accepts a Chromium host candidate with ufrag containing + or /", () => {
+    expect(
+      validateIceCandidate(
+        "candidate:2122262787 1 udp 2122194687 192.0.2.1 63412 typ host generation 0 ufrag a+B/c network-id 2",
+      ),
+    ).toBe(true);
+  });
+
+  it("accepts a candidate with network-id but no ufrag", () => {
+    expect(
+      validateIceCandidate(
+        "candidate:1 1 UDP 2113929471 192.0.2.1 12345 typ host generation 0 network-id 1",
+      ),
+    ).toBe(true);
+  });
+
+  it("still rejects unknown trailing keywords", () => {
+    expect(
+      validateIceCandidate(
+        "candidate:1 1 UDP 2113929471 192.0.2.1 12345 typ host generation 0 bogus 1",
+      ),
+    ).toBe(false);
+  });
+
   it("rejects an empty candidate", () => {
     expect(validateIceCandidate("")).toBe(false);
   });

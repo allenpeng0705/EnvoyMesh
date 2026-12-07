@@ -264,6 +264,47 @@ describe("acceptCallInviteViaRuntime", () => {
     expect(out).toBe(true);
     expect(sentEnvelopes[0]?.intent).toBe("call.accept");
   });
+
+  it("accepts locally BEFORE delivering (ring timer cannot fire mid-delivery)", async () => {
+    const order: string[] = [];
+    (callManager.getSessionPeerOwnerId as ReturnType<typeof vi.fn>).mockReturnValue("owner-2");
+    (callManager.getSessionStatus as ReturnType<typeof vi.fn>).mockReturnValue("ringing");
+    (callManager.acceptInboundCall as ReturnType<typeof vi.fn>).mockImplementation(() => {
+      order.push("acceptInboundCall");
+      return true;
+    });
+    const ctx = makeContext();
+    ctx.sendCallResponseEnvelope = vi.fn(async () => {
+      order.push("deliver");
+      return true;
+    });
+    const out = await acceptCallInviteViaRuntime(ctx, CALL_ID, "v=0\r\nsdp-answer\r\n");
+    expect(out).toBe(true);
+    expect(order).toEqual(["acceptInboundCall", "deliver"]);
+  });
+
+  it("ends the local session when the accept cannot be delivered", async () => {
+    (callManager.getSessionPeerOwnerId as ReturnType<typeof vi.fn>).mockReturnValue("owner-2");
+    (callManager.getSessionStatus as ReturnType<typeof vi.fn>).mockReturnValue("ringing");
+    (callManager.acceptInboundCall as ReturnType<typeof vi.fn>).mockReturnValue(true);
+    const ctx = makeContext();
+    ctx.sendCallResponseEnvelope = vi.fn(async () => false);
+    const out = await acceptCallInviteViaRuntime(ctx, CALL_ID, "v=0\r\nsdp-answer\r\n");
+    expect(out).toBe(false);
+    // Locally accepted first (timer stopped), then torn down so we do not
+    // sit "active" with no media path while the caller rings out.
+    expect(callManager.acceptInboundCall).toHaveBeenCalledWith(CALL_ID, "owner-1");
+    expect(callManager.hangupCall).toHaveBeenCalledWith(CALL_ID, "error");
+  });
+
+  it("does not touch acceptInboundCall when the session is already active (renegotiation)", async () => {
+    (callManager.getSessionPeerOwnerId as ReturnType<typeof vi.fn>).mockReturnValue("owner-2");
+    (callManager.getSessionStatus as ReturnType<typeof vi.fn>).mockReturnValue("active");
+    const out = await acceptCallInviteViaRuntime(makeContext(), CALL_ID, "v=0\r\nsdp-answer\r\n");
+    expect(out).toBe(true);
+    expect(callManager.acceptInboundCall).not.toHaveBeenCalled();
+    expect(callManager.hangupCall).not.toHaveBeenCalled();
+  });
 });
 describe("buildFullCallContext mesh binding", () => {
   it("uses _externalMesh when _mesh is unset (CLI node:dev / bindExternalMesh)", async () => {

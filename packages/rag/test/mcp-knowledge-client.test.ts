@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
+  clearMcpSessionCacheForTests,
   formatExternalKnowledgeSection,
+  MAX_MCP_RESPONSE_BYTES,
   searchExternalMcpKnowledge,
   formatMcpResultsAsNote,
   formatMcpSnippetAsNote,
@@ -9,6 +11,22 @@ import {
   validateMcpServerUrl,
   type ExternalKnowledgeSnippet,
 } from "../src/mcp-knowledge-client.js";
+
+afterEach(() => {
+  clearMcpSessionCacheForTests();
+});
+
+const jsonResponse = (payload: unknown, headers?: Record<string, string>) =>
+  new Response(JSON.stringify(payload), { status: 200, headers });
+
+const sseResponse = (events: string[]) =>
+  new Response(`${events.join("\n\n")}\n\n`, {
+    status: 200,
+    headers: { "content-type": "text/event-stream" },
+  });
+
+const sseRpcResult = (id: unknown, result: unknown) =>
+  `event: message\ndata: ${JSON.stringify({ jsonrpc: "2.0", id, result })}`;
 
 describe("mcp-knowledge-client", () => {
   it("returns empty when external provider is disabled", async () => {
@@ -42,9 +60,8 @@ describe("mcp-knowledge-client", () => {
 
   it("parses MCP tools/call JSON content", async () => {
     const fetchImplementation = async () =>
-      ({
-        ok: true,
-        json: async () => ({
+      new Response(
+        JSON.stringify({
           result: {
             content: [
               {
@@ -54,7 +71,8 @@ describe("mcp-knowledge-client", () => {
             ],
           },
         }),
-      }) as Response;
+        { status: 200 },
+      );
 
     const hits = await searchExternalMcpKnowledge({
       query: "deployment",
@@ -68,6 +86,49 @@ describe("mcp-knowledge-client", () => {
     expect(hits.error).toBeUndefined();
     expect(hits.snippets[0]?.title).toBe("Card A");
     expect(formatExternalKnowledgeSection(hits.snippets)).toContain("External knowledge base");
+  });
+
+  it("soft-fails with mcp_too_large when content-length exceeds the cap", async () => {
+    const fetchImplementation = async () =>
+      ({
+        ok: true,
+        headers: new Headers({ "content-length": String(MAX_MCP_RESPONSE_BYTES + 1) }),
+        body: null,
+        text: async () => "{}",
+      }) as Response;
+    const hits = await searchExternalMcpKnowledge({
+      query: "x",
+      knowledgeBase: {
+        externalProvider: "mcp",
+        mcpServerUrl: "http://127.0.0.1:9999/mcp",
+      },
+      fetchImplementation,
+    });
+    expect(hits.snippets).toEqual([]);
+    expect(hits.error).toBe("mcp_too_large");
+  });
+
+  it("soft-fails with mcp_too_large when the streamed body exceeds the cap", async () => {
+    const big = new Uint8Array(MAX_MCP_RESPONSE_BYTES + 1).fill(120);
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(big);
+        controller.close();
+      },
+    });
+    const fetchImplementation = async () =>
+      ({ ok: true, headers: new Headers(), body }) as unknown as Response;
+    const result = await writeExternalMcpKnowledge({
+      knowledgeBase: {
+        externalProvider: "mcp",
+        mcpServerUrl: "http://127.0.0.1:9999/mcp",
+      },
+      title: "T",
+      content: "Body",
+      fetchImplementation,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.error).toBe("mcp_too_large");
   });
 
   it("soft-fails on http errors", async () => {
@@ -106,6 +167,126 @@ describe("mcp-knowledge-client", () => {
     });
     expect(hits.snippets).toEqual([]);
     expect(hits.error).toMatch(/^mcp_timeout_/);
+  });
+
+  it("parses tools/call results from an SSE stream on a stateless bridge", async () => {
+    const calls: string[] = [];
+    const fetchImplementation = (async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? "{}")) as { method?: string; id?: string };
+      calls.push(body.method ?? "");
+      if (body.method === "initialize") {
+        // Simple POST bridge: speaks JSON-RPC but not the MCP handshake.
+        return jsonResponse({
+          jsonrpc: "2.0",
+          id: body.id,
+          error: { code: -32601, message: "method not found" },
+        });
+      }
+      return sseResponse([
+        sseRpcResult(body.id, {
+          content: [{ type: "text", text: JSON.stringify([{ title: "Card SSE", text: "streamed" }]) }],
+        }),
+      ]);
+    }) as typeof fetch;
+
+    const hits = await searchExternalMcpKnowledge({
+      query: "x",
+      knowledgeBase: { externalProvider: "mcp", mcpServerUrl: "http://127.0.0.1:9999/mcp" },
+      fetchImplementation,
+    });
+    expect(hits.error).toBeUndefined();
+    expect(hits.snippets[0]?.title).toBe("Card SSE");
+    // Stateless bridge: no initialized notification is sent.
+    expect(calls).toEqual(["initialize", "tools/call"]);
+  });
+
+  it("performs the Streamable HTTP handshake and reuses the session", async () => {
+    const calls: Array<{ method: string; sessionId: string | null }> = [];
+    const fetchImplementation = (async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? "{}")) as { method?: string; id?: string };
+      const sessionId = new Headers(init?.headers).get("mcp-session-id");
+      calls.push({ method: body.method ?? "", sessionId });
+      if (body.method === "initialize") {
+        return jsonResponse(
+          {
+            jsonrpc: "2.0",
+            id: body.id,
+            result: { protocolVersion: "2025-03-26", capabilities: {}, serverInfo: { name: "notion" } },
+          },
+          { "mcp-session-id": "sess-1" },
+        );
+      }
+      if (body.method === "notifications/initialized") {
+        return new Response("", { status: 202 });
+      }
+      return sseResponse([
+        // A server notification event interleaved before the response.
+        `event: message\ndata: ${JSON.stringify({ jsonrpc: "2.0", method: "notifications/progress", params: {} })}`,
+        sseRpcResult(body.id, {
+          content: [{ type: "text", text: JSON.stringify([{ title: "Card S", text: "sse body" }]) }],
+        }),
+      ]);
+    }) as typeof fetch;
+
+    const knowledgeBase = { externalProvider: "mcp" as const, mcpServerUrl: "http://127.0.0.1:9999/mcp" };
+    const hits = await searchExternalMcpKnowledge({ query: "x", knowledgeBase, fetchImplementation });
+    expect(hits.error).toBeUndefined();
+    expect(hits.snippets[0]?.title).toBe("Card S");
+    expect(calls.map((c) => c.method)).toEqual([
+      "initialize",
+      "notifications/initialized",
+      "tools/call",
+    ]);
+    expect(calls[2]?.sessionId).toBe("sess-1");
+
+    // Second call reuses the cached session — no re-handshake.
+    const again = await searchExternalMcpKnowledge({ query: "x", knowledgeBase, fetchImplementation });
+    expect(again.error).toBeUndefined();
+    expect(calls.map((c) => c.method)).toEqual([
+      "initialize",
+      "notifications/initialized",
+      "tools/call",
+      "tools/call",
+    ]);
+    expect(calls[3]?.sessionId).toBe("sess-1");
+  });
+
+  it("re-initializes once when the server 404s an expired session", async () => {
+    const toolCallSessions: Array<string | null> = [];
+    let toolsCalls = 0;
+    const fetchImplementation = (async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? "{}")) as { method?: string; id?: string };
+      const sessionId = new Headers(init?.headers).get("mcp-session-id");
+      if (body.method === "initialize") {
+        return jsonResponse(
+          {
+            jsonrpc: "2.0",
+            id: body.id,
+            result: { protocolVersion: "2025-03-26", capabilities: {}, serverInfo: {} },
+          },
+          { "mcp-session-id": toolsCalls === 0 ? "sess-a" : "sess-b" },
+        );
+      }
+      if (body.method === "notifications/initialized") {
+        return new Response("", { status: 202 });
+      }
+      toolsCalls += 1;
+      toolCallSessions.push(sessionId);
+      if (toolsCalls === 1) return new Response("gone", { status: 404 });
+      return jsonResponse({
+        jsonrpc: "2.0",
+        id: body.id,
+        result: { content: [{ type: "text", text: "[]" }] },
+      });
+    }) as typeof fetch;
+
+    const hits = await searchExternalMcpKnowledge({
+      query: "x",
+      knowledgeBase: { externalProvider: "mcp", mcpServerUrl: "http://127.0.0.1:9999/mcp" },
+      fetchImplementation,
+    });
+    expect(hits.error).toBeUndefined();
+    expect(toolCallSessions).toEqual(["sess-a", "sess-b"]);
   });
 });
 

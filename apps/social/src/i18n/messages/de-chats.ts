@@ -102,6 +102,7 @@ export const deContactChatMessages = {
   dateYesterday: "Gestern",
   nodeOffline: "Ihr Knoten ist offline — starten Sie den Knoten vor dem Senden.",
   sendFailed: "Nachricht konnte nicht gesendet werden",
+  retryVoiceNote: "Sprachnotiz erneut senden",
   fileTooLarge: "Datei zu groß (max. {maxMb} MB)",
   sendFileFailed: "Datei konnte nicht gesendet werden",
   sendingFile: "Sende {filename}…",

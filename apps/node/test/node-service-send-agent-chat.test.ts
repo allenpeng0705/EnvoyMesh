@@ -41,6 +41,7 @@ function mockAgentChatContext(overrides: Partial<SendAgentChatContext> = {}): Se
     persistChatMessage: vi.fn(),
     emitChatMessage: vi.fn(),
     markOutboundChatDelivered: vi.fn().mockResolvedValue(undefined),
+    markOutboundChatFailed: vi.fn().mockResolvedValue(undefined),
     learnFromMessage: vi.fn(),
     resolvePeerTransportForOwner: vi.fn().mockResolvedValue({
       transportPeerId: "12D3KooWPeer",

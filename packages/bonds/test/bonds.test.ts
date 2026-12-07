@@ -6,6 +6,7 @@ import {
   evaluateCapability,
   evaluateMandateAction,
   evaluatePolicy,
+  RATE_LIMIT_MAX_TRACKED_PEERS,
 } from "../src/index.js";
 
 describe("bonds", () => {
@@ -494,6 +495,27 @@ describe("checkPublicKnowledgeRateLimit", () => {
     const r1 = checkPublicKnowledgeRateLimit(peer);
     expect(r1.remaining).toBe(4);
     expect(r1.allowed).toBe(true);
+  });
+
+  it("prunes the oldest tracked peers once the map exceeds the soft cap", () => {
+    // First peer starts a window, then a flood of one-off peers overruns the cap.
+    // The prune must evict the oldest entry, so the first peer starts fresh.
+    const firstPeer = "pub-kq-prune-first";
+    const r1 = checkPublicKnowledgeRateLimit(firstPeer, 5, 60_000);
+    expect(r1.remaining).toBe(4);
+
+    let lastPeer = "";
+    for (let i = 0; i < RATE_LIMIT_MAX_TRACKED_PEERS + 2; i += 1) {
+      lastPeer = `pub-kq-prune-flood-${i}`;
+      checkPublicKnowledgeRateLimit(lastPeer, 5, 60_000);
+    }
+
+    // Evicted: starts a brand-new window instead of counting as a second hit.
+    const firstAgain = checkPublicKnowledgeRateLimit(firstPeer, 5, 60_000);
+    expect(firstAgain.remaining).toBe(4);
+    // Still tracked: counts against the existing window.
+    const lastAgain = checkPublicKnowledgeRateLimit(lastPeer, 5, 60_000);
+    expect(lastAgain.remaining).toBe(3);
   });
 });
 

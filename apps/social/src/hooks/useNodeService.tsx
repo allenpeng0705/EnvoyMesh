@@ -4081,10 +4081,33 @@ export function useChatMessages(selectedContactOwnerId: string | null) {
       });
     });
 
+    const unsubDeliveryFailed = client.on("chat:delivery-failed", (data) => {
+      const { messageId } = data as { messageId: string };
+      if (!messageId) return;
+      setThreads((prev) => {
+        let changed = false;
+        const next: Record<string, ChatMessage[]> = {};
+        for (const [threadId, list] of Object.entries(prev)) {
+          const updated = list.map((m) => {
+            if (m.messageId !== messageId) return m;
+            if (m.metadata.deliveryReceipt === "failed") return m;
+            changed = true;
+            return {
+              ...m,
+              metadata: { ...m.metadata, deliveryReceipt: "failed" as const },
+            };
+          });
+          next[threadId] = updated;
+        }
+        return changed ? next : prev;
+      });
+    });
+
     return () => {
       unsubMessage();
       unsubRoomMessage();
       unsubDelivered();
+      unsubDeliveryFailed();
     };
   }, [client, client.isConnected]);
 

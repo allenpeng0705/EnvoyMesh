@@ -81,21 +81,23 @@ describe("Phase 61D — reliability UX wiring (source-level)", () => {
   it(
     "Social ChainStartDialog shows the sparse chip when reliabilityFallbackLevel !== 'exact'",
     () => {
-      const slice = readSlice(SOCIAL_DIALOG, 695, 720);
+      // Use the full source: this is a contract guard, not a line-number guard.
+      // Hard-coded slices rot whenever an unrelated block is added above the chip.
+      const src = readSrc(SOCIAL_DIALOG);
       expect(
-        slice,
+        src,
         "Social dialog must read `suggested.reliabilityFallbackLevel` and "
           + "branch on it: only render the chip when it is set and not "
           + "equal to 'exact'. Without this branch the chip would light up "
           + "for fully-tracked workers too (false-positive sparse data).",
-      ).toMatch(/reliabilityFallbackLevel/);
+      ).toMatch(/suggested\.reliabilityFallbackLevel/);
       // The exact-not-equal check pins the inverse logic.
       expect(
-        slice,
+        src,
         "Social dialog must compare reliabilityFallbackLevel against "
           + "the literal 'exact' string. Removing this comparison would "
           + "render the chip on every worker.",
-      ).toMatch(/!==\s*["']exact["']/);
+      ).toMatch(/reliabilityFallbackLevel\s*!==\s*["']exact["']/);
     },
   );
 

@@ -37,6 +37,13 @@ export type CodingSchedule = {
   lastFiredAt?: string
   lastError?: string
   /**
+   * Last skipped fire (e.g. previous run still active). Kept separate from
+   * `lastError` — an expected overlap is not a failure and must not hide a
+   * real one.
+   */
+  lastSkip?: string
+  lastSkipAt?: string
+  /**
    * chatId / sessionId created on last fire.
    * Renamed from `lastWorkspaceId` when the Coding vocabulary moved to “task”;
    * a schedule saved before that rename fires as if it had none.

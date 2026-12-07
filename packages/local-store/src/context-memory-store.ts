@@ -19,6 +19,8 @@ import {
   normalizeContextMemoryNamespace,
 } from "./context-memory-paths.js";
 import {
+  createRecallCorpusCache,
+  invalidateRecallCorpusStats,
   memoryRetention,
   nextHebbianWeight,
   nextStabilityAfterTouch,
@@ -282,6 +284,10 @@ export function createContextMemoryStore(
     return n;
   }
 
+  /** Per-corpus rank cache — derived from fact (id, text) only; stats
+   *  invalidated on remember-new / forget / compact-drop / open. */
+  const recallCache = createRecallCorpusCache();
+
   function enqueueOp<T>(fn: () => Promise<T>): Promise<T> {
     const run = opChain.then(fn, fn);
     opChain = run.then(
@@ -299,6 +305,22 @@ export function createContextMemoryStore(
     }
     await appendFile(path, line, { mode: 0o600 });
     opsSinceCompact++;
+  }
+
+  /** Batch variant: one append syscall for a group of records (recall touches). */
+  async function appendRecordsUnlocked(recs: ContextMemoryFactRecord[]): Promise<void> {
+    if (recs.length === 0) return;
+    await mkdir(dir, { recursive: true });
+    const lines: string[] = [];
+    for (const rec of recs) {
+      const line = serializeFactLine(rec);
+      if (line.length > 12_000) {
+        throw new Error("context-memory: fact line too large");
+      }
+      lines.push(line);
+    }
+    await appendFile(path, lines.join(""), { mode: 0o600 });
+    opsSinceCompact += recs.length;
   }
 
   async function rewriteEdgesUnlocked(): Promise<void> {
@@ -366,6 +388,7 @@ export function createContextMemoryStore(
       return { rewritten: false, activeBefore, activeAfter: activeBefore, dropped: 0 };
     }
     const dropped = enforceActiveCapUnlocked();
+    if (dropped > 0) invalidateRecallCorpusStats(recallCache);
     await rewriteFileUnlocked();
     return {
       rewritten: true,
@@ -385,6 +408,7 @@ export function createContextMemoryStore(
     if (ids.length === 0) return;
     const now = new Date().toISOString();
     const nowMs = Date.now();
+    const touched: ContextMemoryFactRecord[] = [];
     for (const id of ids) {
       const fact = byId.get(id);
       if (!fact || fact.deleted) continue;
@@ -404,8 +428,10 @@ export function createContextMemoryStore(
       fact.lastAccessAt = now;
       fact.accessCount = (fact.accessCount ?? 0) + 1;
       fact.updatedAt = now;
-      await appendRecordUnlocked(fact);
+      touched.push(fact);
     }
+    // One append for the whole touch group instead of one syscall per hit.
+    await appendRecordsUnlocked(touched);
     // Hebbian co-activation among returned hits.
     for (let i = 0; i < ids.length; i++) {
       for (let j = i + 1; j < ids.length; j++) {
@@ -433,6 +459,8 @@ export function createContextMemoryStore(
       await enqueueOp(async () => {
         byId.clear();
         hebbian.clear();
+        recallCache.tokens.clear();
+        invalidateRecallCorpusStats(recallCache);
         lexicon = await loadMergedLexicon(profileDir);
         try {
           const raw = await readFile(path, "utf8");
@@ -509,6 +537,7 @@ export function createContextMemoryStore(
           accessCount: 0,
         };
         byId.set(rec.id, rec);
+        invalidateRecallCorpusStats(recallCache);
         await appendRecordUnlocked(rec);
         await maybeAutoCompactUnlocked();
         return { id: rec.id, deduped: false };
@@ -529,6 +558,7 @@ export function createContextMemoryStore(
           lexicon: lexicon ?? undefined,
           hebbianEdges: hebbianList(),
           limit: Math.max(1, limit),
+          corpusCache: recallCache,
         });
         const hits: RecallHit[] = [];
         const ids: string[] = [];
@@ -578,6 +608,7 @@ export function createContextMemoryStore(
         existing.deleted = true;
         existing.updatedAt = new Date().toISOString();
         pruneHebbianForId(id);
+        invalidateRecallCorpusStats(recallCache);
         await appendRecordUnlocked(existing);
         await rewriteEdgesUnlocked();
         await maybeAutoCompactUnlocked();

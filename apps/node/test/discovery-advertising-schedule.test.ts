@@ -232,8 +232,9 @@ describe("discovery topic advertising — timeout + adaptive retry", () => {
       await flushAsync();
       // Interests are normalized to `interest:<slug>` on advertise,
       // so the retry publishes the same canonical topic as the search
-      // side looks up.
-      expect(mesh.provideCapabilityTopic).toHaveBeenCalledWith("interest:music");
+      // side looks up. Production advertises self-signed records
+      // (sign: "self") so searchers can verify them from the peerId.
+      expect(mesh.provideCapabilityTopic).toHaveBeenCalledWith("interest:music", { sign: "self" });
     });
 
     it("schedules a backoff retry after any topic fails", async () => {

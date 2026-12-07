@@ -245,11 +245,11 @@ describe("NodeServiceImpl - Discovery Configuration", () => {
       // published as `displayname:<slug>` so name-based search can
       // find humans by their UI name, not just their @handle.
       expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledTimes(5);
-      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("interest:music");
-      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("interest:tech");
-      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("interest:science");
-      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("username:testuser");
-      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("displayname:test-user");
+      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("interest:music", { sign: "self" });
+      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("interest:tech", { sign: "self" });
+      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("interest:science", { sign: "self" });
+      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("username:testuser", { sign: "self" });
+      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("displayname:test-user", { sign: "self" });
     });
 
     it("should not advertise when bootstrapPresets is empty (not public network)", async () => {
@@ -308,9 +308,9 @@ describe("NodeServiceImpl - Discovery Configuration", () => {
 
       // Interests are normalized to `interest:<slug>` so the on-wire
       // topic matches the search-side lookup (interestTopicFor).
-      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("interest:music");
-      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("interest:tech");
-      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("username:alice");
+      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("interest:music", { sign: "self" });
+      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("interest:tech", { sign: "self" });
+      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("username:alice", { sign: "self" });
     });
 
     it("should emit discovery:advertising-complete event", async () => {
@@ -384,10 +384,10 @@ describe("NodeServiceImpl - Discovery Configuration", () => {
       // implementation (interestTopicFor), so a raw "music" input becomes
       // the on-wire "interest:music". The search side does the same
       // normalization, so the two paths agree.
-      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("interest:music");
-      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("username:alice");
-      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("geo:country:US");
-      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("geo:city:US-boston");
+      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("interest:music", { sign: "self" });
+      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("username:alice", { sign: "self" });
+      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("geo:country:US", { sign: "self" });
+      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("geo:city:US-boston", { sign: "self" });
     });
 
     it("should advertise profile capability tags as DHT topics", async () => {
@@ -408,8 +408,8 @@ describe("NodeServiceImpl - Discovery Configuration", () => {
         capabilityTopics: ["coding-help", "capability:coding-help"],
       });
 
-      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("coding-help");
-      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("capability:coding-help");
+      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("coding-help", { sign: "self" });
+      expect(mockMesh.provideCapabilityTopic).toHaveBeenCalledWith("capability:coding-help", { sign: "self" });
     });
 
     it("should cancel stale geo topics when precision is downgraded", async () => {
@@ -438,7 +438,7 @@ describe("NodeServiceImpl - Discovery Configuration", () => {
       });
 
       expect(mockMesh.cancelCapabilityTopicReprovide).toHaveBeenCalledWith("geo:city:US-boston");
-      expect(mockMesh.provideCapabilityTopic).not.toHaveBeenCalledWith("geo:city:US-boston");
+      expect(mockMesh.provideCapabilityTopic).not.toHaveBeenCalledWith("geo:city:US-boston", { sign: "self" });
     });
 
     it("should cancel all auto-advertised topics when profile goes private", async () => {

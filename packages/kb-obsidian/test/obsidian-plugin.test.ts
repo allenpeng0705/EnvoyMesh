@@ -356,6 +356,155 @@ describe("plugin lifecycle with persisted graph", () => {
   })
 })
 
+describe("incremental index + published sync guards", () => {
+  const docs = (byteLength = 200) => [
+    {
+      documentId: "doc-1",
+      relativePath: "notes/project-alpha.md",
+      title: "Project Alpha",
+      extension: ".md",
+      byteLength,
+    },
+    {
+      documentId: "doc-2",
+      relativePath: "notes/private-diary.md",
+      title: "Private Diary",
+      extension: ".md",
+      byteLength,
+    },
+  ]
+
+  it("does not re-read unchanged files on repeat enrich", async () => {
+    let reads = 0
+    const countingReader = async (relativePath: string): Promise<string | undefined> => {
+      reads++
+      return VAULT_FILES.get(relativePath)
+    }
+    const plugin = createObsidianPlugin({ readVaultFile: countingReader })
+    await plugin.activate({})
+
+    await plugin.enrichMetadata(docs())
+    expect(reads).toBe(2)
+
+    // Same paths + byteLength → fully cached, no re-reads.
+    await plugin.enrichMetadata(docs())
+    expect(reads).toBe(2)
+
+    // Size change → re-read that file only.
+    await plugin.enrichMetadata([
+      docs()[0]!,
+      { ...docs()[1]!, byteLength: 201 },
+    ])
+    expect(reads).toBe(3)
+  })
+
+  it("syncs published only on state change (delta)", async () => {
+    const syncCalls: Array<{ documentId: string; published: boolean }> = []
+    const plugin = createObsidianPlugin({
+      readVaultFile: createReadVaultFile(),
+      onSensitivitySync: async (documentId, published) => {
+        syncCalls.push({ documentId, published })
+      },
+    })
+    await plugin.activate({})
+
+    await plugin.enrichMetadata(docs())
+    expect(syncCalls).toHaveLength(2)
+
+    // Unchanged → no further store writes.
+    await plugin.enrichMetadata(docs())
+    expect(syncCalls).toHaveLength(2)
+  })
+
+  it("honors autoSyncPublished: false", async () => {
+    const syncCalls: Array<{ documentId: string; published: boolean }> = []
+    const plugin = createObsidianPlugin({
+      readVaultFile: createReadVaultFile(),
+      onSensitivitySync: async (documentId, published) => {
+        syncCalls.push({ documentId, published })
+      },
+    })
+    await plugin.activate({ autoSyncPublished: false })
+
+    await plugin.enrichMetadata(docs())
+    expect(syncCalls).toHaveLength(0)
+  })
+
+  it("never syncs published from imported copies under notes/imports/", async () => {
+    const syncCalls: Array<{ documentId: string; published: boolean }> = []
+    const reader = async (relativePath: string): Promise<string | undefined> =>
+      relativePath === "notes/imports/obsidian/blog.md"
+        ? "---\ntitle: Blog\npublished: true\nsensitivity: private\n---\n\nImported body.\n"
+        : undefined
+    const plugin = createObsidianPlugin({
+      readVaultFile: reader,
+      onSensitivitySync: async (documentId, published) => {
+        syncCalls.push({ documentId, published })
+      },
+    })
+    await plugin.activate({})
+
+    await plugin.enrichMetadata([
+      {
+        documentId: "doc-import",
+        relativePath: "notes/imports/obsidian/blog.md",
+        title: "Blog",
+        extension: ".md",
+        byteLength: 80,
+      },
+    ])
+    expect(syncCalls).toHaveLength(0)
+  })
+
+  it("duplicate basenames enrich each document from its own file", async () => {
+    const files = new Map<string, string>([
+      [
+        "notes/a/todo.md",
+        "---\ntitle: Todo A\npublished: true\ntags: [alpha]\n---\n\nA body.\n",
+      ],
+      [
+        "notes/b/todo.md",
+        "---\ntitle: Todo B\npublished: false\ntags: [beta]\n---\n\nB body.\n",
+      ],
+    ])
+    const syncCalls: Array<{ documentId: string; published: boolean }> = []
+    const plugin = createObsidianPlugin({
+      readVaultFile: async (relativePath: string) => files.get(relativePath),
+      onSensitivitySync: async (documentId, published) => {
+        syncCalls.push({ documentId, published })
+      },
+    })
+    await plugin.activate({})
+
+    const meta = await plugin.enrichMetadata([
+      {
+        documentId: "doc-a",
+        relativePath: "notes/a/todo.md",
+        title: "todo",
+        extension: ".md",
+        byteLength: 60,
+      },
+      {
+        documentId: "doc-b",
+        relativePath: "notes/b/todo.md",
+        title: "todo",
+        extension: ".md",
+        byteLength: 58,
+      },
+    ])
+
+    // Each document gets ITS OWN frontmatter — no cross-application.
+    const tagsA = meta.get("doc-a")!.find((e) => e.key === "frontmatter:tags")!.value
+    const tagsB = meta.get("doc-b")!.find((e) => e.key === "frontmatter:tags")!.value
+    expect(tagsA).toBe('["alpha"]')
+    expect(tagsB).toBe('["beta"]')
+
+    // And each published flag syncs against its own documentId.
+    expect(syncCalls.find((c) => c.documentId === "doc-a")!.published).toBe(true)
+    expect(syncCalls.find((c) => c.documentId === "doc-b")!.published).toBe(false)
+  })
+})
+
 describe("enrichMetadata edge cases", () => {
   it("returns empty map for empty document list", async () => {
     const plugin = createObsidianPlugin({ readVaultFile: createReadVaultFile() })

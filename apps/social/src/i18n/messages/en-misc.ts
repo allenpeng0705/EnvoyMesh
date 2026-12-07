@@ -1039,6 +1039,21 @@ export const knowledgeViewMessages = {
     exportRowMcp: "Export to Notion/MCP",
     exportRowOk: "Exported",
   },
+  errors: {
+    mcpUrlMissing: "Add the MCP server URL in Settings first.",
+    mcpUrlInvalid: "The MCP server URL is not valid. Use an http:// or https:// address.",
+    mcpHttp: "The MCP server answered with HTTP {code}. Check the URL and access token.",
+    mcpRpc: "The MCP server returned an error: {message}",
+    mcpTimeout: "The MCP server took too long to respond. Try again.",
+    mcpTooLarge:
+      "The MCP server sent a response that was too large to handle. Narrow the query.",
+    mcpFetch: "Could not reach the MCP server: {message}",
+    mcpDisabled: "External MCP knowledge is turned off in Settings.",
+    mcpUnknown: "MCP knowledge request failed: {message}",
+    importVaultMissing: "The knowledge vault is not available yet.",
+    importNoLinkedVaults: "Link an Obsidian vault in Settings first.",
+    importNoPaths: "Pick at least one note to import.",
+  },
   plugins: {
     lede: "Optional connectors for your vault. Notion needs an MCP server URL — not the Notion app.",
     showHelp: "Install & use",

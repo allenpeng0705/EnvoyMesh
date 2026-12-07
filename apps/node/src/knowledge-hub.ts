@@ -4,8 +4,8 @@
  */
 
 import { createHash } from "node:crypto";
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
-import { basename, dirname, resolve } from "node:path";
+import { mkdir, open, readFile, realpath, rename, stat, writeFile } from "node:fs/promises";
+import { basename, dirname, resolve, sep } from "node:path";
 import type {
   ExportNotesToLinkedObsidianParams,
   ExportNotesToLinkedObsidianResult,
@@ -48,6 +48,35 @@ export const KNOWLEDGE_SYNC_CAPS = {
   linkedObsidianMaxFiles: 400,
   mcpRebuildMaxCards: 100,
 } as const;
+
+/** Crash-safe write: tmp file + rename, same pattern as the state stores. */
+async function writeFileAtomic0600(abs: string, content: string): Promise<void> {
+  const tmp = `${abs}.${process.pid}.${Date.now()}.tmp`;
+  await writeFile(tmp, content, { encoding: "utf8", mode: 0o600 });
+  await rename(tmp, abs);
+}
+
+/**
+ * Remove `published` / `sensitivity` keys from a source note's frontmatter.
+ * In the owner's own vault those keys drive mesh sharing, but on an imported
+ * copy they come from a foreign publish context (blog/static-site tooling) —
+ * they must never flip mesh visibility of an imported note. Line-based so the
+ * rest of the YAML block survives byte-for-byte. Matches top-level keys only,
+ * same as the kb-obsidian parser.
+ */
+export function stripForeignPublishFrontmatter(markdown: string): string {
+  if (!/^---[ \t]*\r?\n/.test(markdown)) return markdown;
+  const openEnd = markdown.indexOf("\n") + 1;
+  const afterOpen = markdown.slice(openEnd);
+  const closeMatch = afterOpen.match(/^[ \t]*---[ \t]*\r?\n/m);
+  if (!closeMatch || closeMatch.index === undefined) return markdown;
+  const yaml = afterOpen.slice(0, closeMatch.index);
+  if (!/^(published|sensitivity)[ \t]*:/m.test(yaml)) return markdown;
+  const kept = yaml
+    .split(/\r?\n/)
+    .filter((line) => !/^(published|sensitivity)[ \t]*:/.test(line));
+  return `---\n${kept.join("\n")}${afterOpen.slice(closeMatch.index)}`;
+}
 /** Minimal ctx to avoid circular import with node-service-fileshare. */
 export interface KnowledgeHubContext {
   getVaultDir: () => string | null | undefined;
@@ -67,8 +96,23 @@ const mcpRemoteCache = new Map<
   { snippet: ExternalKnowledgeSnippet; externalId: string; updatedAt: string }
 >();
 
+/** Server the cache currently belongs to — a server switch must not
+ * mis-attribute the previous server's cards to the new one. `undefined`
+ * means unattributed (fresh start); adopt the first server seen instead of
+ * wiping, so seeded/unknown-origin entries survive a failed list. */
+let mcpRemoteCacheServer: string | undefined;
+
+function ensureMcpRemoteCacheForServer(serverUrl: string | undefined): void {
+  if (serverUrl === mcpRemoteCacheServer) return;
+  if (mcpRemoteCacheServer !== undefined) {
+    mcpRemoteCache.clear();
+  }
+  mcpRemoteCacheServer = serverUrl;
+}
+
 export function clearMcpRemoteCacheForTests(): void {
   mcpRemoteCache.clear();
+  mcpRemoteCacheServer = undefined;
 }
 
 /** Test helper: seed cache without going through MCP list. */
@@ -139,6 +183,9 @@ export async function listExternalMcpKnowledgeViaRuntime(
 ): Promise<ListExternalMcpKnowledgeResult> {
   const config = await ctx.getNodeConfig();
   const kb = config?.aiSettings?.knowledgeBase;
+  ensureMcpRemoteCacheForServer(
+    resolveAiKnowledgeBaseSettings(kb).mcpServerUrl?.trim() || undefined,
+  );
   const query = params?.query?.trim() || "*";
   const limit = Math.min(
     params?.limit ?? KNOWLEDGE_SYNC_CAPS.mcpRebuildMaxCards,
@@ -229,7 +276,6 @@ export async function readLinkedObsidianFileContentViaRuntime(
   const roots = config?.aiSettings?.knowledgeBase?.linkedObsidianVaultPaths ?? [];
   const absolutePath = await resolveLinkedObsidianAbsolutePath(roots, relativePath);
   if (!absolutePath) throw new Error("Linked Obsidian file not found");
-  const { stat, open, readFile } = await import("node:fs/promises");
   const st = await stat(absolutePath);
   if (!st.isFile()) throw new Error("Linked Obsidian path is not a file");
   const mimeType = "text/markdown; charset=utf-8";
@@ -281,8 +327,16 @@ export async function importLinkedObsidianNotesViaRuntime(
   }
 
   let candidates: LocalFileItem[];
+  let capTruncated = 0;
   if (params.all) {
-    candidates = await listLinkedObsidianMarkdownFiles(roots);
+    const listed = await listLinkedObsidianMarkdownFiles(roots);
+    if (listed.length > KNOWLEDGE_SYNC_CAPS.linkedObsidianMaxFiles) {
+      capTruncated = listed.length - KNOWLEDGE_SYNC_CAPS.linkedObsidianMaxFiles;
+      console.warn(
+        `[knowledge-hub] Obsidian import capped at ${KNOWLEDGE_SYNC_CAPS.linkedObsidianMaxFiles} of ${listed.length} notes — import the rest with explicit paths or raise the cap.`,
+      );
+    }
+    candidates = listed.slice(0, KNOWLEDGE_SYNC_CAPS.linkedObsidianMaxFiles);
   } else {
     const paths = (params.paths ?? []).map((p) => p.trim().replace(/^[\\/]+/, "")).filter(Boolean);
     if (!paths.length) {
@@ -302,6 +356,10 @@ export async function importLinkedObsidianNotesViaRuntime(
   let skipped = 0;
   const writtenRels: string[] = [];
   const force = params.force === true;
+  const maxFileBytes = resolveAiKnowledgeBaseSettings(
+    config?.aiSettings?.knowledgeBase,
+  ).maxFileBytes;
+  skipped += capTruncated;
 
   for (const item of candidates) {
     try {
@@ -317,23 +375,13 @@ export async function importLinkedObsidianNotesViaRuntime(
       if (!force) {
         try {
           const existing = await readFile(destAbs, "utf8");
-          const fm = parseFrontmatter(existing).data;
-          const importedAtRaw = fm.importedAt;
-          const importedAt =
-            typeof importedAtRaw === "string"
-              ? importedAtRaw
-              : typeof importedAtRaw === "number"
-                ? new Date(importedAtRaw).toISOString()
-                : undefined;
-          if (importedAt) {
-            const importedMs = Date.parse(importedAt);
-            if (Number.isFinite(importedMs)) {
-              const srcStat = await stat(abs);
-              // Allow 2s skew so mirror write clocks vs fs mtime don't thrash.
-              if (srcStat.mtimeMs <= importedMs + 2_000) {
-                skipped += 1;
-                continue;
-              }
+          const importedMs = frontmatterImportedAtMs(existing);
+          if (importedMs !== undefined) {
+            const srcStat = await stat(abs);
+            // Allow 2s skew so mirror write clocks vs fs mtime don't thrash.
+            if (srcStat.mtimeMs <= importedMs + 2_000) {
+              skipped += 1;
+              continue;
             }
           }
         } catch {
@@ -341,15 +389,25 @@ export async function importLinkedObsidianNotesViaRuntime(
         }
       }
 
+      const srcStatForSize = await stat(abs);
+      if (srcStatForSize.size > maxFileBytes) {
+        skipped += 1;
+        console.warn(
+          `[knowledge-hub] skipping oversized Obsidian note (${srcStatForSize.size} bytes > ${maxFileBytes}):`,
+          item.relativePath,
+        );
+        continue;
+      }
+
       const raw = await readFile(abs, "utf8");
-      const content = wrapMaterializedMarkdown(raw, {
+      const content = wrapMaterializedMarkdown(stripForeignPublishFrontmatter(raw), {
         source: item.relativePath,
         title: item.title,
         extractor: "obsidian-linked",
         sensitivity: "private",
       });
       await mkdir(dirname(destAbs), { recursive: true });
-      await writeFile(destAbs, content, { encoding: "utf8", mode: 0o600 });
+      await writeFileAtomic0600(destAbs, content);
       writtenRels.push(destRel);
       imported.push({ from: item.relativePath, to: destRel });
     } catch (err) {
@@ -498,16 +556,21 @@ export async function syncKnowledgeConnectorsForRagViaRuntime(
     const config = await ctx.getNodeConfig();
     const roots = config?.aiSettings?.knowledgeBase?.linkedObsidianVaultPaths ?? [];
     if (roots.length > 0) {
-      const files = (await listLinkedObsidianMarkdownFiles(roots)).slice(
-        0,
-        RAG_SYNC_OBSIDIAN_MAX_FILES,
-      );
+      const listedFiles = await listLinkedObsidianMarkdownFiles(roots);
+      const files = listedFiles.slice(0, RAG_SYNC_OBSIDIAN_MAX_FILES);
+      // Honesty cap: the truncation counts as skipped, same as the bulk-import cap.
+      const truncated = listedFiles.length - files.length;
+      if (truncated > 0) {
+        console.warn(
+          `[knowledge-hub] Obsidian RAG sync capped at ${RAG_SYNC_OBSIDIAN_MAX_FILES} of ${listedFiles.length} notes.`,
+        );
+      }
       const obsidian = await importLinkedObsidianNotesViaRuntime(ctx, {
         paths: files.map((f) => f.relativePath),
         force: false,
       });
       obsidianImported = obsidian.imported.length;
-      obsidianSkipped = obsidian.skipped;
+      obsidianSkipped = obsidian.skipped + truncated;
     }
   } catch (err) {
     console.warn(
@@ -535,6 +598,13 @@ export async function syncKnowledgeConnectorsForRagViaRuntime(
     if (listed.error && listed.items.length === 0) {
       mcpError = listed.error;
       return { obsidianImported, obsidianSkipped, mcpImported, mcpError };
+    }
+    if (listed.error) {
+      // Partial page failure: import what we got, but keep the warning visible.
+      mcpError = listed.error;
+      console.warn(
+        `[knowledge-hub] MCP/Notion sync partially failed, importing ${listed.items.length} reachable notes: ${listed.error}`,
+      );
     }
 
     const queriedAt = new Date().toISOString();
@@ -575,7 +645,7 @@ export async function syncKnowledgeConnectorsForRagViaRuntime(
       const abs = resolve(vaultDir, destRel);
       assertPathInsideVault(vaultDir, abs);
       await mkdir(dirname(abs), { recursive: true });
-      await writeFile(abs, content, { encoding: "utf8", mode: 0o600 });
+      await writeFileAtomic0600(abs, content);
       mcpImported += 1;
     }
   } catch (err) {
@@ -614,7 +684,12 @@ export async function exportNotesToLinkedObsidianViaRuntime(
     const vaultRel = rel.trim().replace(/^[\\/]+/, "");
     if (!vaultRel.endsWith(".md") || vaultRel.includes("..")) continue;
     const srcAbs = resolve(vaultDir, vaultRel);
-    assertPathInsideVault(vaultDir, srcAbs);
+    try {
+      // Per-entry guard: one bad path must not abort the rest of the batch.
+      assertPathInsideVault(vaultDir, srcAbs);
+    } catch {
+      continue;
+    }
     let body: string;
     try {
       body = await readFile(srcAbs, "utf8");
@@ -630,6 +705,22 @@ export async function exportNotesToLinkedObsidianViaRuntime(
       if (sourcePath) {
         const mirrored = await resolveLinkedObsidianAbsolutePath(roots, sourcePath);
         if (mirrored) {
+          // Freshness guard: a live note edited after the Envoy import must not
+          // be clobbered by the older vault copy.
+          const importedMs = frontmatterImportedAtMs(body);
+          if (importedMs !== undefined) {
+            try {
+              const liveStat = await stat(mirrored);
+              if (liveStat.mtimeMs > importedMs + 2_000) {
+                console.warn(
+                  `[knowledge-hub] Mirror-source export skipped, live note edited after import: ${sourcePath}`,
+                );
+                continue;
+              }
+            } catch {
+              continue;
+            }
+          }
           destAbs = mirrored;
           destBrowse = sourcePath;
         }
@@ -652,11 +743,38 @@ export async function exportNotesToLinkedObsidianViaRuntime(
     }
 
     await mkdir(dirname(destAbs), { recursive: true });
-    await writeFile(destAbs, body, { encoding: "utf8", mode: 0o600 });
+    // Write-side symlink containment: a planted envoymesh-export symlink (or a
+    // symlinked parent in a shared/synced vault) must not redirect the write
+    // outside the linked vault.
+    try {
+      const [realRoot, realParent] = await Promise.all([
+        realpath(target.absRoot),
+        realpath(dirname(destAbs)),
+      ]);
+      const rootPrefix = realRoot.endsWith(sep) ? realRoot : realRoot + sep;
+      if (realParent !== realRoot && !realParent.startsWith(rootPrefix)) continue;
+    } catch {
+      continue;
+    }
+    await writeFileAtomic0600(destAbs, body);
     exported.push({ from: vaultRel, to: destBrowse });
   }
 
   return { ok: exported.length > 0, exported, reason: exported.length ? undefined : "nothing_exported" };
+}
+
+/** Parse the `importedAt` frontmatter timestamp from a vault mirror copy. */
+function frontmatterImportedAtMs(body: string): number | undefined {
+  const raw = parseFrontmatter(body).data.importedAt;
+  const iso =
+    typeof raw === "string"
+      ? raw
+      : typeof raw === "number"
+        ? new Date(raw).toISOString()
+        : undefined;
+  if (!iso) return undefined;
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : undefined;
 }
 
 function frontmatterSourceLinkedPath(body: string): string | undefined {
@@ -736,7 +854,12 @@ export async function exportNotesToMcpViaRuntime(
     const vaultRel = rel.trim().replace(/^[\\/]+/, "");
     if (!vaultRel.endsWith(".md") || vaultRel.includes("..")) continue;
     const srcAbs = resolve(vaultDir, vaultRel);
-    assertPathInsideVault(vaultDir, srcAbs);
+    try {
+      // Per-entry guard: one bad path must not abort the rest of the batch.
+      assertPathInsideVault(vaultDir, srcAbs);
+    } catch {
+      continue;
+    }
     let body: string;
     try {
       body = await readFile(srcAbs, "utf8");
@@ -802,6 +925,23 @@ export async function maybeAutoExportCreatedNoteViaRuntime(
   }
 }
 
+/** Short-lived memo for linked-Obsidian search: chat-turn bursts re-issue the
+ * same query across prompt paths; a 15s TTL avoids re-walking up to 400 files
+ * while staying fresh enough for interactive edits. */
+const LINKED_OBSIDIAN_SEARCH_TTL_MS = 15_000;
+const LINKED_OBSIDIAN_SEARCH_MEMO_MAX = 200;
+const linkedObsidianSearchMemo = new Map<
+  string,
+  {
+    expiresAt: number;
+    hits: Array<{ title: string; relativePath: string; text: string; score: number }>;
+  }
+>();
+
+export function clearLinkedObsidianSearchMemoForTests(): void {
+  linkedObsidianSearchMemo.clear();
+}
+
 /** Owner-only lexical search over linked Obsidian markdown (query-time; mesh stays vault-only). */
 export async function searchLinkedObsidianKnowledge(input: {
   absoluteRoots: readonly string[];
@@ -811,6 +951,11 @@ export async function searchLinkedObsidianKnowledge(input: {
   const q = input.query.trim().toLowerCase();
   if (!q || !input.absoluteRoots.length) return [];
   const limit = input.limit ?? 5;
+  const memoKey = `${input.absoluteRoots.join("|")}::${q}::${limit}`;
+  const memoized = linkedObsidianSearchMemo.get(memoKey);
+  if (memoized && memoized.expiresAt > Date.now()) {
+    return memoized.hits.map((h) => ({ ...h }));
+  }
   const maxFiles = 400;
   const maxBytes = 256 * 1024;
   const files = (await listLinkedObsidianMarkdownFiles(input.absoluteRoots)).slice(0, maxFiles);
@@ -842,7 +987,24 @@ export async function searchLinkedObsidianKnowledge(input: {
     });
   }
 
-  return hits.sort((a, b) => b.score - a.score).slice(0, limit);
+  const sorted = hits.sort((a, b) => b.score - a.score).slice(0, limit);
+  linkedObsidianSearchMemo.set(memoKey, {
+    expiresAt: Date.now() + LINKED_OBSIDIAN_SEARCH_TTL_MS,
+    hits: sorted,
+  });
+  if (linkedObsidianSearchMemo.size > LINKED_OBSIDIAN_SEARCH_MEMO_MAX) {
+    const now = Date.now();
+    for (const [key, entry] of linkedObsidianSearchMemo) {
+      if (entry.expiresAt <= now) linkedObsidianSearchMemo.delete(key);
+    }
+    // Still over — drop oldest entries (Map iterates in insertion order).
+    while (linkedObsidianSearchMemo.size > LINKED_OBSIDIAN_SEARCH_MEMO_MAX) {
+      const oldest = linkedObsidianSearchMemo.keys().next().value;
+      if (oldest === undefined) break;
+      linkedObsidianSearchMemo.delete(oldest);
+    }
+  }
+  return sorted.map((h) => ({ ...h }));
 }
 
 export function formatLinkedObsidianKnowledgeSection(

@@ -53,6 +53,33 @@ async function resolveSenderOwnerId(
   return match?.ownerId;
 }
 
+/** Map an internal model-router deny reason to a compact wire-safe refusal
+ *  reason (peers render their own copy; internal detail stays in the audit). */
+function modelDenialRefusalReason(reason: string): string {
+  const r = reason.toLowerCase();
+  if (r.includes("semantic_firewall") || r.includes("semantic firewall")) return "semantic firewall";
+  if (r.includes("requires owner approval")) return "owner approval required";
+  if (r.includes("exceeds")) return "policy limit";
+  if (r.includes("disabled")) return "model disabled";
+  if (r.includes("not found") || r.includes("no provider") || r.includes("no model providers")) {
+    return "model unavailable";
+  }
+  return "routing policy";
+}
+
+/** Owner-facing copy for a failed local knowledgeQuery RPC. Raw reasons
+ *  (Zod joins, policy internals) stay in the audit log. */
+export function friendlyKnowledgeQueryError(reason: string): string {
+  const r = reason.toLowerCase();
+  if (r.startsWith("rate limited")) {
+    return "Too many knowledge queries right now — try again in a minute.";
+  }
+  if (r.startsWith("approval required")) {
+    return "This query needs your approval in Settings before the node can answer it.";
+  }
+  return `The node could not answer this query (${reason}).`;
+}
+
 /**
  * Handle an inbound `knowledge.query` intent.
  *
@@ -408,7 +435,6 @@ Query: ${payload.query}`;
   }
 
   const providers = buildModelProviders(modelProviders, ownerApproved);
-  console.log(`[knowledge-query] providers.length=${providers.length}`);
 
   const modelResult = await routeModelRequestWithCostTracking(
     {
@@ -421,7 +447,6 @@ Query: ${payload.query}`;
     providers,
     { taskStore },
   );
-  console.log(`[knowledge-query] modelResult:`, JSON.stringify(modelResult));
 
   // 7. Audit model routing decision
   const evt = modelResult.auditEvent;
@@ -441,7 +466,30 @@ Query: ${payload.query}`;
     }),
   );
 
-  // 8. Build and return response payload
+  // 8. Build and return response payload. A routing denial (semantic
+  // firewall, sensitivity ceiling, cost cap, approval required, no eligible
+  // provider) must read as a refusal on the wire — not as a normal answer —
+  // so the peer can distinguish policy denials from real responses.
+  if (modelResult.decision.action !== "allow") {
+    const reason =
+      "reason" in modelResult.decision ? String(modelResult.decision.reason) : "";
+    return {
+      ok: true,
+      responsePayload: createKnowledgeResponsePayload({
+        inReplyTo: envelope.messageId,
+        answer:
+          "The model could not answer this query — it was declined by the node's routing policy.",
+        sensitivity: allowedSensitivity,
+        matchScore: 0,
+        refused: true,
+        refusalReason: modelDenialRefusalReason(reason),
+      }),
+      senderOwnerId,
+      queryPreview: preview,
+      syndicatedSensitivity,
+    };
+  }
+
   const answer = stripModelThinking(modelResult.response?.text ?? "Model unavailable.");
   const matchScore = vaultSnippets.length > 0
     ? Math.min(1, vaultSnippets.reduce((sum, r) => sum + r.score, 0) / vaultSnippets.length / 10)

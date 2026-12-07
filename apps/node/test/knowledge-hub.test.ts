@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,10 +8,13 @@ import {
   resolveLinkedObsidianRootByLabel,
 } from "../src/linked-obsidian-files.js";
 import {
+  clearLinkedObsidianSearchMemoForTests,
   clearMcpRemoteCacheForTests,
+  exportNotesToLinkedObsidianViaRuntime,
   exportNotesToMcpViaRuntime,
   formatLinkedObsidianKnowledgeSection,
   importLinkedObsidianNotesViaRuntime,
+  KNOWLEDGE_SYNC_CAPS,
   listExternalMcpKnowledgeViaRuntime,
   readMcpRemoteFileContent,
   searchLinkedObsidianKnowledge,
@@ -55,11 +58,71 @@ describe("linked-obsidian-files", () => {
     const resolved = await resolveLinkedObsidianRootByLabel([root]);
     expect(resolved?.absRoot).toBe(root);
   });
+
+  // Symlink creation needs privileges on Windows; the containment guard is POSIX-tested.
+  const itPosix = process.platform === "win32" ? it.skip : it;
+
+  itPosix("refuses to resolve a symlink that escapes the linked root", async () => {
+    const root = await mkdtemp(join(tmpdir(), "envoy-obs-link-root-"));
+    const outside = await mkdtemp(join(tmpdir(), "envoy-obs-link-outside-"));
+    await writeFile(join(outside, "secret.md"), "top secret", "utf8");
+    await symlink(join(outside, "secret.md"), join(root, "leak.md"));
+    await symlink(outside, join(root, "dirlink"), "dir");
+
+    const listed = await listLinkedObsidianMarkdownFiles([root]);
+    // The walker already skips symlink entries, so resolve is only reachable
+    // via manual paths — both forms must be refused.
+    expect(listed).toHaveLength(0);
+    const byLabel = (await resolveLinkedObsidianRootByLabel([root]))!.label;
+    expect(
+      await resolveLinkedObsidianAbsolutePath([root], `linked-obsidian/${byLabel}/leak.md`),
+    ).toBeNull();
+    expect(
+      await resolveLinkedObsidianAbsolutePath(
+        [root],
+        `linked-obsidian/${byLabel}/dirlink/secret.md`,
+      ),
+    ).toBeNull();
+
+    // A real file inside the root still resolves.
+    await writeFile(join(root, "real.md"), "real body", "utf8");
+    const realAbs = await resolveLinkedObsidianAbsolutePath(
+      [root],
+      `linked-obsidian/${byLabel}/real.md`,
+    );
+    expect(realAbs).toBe(join(root, "real.md"));
+  });
+
+  itPosix("export skips when envoymesh-export is a symlink out of the vault", async () => {
+    const root = await mkdtemp(join(tmpdir(), "envoy-obs-exp-root-"));
+    const outside = await mkdtemp(join(tmpdir(), "envoy-obs-exp-outside-"));
+    await symlink(outside, join(root, "envoymesh-export"), "dir");
+    const vault = await mkdtemp(join(tmpdir(), "envoy-obs-exp-vault-"));
+    await mkdir(join(vault, "notes"), { recursive: true });
+    await writeFile(join(vault, "notes", "hello.md"), "# Hello\n", "utf8");
+
+    const result = await exportNotesToLinkedObsidianViaRuntime(
+      {
+        getVaultDir: () => vault,
+        getNodeConfig: async () => ({
+          aiSettings: { knowledgeBase: { linkedObsidianVaultPaths: [root] } },
+        }),
+        recordOwnerActivity: () => {},
+      },
+      { relativePaths: ["notes/hello.md"], mode: "envoymesh-export" },
+    );
+
+    expect(result.exported).toHaveLength(0);
+    expect(result.reason).toBe("nothing_exported");
+    // And nothing was written through the symlink.
+    await expect(readFile(join(outside, "hello.md"), "utf8")).rejects.toThrow();
+  });
 });
 
 describe("knowledge-hub import + search", () => {
   afterEach(() => {
     clearMcpRemoteCacheForTests();
+    clearLinkedObsidianSearchMemoForTests();
   });
 
   it("imports linked notes into notes/imports/obsidian/", async () => {
@@ -95,6 +158,33 @@ describe("knowledge-hub import + search", () => {
     const section = formatLinkedObsidianKnowledgeSection(hits);
     expect(section).toContain("Linked Obsidian vault");
     expect(section).toContain("unique-token-xyz");
+  });
+
+  it("searchLinkedObsidianKnowledge memoizes identical queries within the TTL", async () => {
+    const linked = await mkdtemp(join(tmpdir(), "envoy-obs-memo-"));
+    await writeFile(join(linked, "memo.md"), "xyzzy memo-token", "utf8");
+
+    const first = await searchLinkedObsidianKnowledge({
+      absoluteRoots: [linked],
+      query: "xyzzy",
+    });
+    expect(first).toHaveLength(1);
+
+    // Edit within the TTL — the memo still serves the previous hit.
+    await writeFile(join(linked, "memo.md"), "no match anymore", "utf8");
+    const second = await searchLinkedObsidianKnowledge({
+      absoluteRoots: [linked],
+      query: "xyzzy",
+    });
+    expect(second).toHaveLength(1);
+
+    // After clearing, a fresh walk sees the edit.
+    clearLinkedObsidianSearchMemoForTests();
+    const third = await searchLinkedObsidianKnowledge({
+      absoluteRoots: [linked],
+      query: "xyzzy",
+    });
+    expect(third).toHaveLength(0);
   });
 
   it("skips unchanged linked notes unless force is set", async () => {
@@ -140,6 +230,102 @@ describe("knowledge-hub import + search", () => {
     );
     expect(result.ok).toBe(false);
     expect(result.reason).toBe("no_linked_vaults");
+  });
+
+  it("skips notes larger than the KB maxFileBytes budget", async () => {
+    const linked = await mkdtemp(join(tmpdir(), "envoy-obs-big-src-"));
+    const vault = await mkdtemp(join(tmpdir(), "envoy-obs-big-vault-"));
+    await writeFile(join(linked, "huge.md"), "x".repeat(2048), "utf8");
+
+    const result = await importLinkedObsidianNotesViaRuntime(
+      {
+        getVaultDir: () => vault,
+        getNodeConfig: async () => ({
+          aiSettings: {
+            knowledgeBase: {
+              linkedObsidianVaultPaths: [linked],
+              // Settings clamp this to >= 1024, so use the floor.
+              maxFileBytes: 1024,
+            },
+          },
+        }),
+        recordOwnerActivity: () => {},
+      },
+      { all: true, force: true },
+    );
+
+    expect(result.ok).toBe(false);
+    expect(result.imported).toHaveLength(0);
+    expect(result.skipped).toBe(1);
+  });
+
+  it("strips foreign published/sensitivity frontmatter from imported notes", async () => {
+    const linked = await mkdtemp(join(tmpdir(), "envoy-obs-pub-src-"));
+    const vault = await mkdtemp(join(tmpdir(), "envoy-obs-pub-vault-"));
+    await writeFile(
+      join(linked, "blog-post.md"),
+      [
+        "---",
+        "title: Blog Post",
+        "published: true",
+        "sensitivity: public",
+        "tags: [garden]",
+        "---",
+        "",
+        "Body of the post.",
+      ].join("\n"),
+      "utf8",
+    );
+    const listed = await listLinkedObsidianMarkdownFiles([linked]);
+
+    const result = await importLinkedObsidianNotesViaRuntime(
+      {
+        getVaultDir: () => vault,
+        getNodeConfig: async () => ({
+          aiSettings: { knowledgeBase: { linkedObsidianVaultPaths: [linked] } },
+        }),
+        recordOwnerActivity: () => {},
+      },
+      { all: true },
+    );
+
+    expect(result.ok).toBe(true);
+    const destRel = notesImportsObsidianPathForLinked(listed[0]!.relativePath);
+    const imported = await readFile(join(vault, destRel), "utf8");
+    // Foreign publish context must not leak into mesh sharing…
+    expect(imported).not.toMatch(/^published[ \t]*:/m);
+    // …and the import forces private sensitivity even though the source said public.
+    expect(imported).toMatch(/^sensitivity: private$/m);
+    expect(imported).not.toMatch(/^sensitivity: public$/m);
+    // Unrelated frontmatter survives.
+    expect(imported).toMatch(/^tags: \[garden\]$/m);
+    expect(imported).toContain("Body of the post.");
+  });
+
+  it("caps bulk imports at the linkedObsidianMaxFiles honesty cap", async () => {
+    const linked = await mkdtemp(join(tmpdir(), "envoy-obs-cap-src-"));
+    const vault = await mkdtemp(join(tmpdir(), "envoy-obs-cap-vault-"));
+    const total = KNOWLEDGE_SYNC_CAPS.linkedObsidianMaxFiles + 2;
+    await Promise.all(
+      Array.from({ length: total }, (_, i) =>
+        writeFile(join(linked, `note-${String(i).padStart(4, "0")}.md`), `body ${i}`, "utf8"),
+      ),
+    );
+
+    const result = await importLinkedObsidianNotesViaRuntime(
+      {
+        getVaultDir: () => vault,
+        getNodeConfig: async () => ({
+          aiSettings: { knowledgeBase: { linkedObsidianVaultPaths: [linked] } },
+        }),
+        recordOwnerActivity: () => {},
+      },
+      { all: true },
+    );
+
+    expect(result.ok).toBe(true);
+    expect(result.imported).toHaveLength(KNOWLEDGE_SYNC_CAPS.linkedObsidianMaxFiles);
+    expect(result.skipped).toBe(2);
   });
 });
 
@@ -309,6 +495,130 @@ describe("knowledge-hub MCP cache + export", () => {
     expect(live).not.toContain("linked-obsidian/");
   });
 
+  it("mirror-source export skips a live note edited after the import", async () => {
+    const linked = await mkdtemp(join(tmpdir(), "envoy-obs-mirror-fresh-"));
+    const vault = await mkdtemp(join(tmpdir(), "envoy-obs-mirror-fresh-vault-"));
+    await writeFile(join(linked, "alpha.md"), "live original", "utf8");
+    const listed = await listLinkedObsidianMarkdownFiles([linked]);
+    const browsePath = listed[0]!.relativePath;
+    const dest = notesImportsObsidianPathForLinked(browsePath);
+    await mkdir(dirname(join(vault, dest)), { recursive: true });
+    await writeFile(
+      join(vault, dest),
+      [
+        "---",
+        `source: ${browsePath}`,
+        "extractor: obsidian-linked",
+        "importedAt: 2024-01-01T00:00:00.000Z",
+        "sensitivity: private",
+        "---",
+        "",
+        "edited in envoy",
+      ].join("\n"),
+      "utf8",
+    );
+    // Live note touched long after the import timestamp.
+    const { utimes } = await import("node:fs/promises");
+    await utimes(join(linked, "alpha.md"), new Date(), new Date());
+
+    const { exportNotesToLinkedObsidianViaRuntime } = await import("../src/knowledge-hub.js");
+    const result = await exportNotesToLinkedObsidianViaRuntime(
+      {
+        getVaultDir: () => vault,
+        getNodeConfig: async () => ({
+          aiSettings: {
+            knowledgeBase: {
+              linkedObsidianVaultPaths: [linked],
+              obsidianExportMode: "mirror-source",
+            },
+          },
+        }),
+        recordOwnerActivity: () => {},
+      },
+      { relativePaths: [dest], mode: "mirror-source" },
+    );
+    expect(result.ok).toBe(false);
+    expect(result.reason).toBe("nothing_exported");
+    const live = await import("node:fs/promises").then((fs) =>
+      fs.readFile(join(linked, "alpha.md"), "utf8"),
+    );
+    expect(live).toBe("live original");
+  });
+
+  it("mirror-source export proceeds when the live note is not newer than the import", async () => {
+    const linked = await mkdtemp(join(tmpdir(), "envoy-obs-mirror-same-"));
+    const vault = await mkdtemp(join(tmpdir(), "envoy-obs-mirror-same-vault-"));
+    await writeFile(join(linked, "alpha.md"), "live original", "utf8");
+    const listed = await listLinkedObsidianMarkdownFiles([linked]);
+    const browsePath = listed[0]!.relativePath;
+    const dest = notesImportsObsidianPathForLinked(browsePath);
+    await mkdir(dirname(join(vault, dest)), { recursive: true });
+    await writeFile(
+      join(vault, dest),
+      [
+        "---",
+        `source: ${browsePath}`,
+        "extractor: obsidian-linked",
+        `importedAt: ${new Date(Date.now() + 3_600_000).toISOString()}`,
+        "sensitivity: private",
+        "---",
+        "",
+        "edited in envoy",
+      ].join("\n"),
+      "utf8",
+    );
+
+    const { exportNotesToLinkedObsidianViaRuntime } = await import("../src/knowledge-hub.js");
+    const result = await exportNotesToLinkedObsidianViaRuntime(
+      {
+        getVaultDir: () => vault,
+        getNodeConfig: async () => ({
+          aiSettings: {
+            knowledgeBase: {
+              linkedObsidianVaultPaths: [linked],
+              obsidianExportMode: "mirror-source",
+            },
+          },
+        }),
+        recordOwnerActivity: () => {},
+      },
+      { relativePaths: [dest], mode: "mirror-source" },
+    );
+    expect(result.ok).toBe(true);
+    const live = await import("node:fs/promises").then((fs) =>
+      fs.readFile(join(linked, "alpha.md"), "utf8"),
+    );
+    expect(live).toContain("edited in envoy");
+  });
+
+  it("drops cached MCP cards when the configured server changes", async () => {
+    const vault = await mkdtemp(join(tmpdir(), "envoy-mcp-switch-"));
+    const ctxFor = (url: string) => ({
+      getVaultDir: () => vault,
+      getNodeConfig: async () => ({
+        aiSettings: {
+          knowledgeBase: { externalProvider: "mcp" as const, mcpServerUrl: url },
+        },
+      }),
+      recordOwnerActivity: () => {},
+    });
+
+    vi.mocked(searchExternalMcpKnowledge).mockResolvedValue({
+      snippets: [{ title: "Card A", source: "mcp", text: "from server A" }],
+    });
+    const listedA = await listExternalMcpKnowledgeViaRuntime(ctxFor("http://server-a/mcp"));
+    expect(listedA.items).toHaveLength(1);
+    const pathA = listedA.items[0]!.relativePath;
+    await expect(readMcpRemoteFileContent(pathA, 4096)).resolves.toBeDefined();
+
+    vi.mocked(searchExternalMcpKnowledge).mockResolvedValue({
+      snippets: [{ title: "Card B", source: "mcp", text: "from server B" }],
+    });
+    const listedB = await listExternalMcpKnowledgeViaRuntime(ctxFor("http://server-b/mcp"));
+    expect(listedB.items).toHaveLength(1);
+    await expect(readMcpRemoteFileContent(pathA, 4096)).rejects.toThrow(/not found/);
+  });
+
   it("syncKnowledgeConnectorsForRag pulls Obsidian + MCP into notes for embedding", async () => {
     const { syncKnowledgeConnectorsForRagViaRuntime } = await import("../src/knowledge-hub.js");
     const { readFile } = await import("node:fs/promises");
@@ -349,5 +659,29 @@ describe("knowledge-hub MCP cache + export", () => {
     const mcpBody = await readFile(join(vault, "notes", "mcp", mcpFiles[0]!), "utf8");
     expect(mcpBody).toContain("Notion body for RAG");
     expect(mcpBody).toContain("mcp-external-id:");
+  });
+
+  it("counts RAG-sync truncation past the max-files cap as skipped", async () => {
+    const { syncKnowledgeConnectorsForRagViaRuntime } = await import("../src/knowledge-hub.js");
+
+    const linked = await mkdtemp(join(tmpdir(), "envoy-sync-cap-src-"));
+    const vault = await mkdtemp(join(tmpdir(), "envoy-sync-cap-vault-"));
+    const total = KNOWLEDGE_SYNC_CAPS.linkedObsidianMaxFiles + 2;
+    await Promise.all(
+      Array.from({ length: total }, (_, i) =>
+        writeFile(join(linked, `note-${String(i).padStart(4, "0")}.md`), `body ${i}`, "utf8"),
+      ),
+    );
+
+    const result = await syncKnowledgeConnectorsForRagViaRuntime({
+      getVaultDir: () => vault,
+      getNodeConfig: async () => ({
+        aiSettings: { knowledgeBase: { linkedObsidianVaultPaths: [linked] } },
+      }),
+      recordOwnerActivity: () => {},
+    });
+
+    expect(result.obsidianImported).toBe(KNOWLEDGE_SYNC_CAPS.linkedObsidianMaxFiles);
+    expect(result.obsidianSkipped).toBe(2);
   });
 });

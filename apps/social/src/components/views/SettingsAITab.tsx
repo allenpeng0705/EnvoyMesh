@@ -96,6 +96,7 @@ import {
 import { resolveEmbeddingConfig } from "@envoymesh/rag/embedding-resolver";
 import { useEnvoyLocalEmbedReadiness } from "../../hooks/useEnvoyLocalEmbedReadiness.js";
 import { waitForEnvoyLocalIdle } from "../../lib/envoy-local-wait.js";
+import { friendlyEmbedError, friendlyKbError } from "../../lib/display.js";
 import { localizeEnvoyLocalDownloadProgress } from "../../lib/localize-envoy-local-progress.js";
 import { KnowledgeEmbedGate } from "./KnowledgeEmbedGate.js";
 
@@ -349,7 +350,7 @@ export function RagIndexStatusPanel() {
       {status.lastEmbedError ? (
         <p className="knowledge-index-status__error" role="alert">
           {t("settings.ai.rag.indexStatusEmbedError", {
-            message: status.lastEmbedError,
+            message: friendlyEmbedError(t, status.lastEmbedError) ?? status.lastEmbedError,
             time: status.lastEmbedErrorAt
               ? new Date(status.lastEmbedErrorAt).toLocaleString()
               : t("settings.ai.rag.indexStatusUnknown"),
@@ -1418,7 +1419,7 @@ function McpWriteBackControls(props: {
                     });
                     if (!result.ok) {
                       showToast(
-                        `${t("settings.ai.rag.mcpWriteBackFailed")}${result.reason ? `: ${result.reason}` : ""}`,
+                        `${t("settings.ai.rag.mcpWriteBackFailed")}${result.reason ? `: ${friendlyKbError(t, result.reason)}` : ""}`,
                         "error",
                       );
                     } else {
@@ -1447,7 +1448,7 @@ function McpWriteBackControls(props: {
       ) : null}
       {lastError ? (
         <p className="field-desc" style={{ color: "var(--error, #e74c3c)" }}>
-          {t("settings.ai.rag.mcpLastError", { message: lastError })}
+          {t("settings.ai.rag.mcpLastError", { message: friendlyKbError(t, lastError) })}
         </p>
       ) : null}
     </>

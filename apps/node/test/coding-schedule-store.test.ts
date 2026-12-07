@@ -1,4 +1,4 @@
-import { mkdtemp, readFile } from "node:fs/promises"
+import { mkdtemp, readFile, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
@@ -109,6 +109,84 @@ describe("CodingScheduleStore", () => {
     await store2.init(dir)
     expect(store2.list()).toHaveLength(1)
     expect(store2.get(row.id)?.name).toBe("persist")
+  })
+
+  it("serializes concurrent mutations without losing writes", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "coding-sched-"))
+    const store = new CodingScheduleStore()
+    await store.init(dir)
+    const row = await store.create({
+      name: "race",
+      cron: "* * * * *",
+      prompt: "hi",
+      cwd: "/tmp/proj",
+      harness: "pi",
+    })
+    // A UI edit racing the ticker's recordFire shares one tmp file; the
+    // persist queue must let both resolve and keep both writes.
+    const [updated] = await Promise.all([
+      store.update({ id: row.id, name: "renamed" }),
+      store.recordFire(row.id),
+    ])
+    expect(updated.name).toBe("renamed")
+    expect(store.get(row.id)?.runCount).toBe(1)
+
+    const reloaded = new CodingScheduleStore()
+    await reloaded.init(dir)
+    expect(reloaded.get(row.id)?.name).toBe("renamed")
+    expect(reloaded.get(row.id)?.runCount).toBe(1)
+  })
+
+  it("drops rows with an invalid cron on load", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "coding-sched-"))
+    const store = new CodingScheduleStore()
+    await store.init(dir)
+    const good = await store.create({
+      name: "good",
+      cron: "* * * * *",
+      prompt: "hi",
+      cwd: "/tmp/proj",
+      harness: "pi",
+    })
+    // Simulate a hand-edited store file with a garbage cron.
+    await writeFile(
+      join(dir, "coding-schedules.json"),
+      JSON.stringify({
+        schedules: [
+          store.get(good.id),
+          { ...store.get(good.id), id: "hand-edited", cron: "99 * * * *" },
+        ],
+      }),
+    )
+    const reloaded = new CodingScheduleStore()
+    await reloaded.init(dir)
+    expect(reloaded.list()).toHaveLength(1)
+    expect(reloaded.get("hand-edited")).toBeUndefined()
+    expect(reloaded.get(good.id)?.name).toBe("good")
+  })
+
+  it("records skips as lastSkip without clobbering lastError", async () => {
+    const store = await freshStore()
+    const row = await store.create({
+      name: "skippy",
+      cron: "* * * * *",
+      prompt: "hi",
+      cwd: "/tmp/proj",
+      harness: "pi",
+    })
+    await store.recordFire(row.id, { error: "dispatch_failed" })
+    expect(store.get(row.id)?.lastError).toBe("dispatch_failed")
+
+    const skipped = await store.recordSkip(row.id, "turn_busy")
+    expect(skipped?.lastSkip).toBe("turn_busy")
+    expect(skipped?.lastSkipAt).toBeTruthy()
+    expect(skipped?.lastError).toBe("dispatch_failed")
+    expect(skipped?.runCount).toBe(1)
+
+    const fired = await store.recordFire(row.id)
+    expect(fired?.lastSkip).toBeUndefined()
+    expect(fired?.lastSkipAt).toBeUndefined()
+    expect(fired?.lastError).toBeUndefined()
   })
 
   it("rejects invalid harness and empty cwd", async () => {

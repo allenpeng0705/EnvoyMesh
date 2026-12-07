@@ -66,6 +66,27 @@ describe("context-memory-store", () => {
     expect(hits.some((h) => /dark/i.test(h.fact.text))).toBe(true);
   });
 
+  it("cached recall corpus reflects remember / forget changes", async () => {
+    const profile = await tempProfile();
+    const store = createContextMemoryStore(profile);
+    await store.open();
+    await store.remember({ text: "I prefer dark mode in the editor" });
+    // Warm the corpus cache, then change the fact set.
+    expect((await store.recall("dark mode")).length).toBeGreaterThan(0);
+
+    const { id } = await store.remember({ text: "I run Arch Linux on my laptop" });
+    const afterRemember = await store.recall("linux laptop");
+    expect(afterRemember.some((h) => /Arch Linux/i.test(h.fact.text))).toBe(true);
+
+    await store.forget(id);
+    const afterForget = await store.recall("linux laptop");
+    expect(afterForget.some((h) => /Arch Linux/i.test(h.fact.text))).toBe(false);
+
+    // Cached path stays consistent for the surviving corpus.
+    const again = await store.recall("dark mode");
+    expect(again.some((h) => /dark mode/i.test(h.fact.text))).toBe(true);
+  });
+
   it("2-hop graph surfaces a related neighbor", async () => {
     const profile = await tempProfile();
     const store = createContextMemoryStore(profile);

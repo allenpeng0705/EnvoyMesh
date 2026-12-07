@@ -72,7 +72,10 @@ export async function readOvInstallMarker(rootDir: string): Promise<OvInstallMar
     const raw = JSON.parse(await readFile(ovInstallMarkerPath(rootDir), "utf8")) as unknown;
     if (!raw || typeof raw !== "object") return null;
     const o = raw as Record<string, unknown>;
-    if (typeof o.version !== "string" || typeof o.port !== "number") return null;
+    if (typeof o.version !== "string") return null;
+    if (typeof o.port !== "number" || !Number.isInteger(o.port) || o.port <= 0 || o.port > 65535) {
+      return null;
+    }
     if (o.backend !== "docker" && o.backend !== "venv") return null;
     return {
       version: o.version,
@@ -280,7 +283,9 @@ async function ensureMinimalOvConf(homeDir: string): Promise<void> {
     storage: { workspace: "./data" },
     server: { host: "127.0.0.1" },
   };
-  await writeFile(confPath, `${JSON.stringify(conf, null, 2)}\n`, { mode: 0o600 });
+  const tmp = `${confPath}.tmp`;
+  await writeFile(tmp, `${JSON.stringify(conf, null, 2)}\n`, { mode: 0o600 });
+  await rename(tmp, confPath);
 }
 
 async function pullDockerImage(
@@ -404,6 +409,34 @@ async function findPython(): Promise<string | null> {
   return null;
 }
 
+/** Best-effort command line for a pid (POSIX `ps`). Undefined when it cannot be
+ * determined — Windows, ps missing, or the process is already gone. */
+async function readProcessCmdline(pid: number): Promise<string | undefined> {
+  if (process.platform === "win32") return undefined;
+  try {
+    const { stdout } = await execFileAsync("ps", ["-p", String(pid), "-o", "args="], {
+      timeout: 5_000,
+    });
+    return stdout.trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * PID-reuse guard: only treat a marker pid as our sidecar when its command
+ * line points inside this install root (the venv's openviking-server path).
+ * Conservative by design — when the cmdline cannot be verified (Windows, ps
+ * missing) we answer false, so a recycled PID is never SIGTERM'd by mistake.
+ * Trade-off: an unverifiable sidecar may linger; a fresh start allocates a
+ * new port, so nothing breaks.
+ */
+export async function isOvVenvSidecarProcess(pid: number, rootDir: string): Promise<boolean> {
+  const cmdline = await readProcessCmdline(pid);
+  if (!cmdline) return false;
+  return cmdline.includes(rootDir);
+}
+
 async function ensureRunningVenv(input: {
   rootDir: string;
   signal: AbortSignal;
@@ -489,10 +522,14 @@ async function ensureRunningVenv(input: {
     } catch {
       /* dead or unreachable — start fresh */
     }
-    try {
-      process.kill(existing.pid, "SIGTERM");
-    } catch {
-      /* ignore */
+    // The pid may have been recycled for an unrelated process since the
+    // marker was written — only SIGTERM a verified sidecar.
+    if (await isOvVenvSidecarProcess(existing.pid, rootDir)) {
+      try {
+        process.kill(existing.pid, "SIGTERM");
+      } catch {
+        /* ignore */
+      }
     }
   }
 
@@ -580,10 +617,13 @@ async function stopManaged(rootDir: string): Promise<void> {
     return;
   }
   if (marker.backend === "venv" && marker.pid) {
-    try {
-      process.kill(marker.pid, "SIGTERM");
-    } catch {
-      /* already gone */
+    // Same PID-reuse guard as the adopt path: never SIGTERM an unverified pid.
+    if (await isOvVenvSidecarProcess(marker.pid, rootDir)) {
+      try {
+        process.kill(marker.pid, "SIGTERM");
+      } catch {
+        /* already gone */
+      }
     }
   }
 }

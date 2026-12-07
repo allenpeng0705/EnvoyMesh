@@ -9,7 +9,10 @@ type AppendAudit = Pick<LocalTaskStore, "appendAuditEvent">
 
 async function append(
   taskStore: AppendAudit | null | undefined,
-  type: "coding.schedule.fired" | "coding.schedule.failed",
+  type:
+    | "coding.schedule.fired"
+    | "coding.schedule.failed"
+    | "coding.schedule.skipped",
   summary: string,
   outcome: "allow" | "deny" | "record",
 ): Promise<void> {
@@ -56,5 +59,21 @@ export function auditCodingScheduleFailed(
     "coding.schedule.failed",
     `coding.schedule.failed id=${opts.id} name=${opts.name} reason=${opts.reason}`,
     "deny",
+  )
+}
+
+/**
+ * Expected overlap (previous run still active). Recorded — not denied — so
+ * the audit log does not accumulate a "deny" every minute a long run is on.
+ */
+export function auditCodingScheduleSkipped(
+  taskStore: AppendAudit | null | undefined,
+  opts: { id: string; name: string; reason: string },
+): void {
+  void append(
+    taskStore,
+    "coding.schedule.skipped",
+    `coding.schedule.skipped id=${opts.id} name=${opts.name} reason=${opts.reason}`,
+    "record",
   )
 }

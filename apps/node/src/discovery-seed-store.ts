@@ -16,6 +16,8 @@ import { dirname, join } from "node:path";
 
 const DISCOVERY_SEED_FILE = "discovery-seeds.json";
 const MAX_DISCOVERY_SEEDS = 256;
+/** Seeds not refreshed within this window are treated as dead and dropped (7 days). */
+const SEED_MAX_AGE_MS = 7 * 24 * 60 * 60_000;
 /** Skip rewriting discovery-seeds.json when only refreshing lastSuccessAt within this window. */
 const SEED_TOUCH_COALESCE_MS = 15 * 60_000;
 
@@ -29,7 +31,10 @@ export type DiscoverySeedSource =
 export interface DiscoverySeedRecord {
   addr: string;
   source: DiscoverySeedSource;
+  /** Last time this addr was observed (any source). Drives age eviction. */
   lastSuccessAt: string;
+  /** Last time a dial via this addr actually succeeded (upsertSuccess only). */
+  lastDialSuccessAt?: string;
 }
 
 interface DiscoverySeedFile {
@@ -57,8 +62,8 @@ export function createDiscoverySeedStore(profileDir: string): DiscoverySeedStore
 
   return {
     async listSeedRecords() {
-      return (await readDiscoverySeedFile(path)).records.sort((left, right) =>
-        right.lastSuccessAt.localeCompare(left.lastSuccessAt),
+      return pruneStaleSeedRecords((await readDiscoverySeedFile(path)).records, Date.now()).sort(
+        (left, right) => right.lastSuccessAt.localeCompare(left.lastSuccessAt),
       );
     },
 
@@ -76,6 +81,7 @@ export function createDiscoverySeedStore(profileDir: string): DiscoverySeedStore
         const now = at ?? new Date().toISOString();
         const nowMs = Date.parse(now);
         const file = await readDiscoverySeedFile(path);
+        file.records = pruneStaleSeedRecords(file.records, Number.isFinite(nowMs) ? nowMs : Date.now());
         const existing = file.records.find((record) => record.addr === trimmed);
         if (existing) {
           const lastMs = Date.parse(existing.lastSuccessAt);
@@ -88,12 +94,14 @@ export function createDiscoverySeedStore(profileDir: string): DiscoverySeedStore
             return;
           }
           existing.lastSuccessAt = now;
+          existing.lastDialSuccessAt = now;
           existing.source = source;
         } else {
           file.records.push({
             addr: trimmed,
             source,
             lastSuccessAt: now,
+            lastDialSuccessAt: now,
           });
         }
         file.records = file.records
@@ -113,6 +121,7 @@ export function createDiscoverySeedStore(profileDir: string): DiscoverySeedStore
         const now = at ?? new Date().toISOString();
         const nowMs = Date.parse(now);
         const file = await readDiscoverySeedFile(path);
+        file.records = pruneStaleSeedRecords(file.records, Number.isFinite(nowMs) ? nowMs : Date.now());
         let dirty = false;
         for (const addr of trimmed) {
           const existing = file.records.find((record) => record.addr === addr);
@@ -148,6 +157,14 @@ export function createDiscoverySeedStore(profileDir: string): DiscoverySeedStore
       });
     },
   };
+}
+
+/** Drop records whose last sighting is older than SEED_MAX_AGE_MS relative to `nowMs`. */
+function pruneStaleSeedRecords(records: DiscoverySeedRecord[], nowMs: number): DiscoverySeedRecord[] {
+  return records.filter((record) => {
+    const seenMs = Date.parse(record.lastSuccessAt);
+    return Number.isFinite(seenMs) && nowMs - seenMs < SEED_MAX_AGE_MS;
+  });
 }
 
 async function readDiscoverySeedFile(path: string): Promise<DiscoverySeedFile> {
@@ -187,7 +204,9 @@ function isValidDiscoverySeedFile(value: unknown): value is DiscoverySeedFile {
       typeof rec === "object" &&
       typeof (rec as Record<string, unknown>).addr === "string" &&
       typeof (rec as Record<string, unknown>).source === "string" &&
-      typeof (rec as Record<string, unknown>).lastSuccessAt === "string",
+      typeof (rec as Record<string, unknown>).lastSuccessAt === "string" &&
+      ((rec as Record<string, unknown>).lastDialSuccessAt === undefined ||
+        typeof (rec as Record<string, unknown>).lastDialSuccessAt === "string"),
   );
 }
 

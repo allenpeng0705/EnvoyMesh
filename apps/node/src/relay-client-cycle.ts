@@ -27,6 +27,30 @@ const RELAY_CHECKIN_TIMEOUT_MS = 30_000;
 const RELAY_CONTROL_TTL_MS = 25 * 60_000; // align with circuit reservation (~30 min public); roster caps further
 const RELAY_TARGET_CONCURRENCY = 3;
 
+/** Diagnostic code used when a cycle skips a relay that still has a send running. */
+const RELAY_CONTROL_SEND_IN_FLIGHT = "relay-control-send-in-flight";
+
+/**
+ * Relay control sends still running past their cycle timeout. The outer
+ * `withTimeout` bounds the await, not the work — a slow relay keeps dialing
+ * in the background while holding the per-peer outbound send lock
+ * (`withOutboundSendLock`). Without this guard every 30s cycle queues one
+ * more send behind that lock, so a down relay makes the lock queue grow
+ * without bound (and each queued cycle then reports a spurious timeout
+ * without ever attempting a dial). Skipping new sends to such targets keeps
+ * at most one control send per relay in flight; the next cycle retries once
+ * the previous send has actually settled.
+ */
+const relayControlSendInFlight = new Set<string>();
+
+/** Track `sendPromise` until it truly settles (not merely until the outer timeout fires). */
+function trackRelayControlSend(target: string, sendPromise: Promise<unknown>): void {
+  relayControlSendInFlight.add(target);
+  void sendPromise
+    .finally(() => relayControlSendInFlight.delete(target))
+    .catch(() => {});
+}
+
 
 /**
  * Topics currently advertised via DHT (`provideCapabilityTopic`). The relay
@@ -331,6 +355,10 @@ async function sendRelayCheckin(deps: RelayClientCycleDeps, targets: string[]): 
     addrs: payload.relayReachableAddrs,
   });
   return mapWithConcurrency(targets, RELAY_TARGET_CONCURRENCY, async (target) => {
+    if (relayControlSendInFlight.has(target)) {
+      console.warn(`[relay-client] relay.checkin skipped target=${target} error=${RELAY_CONTROL_SEND_IN_FLIGHT}`);
+      return { target, ok: false, error: RELAY_CONTROL_SEND_IN_FLIGHT } satisfies RelayCheckinAttempt;
+    }
     try {
       const signedEnvelope = signUnsignedEnvelope(
         createUnsignedEnvelope({
@@ -343,13 +371,19 @@ async function sendRelayCheckin(deps: RelayClientCycleDeps, targets: string[]): 
         }),
         profile.device.privateKeyPem,
       );
+      // One attempt per cycle: the 30s scheduler is the retry mechanism.
+      // Extra attempts would keep ghost-dialing after the outer withTimeout
+      // fires, holding this relay's outbound send lock across later cycles.
+      const sendPromise = sendEnvelopeWithRetry({
+        mesh,
+        transportPeerId: target,
+        envelope: signedEnvelope,
+        dialHints: [target.startsWith("/") ? target : `/p2p/${target}`],
+        maxAttempts: 1,
+      });
+      trackRelayControlSend(target, sendPromise);
       await withTimeout(
-        sendEnvelopeWithRetry({
-          mesh,
-          transportPeerId: target,
-          envelope: signedEnvelope,
-          dialHints: [target.startsWith("/") ? target : `/p2p/${target}`],
-        }),
+        sendPromise,
         RELAY_CHECKIN_TIMEOUT_MS,
         `relay.checkin ${target}`,
       );
@@ -413,6 +447,10 @@ export async function queryRelayLookupWithDeps(
 ): Promise<import("@envoymesh/protocol").RelayLookupResponsePayload[]> {
   const { mesh, profile, inboundGuard } = deps;
   const perTarget = await mapWithConcurrency(targets, RELAY_TARGET_CONCURRENCY, async (target) => {
+    if (relayControlSendInFlight.has(target)) {
+      console.warn(`[relay-client] relay.lookup skipped target=${target} error=${RELAY_CONTROL_SEND_IN_FLIGHT}`);
+      return null;
+    }
     try {
       const payload = createRelayLookupPayload({
         queryId: `node_service_relay_lookup_${randomUUID()}`,
@@ -436,14 +474,18 @@ export async function queryRelayLookupWithDeps(
         }),
         profile.device.privateKeyPem,
       );
+      // One attempt per cycle, same rationale as relay.checkin above.
+      const replyPromise = sendExpectReplyWithRetry({
+        mesh,
+        transportPeerId: target,
+        envelope: signedEnvelope,
+        dialHints: [target.startsWith("/") ? target : `/p2p/${target}`],
+        timeoutMs: RELAY_LOOKUP_REPLY_TIMEOUT_MS,
+        maxAttempts: 1,
+      });
+      trackRelayControlSend(target, replyPromise);
       const reply = await withTimeout(
-        sendExpectReplyWithRetry({
-          mesh,
-          transportPeerId: target,
-          envelope: signedEnvelope,
-          dialHints: [target.startsWith("/") ? target : `/p2p/${target}`],
-          timeoutMs: RELAY_LOOKUP_REPLY_TIMEOUT_MS,
-        }),
+        replyPromise,
         RELAY_LOOKUP_REPLY_TIMEOUT_MS + 5_000,
         `relay.lookup ${target}`,
       );

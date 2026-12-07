@@ -1233,6 +1233,7 @@ import {
   beginChainRecovery,
   createOrchestratorEpoch,
   createWorkerEpoch,
+  extendReclaimPollDeadlineMs,
   isChainRecovering,
   tickChainRecovery,
   applyReconcileReports,
@@ -1333,7 +1334,7 @@ import {
 import {
   type BondHandlerContext,
 } from "./node-service-handlers-bond-intent.js";
-import { handleInboundKnowledgeQuery } from "./knowledge-query-inbound.js";
+import { friendlyKnowledgeQueryError, handleInboundKnowledgeQuery } from "./knowledge-query-inbound.js";
 import { askOwnerAgentPlanner, scanOwnerAgentOutbound } from "./owner-agent-planner-inbound.js";
 import { loadAgentIdentitySection } from "./agent-identity-context.js";
 import {
@@ -1464,11 +1465,13 @@ import {
 import {
   auditCodingHeartbeatFailed,
   auditCodingHeartbeatFired,
+  auditCodingHeartbeatSkipped,
 } from "./coding-heartbeat-audit.js";
 import { CodingScheduleStore } from "./coding-schedule-store.js";
 import {
   auditCodingScheduleFailed,
   auditCodingScheduleFired,
+  auditCodingScheduleSkipped,
 } from "./coding-schedule-audit.js";
 import {
   currentEhTimelineRevision,
@@ -1999,6 +2002,7 @@ class NodeServiceImpl implements NodeService {
     attemptReceipts: new WorkerAttemptReceiptStore(),
     recoveredPartialKeys: new Set<string>(),
     recoveryAdvancePending: new Set<string>(),
+    reconcileRunning: new Set<string>(),
     inputGcDone: new Set<string>(),
     remoteOwnership: new Map(),
     reclaimSeedChains: new Set<string>(),
@@ -2551,16 +2555,13 @@ class NodeServiceImpl implements NodeService {
       this._codingHeartbeatReady = this._codingHeartbeatStore
         .init(productDir)
         .then(() => {
-          this._codingHeartbeatTimer = setInterval(() => {
-            void this.tickCodingHeartbeats().catch((err) => {
-              console.warn("[coding.heartbeat] tick failed:", err);
-            });
-            void this.tickCodingSchedules().catch((err) => {
-              console.warn("[coding.schedule] tick failed:", err);
-            });
-          }, 60_000);
+          this._startCodingTicker();
         })
         .catch((err) => {
+          // Reset to null so `_ensureCodingHeartbeatStore` retries init on
+          // the next tick — a transient startup failure must not disable
+          // scheduling for the process lifetime.
+          this._codingHeartbeatReady = null;
           console.warn("[coding.heartbeat] store init failed:", err);
         });
       this._ehMeshWorkReady = this._ehMeshWorkStore.init(productDir).catch((err) => {
@@ -2569,6 +2570,8 @@ class NodeServiceImpl implements NodeService {
       this._codingScheduleReady = this._codingScheduleStore
         .init(productDir)
         .catch((err) => {
+          // Same retry contract as the heartbeat store above.
+          this._codingScheduleReady = null;
           console.warn("[coding.schedule] store init failed:", err);
         });
       this._codingRuntimeReady = this._codingRuntimeStore
@@ -3000,11 +3003,17 @@ class NodeServiceImpl implements NodeService {
   }
 
   private async _tagBondedContactReachability(libp2pPeerId: string): Promise<void> {
-    // Keep strictDial allow-set current for bonds formed after start.
-    if (libp2pPeerId) {
-      this._strictDialAllowCache?.bondedTransportPeerIds.add(libp2pPeerId);
+    try {
+      // Keep strictDial allow-set current for bonds formed after start.
+      if (libp2pPeerId) {
+        this._strictDialAllowCache?.bondedTransportPeerIds.add(libp2pPeerId);
+      }
+      await tagBondedContactReachabilityViaRuntime(this._reachabilityContext(), libp2pPeerId);
+    } catch (err) {
+      // Best-effort bookkeeping — several deps slices wire this with `void`,
+      // so it must never surface as an unhandled rejection.
+      console.warn("[reachability] tag failed:", err);
     }
-    return tagBondedContactReachabilityViaRuntime(this._reachabilityContext(), libp2pPeerId);
   }
 
   private async _untagReachabilityForOwner(peerOwnerId: string): Promise<void> {
@@ -4077,6 +4086,12 @@ class NodeServiceImpl implements NodeService {
         }
         return this._ragService;
       })();
+      // A failed init (config read, embed overlay, service construction) must
+      // not brick RAG for the process lifetime — reset so the next call
+      // retries instead of returning the same rejected promise forever.
+      this._ragServiceInit.catch(() => {
+        this._ragServiceInit = null;
+      });
     }
     return this._ragServiceInit;
   }
@@ -7999,7 +8014,13 @@ class NodeServiceImpl implements NodeService {
     if (!hasProfileDir(this._profileDir)) {
       throw new Error("coding_heartbeat_store_not_ready");
     }
-    this._codingHeartbeatReady = this._codingHeartbeatStore.init(requireProductStoreDir(this._productDir, "_codingHeartbeatStore"));
+    this._codingHeartbeatReady = this._codingHeartbeatStore
+      .init(requireProductStoreDir(this._productDir, "_codingHeartbeatStore"))
+      .catch((err) => {
+        // Retry on the next call rather than caching a rejected promise.
+        this._codingHeartbeatReady = null;
+        throw err;
+      });
     await this._codingHeartbeatReady;
   }
 
@@ -8052,12 +8073,33 @@ class NodeServiceImpl implements NodeService {
     hb: import("@envoymesh/api").CodingHeartbeat,
     opts: { force: boolean },
   ): Promise<import("@envoymesh/api").CodingHeartbeat> {
+    // Ticker-fired calls are `void`-ed — a rejection here is an unhandled
+    // rejection. The inner fire already records in-band dispatch failures on
+    // the row (and its in-memory state stays correct even when a persist
+    // fails), so this wrapper only logs and resolves: re-recording here
+    // would double-count runCount and mislabel a skip as an error.
+    try {
+      return await this._fireCodingHeartbeatInner(hb, opts);
+    } catch (err) {
+      const reason =
+        err instanceof Error && err.message.trim()
+          ? err.message.trim().slice(0, 200)
+          : "dispatch_failed";
+      console.warn(`[coding-heartbeat] fire id=${hb.id} failed: ${reason}`);
+      return hb;
+    }
+  }
+
+  private async _fireCodingHeartbeatInner(
+    hb: import("@envoymesh/api").CodingHeartbeat,
+    _opts: { force: boolean },
+  ): Promise<import("@envoymesh/api").CodingHeartbeat> {
     if (this._codingHeartbeatFiring.has(hb.id)) {
-      const skipped = await this._codingHeartbeatStore.recordSkipError(
+      const skipped = await this._codingHeartbeatStore.recordSkip(
         hb.id,
         "already_firing",
       );
-      auditCodingHeartbeatFailed(this._taskStore, {
+      auditCodingHeartbeatSkipped(this._taskStore, {
         id: hb.id,
         name: hb.name,
         reason: "already_firing",
@@ -8067,11 +8109,11 @@ class NodeServiceImpl implements NodeService {
 
     if (hb.target.kind === "eh") {
       if (this._ehChatRuntime.hasTurnForChat(hb.target.chatId)) {
-        const skipped = await this._codingHeartbeatStore.recordSkipError(
+        const skipped = await this._codingHeartbeatStore.recordSkip(
           hb.id,
           "turn_busy",
         );
-        auditCodingHeartbeatFailed(this._taskStore, {
+        auditCodingHeartbeatSkipped(this._taskStore, {
           id: hb.id,
           name: hb.name,
           reason: "turn_busy",
@@ -8116,10 +8158,7 @@ class NodeServiceImpl implements NodeService {
         name: hb.name,
         reason,
       });
-      if (opts.force) {
-        // Still return the updated row; UI reads lastError.
-        return next ?? hb;
-      }
+      // Still return the updated row; UI reads lastError.
       return next ?? hb;
     } finally {
       this._codingHeartbeatFiring.delete(hb.id);
@@ -8134,7 +8173,13 @@ class NodeServiceImpl implements NodeService {
     if (!hasProfileDir(this._profileDir)) {
       throw new Error("coding_schedule_store_not_ready");
     }
-    this._codingScheduleReady = this._codingScheduleStore.init(requireProductStoreDir(this._productDir, "_codingScheduleStore"));
+    this._codingScheduleReady = this._codingScheduleStore
+      .init(requireProductStoreDir(this._productDir, "_codingScheduleStore"))
+      .catch((err) => {
+        // Retry on the next call rather than caching a rejected promise.
+        this._codingScheduleReady = null;
+        throw err;
+      });
     await this._codingScheduleReady;
   }
 
@@ -8185,14 +8230,35 @@ class NodeServiceImpl implements NodeService {
 
   private async _fireCodingSchedule(
     row: import("@envoymesh/api").CodingSchedule,
+    opts: { force: boolean },
+  ): Promise<import("@envoymesh/api").CodingSchedule> {
+    // Ticker-fired calls are `void`-ed — a rejection here is an unhandled
+    // rejection. The inner fire already records in-band dispatch failures on
+    // the row (and its in-memory state stays correct even when a persist
+    // fails), so this wrapper only logs and resolves: re-recording here
+    // would double-count runCount and mislabel a skip as an error.
+    try {
+      return await this._fireCodingScheduleInner(row, opts);
+    } catch (err) {
+      const reason =
+        err instanceof Error && err.message.trim()
+          ? err.message.trim().slice(0, 200)
+          : "dispatch_failed";
+      console.warn(`[coding-schedule] fire id=${row.id} failed: ${reason}`);
+      return row;
+    }
+  }
+
+  private async _fireCodingScheduleInner(
+    row: import("@envoymesh/api").CodingSchedule,
     _opts: { force: boolean },
   ): Promise<import("@envoymesh/api").CodingSchedule> {
     if (this._codingScheduleFiring.has(row.id)) {
-      const skipped = await this._codingScheduleStore.recordSkipError(
+      const skipped = await this._codingScheduleStore.recordSkip(
         row.id,
         "already_firing",
       );
-      auditCodingScheduleFailed(this._taskStore, {
+      auditCodingScheduleSkipped(this._taskStore, {
         id: row.id,
         name: row.name,
         reason: "already_firing",
@@ -8206,11 +8272,11 @@ class NodeServiceImpl implements NodeService {
       row.lastTaskId &&
       this._ehChatRuntime.hasTurnForChat(row.lastTaskId)
     ) {
-      const skipped = await this._codingScheduleStore.recordSkipError(
+      const skipped = await this._codingScheduleStore.recordSkip(
         row.id,
         "turn_busy",
       );
-      auditCodingScheduleFailed(this._taskStore, {
+      auditCodingScheduleSkipped(this._taskStore, {
         id: row.id,
         name: row.name,
         reason: "turn_busy",
@@ -14672,6 +14738,8 @@ class NodeServiceImpl implements NodeService {
     // A preceding `stopNode` cleared the prune interval; re-arm it so a
     // stop/start cycle keeps pruning. Guarded, so this cannot double-arm.
     this._startMemoryPruneTimer();
+    // Same for the Coding heartbeat/schedule ticker — `stopNode` cleared it.
+    this._startCodingTicker();
     if (this._deferredExternalMeshStart && this._nodeStatus !== "running") {
       await this._deferredExternalMeshStart();
       if (!this._mesh && !this._externalMesh) {
@@ -15007,10 +15075,44 @@ class NodeServiceImpl implements NodeService {
     }
   }
 
+  /**
+   * Phase 68-C6/C7 — Coding heartbeats + schedules (~60s shared ticker).
+   * Guarded re-arm: `startNode` and the constructor's store-init both call
+   * this, so the guard is what keeps a stop/start cycle from compounding an
+   * interval per start. `_stopCodingTicker` is the matching teardown.
+   */
+  private _startCodingTicker(): void {
+    if (this._codingHeartbeatTimer) return;
+    // Without a profile the stores are never initialized — a ticker here
+    // would only log store_not_ready once a minute.
+    if (!hasProfileDir(this._profileDir)) return;
+    this._codingHeartbeatTimer = setInterval(() => {
+      // The constructor arms this before startNode runs — never fire
+      // scheduled work while the node is not actually running.
+      if (this._nodeStatus !== "running") return;
+      void this.tickCodingHeartbeats().catch((err) => {
+        console.warn("[coding.heartbeat] tick failed:", err);
+      });
+      void this.tickCodingSchedules().catch((err) => {
+        console.warn("[coding.schedule] tick failed:", err);
+      });
+    }, 60_000);
+    // Housekeeping cadence — must not hold the process open on its own.
+    (this._codingHeartbeatTimer as { unref?: () => void }).unref?.();
+  }
+
+  private _stopCodingTicker(): void {
+    if (this._codingHeartbeatTimer) {
+      clearInterval(this._codingHeartbeatTimer);
+      this._codingHeartbeatTimer = null;
+    }
+  }
+
   async stopNode(): Promise<void> {
     this.stopVaultRagWatcher();
     this._stopLanDiscoverySweep();
     this.stopMemoryPruneTimer();
+    this._stopCodingTicker();
     this._stopRelayRosterFeed?.();
     this._stopRelayRosterFeed = undefined;
     this._bondAgentNetworkRefresh?.cancel();
@@ -15036,6 +15138,18 @@ class NodeServiceImpl implements NodeService {
     this._stopBootstrapReprobe = undefined;
     this._stopPublicAddrDiscovery?.();
     this._stopPublicAddrDiscovery = undefined;
+    // Context Memory teardown: settle any in-flight sync, then stop a managed
+    // OpenViking sidecar so it does not outlive the node.
+    try {
+      await this._contextMemorySyncPromise;
+    } catch {
+      /* sync errors already surfaced via CM status */
+    }
+    try {
+      await this._contextMemoryRuntime?.shutdown();
+    } catch {
+      /* best-effort — node is stopping */
+    }
     return stopNodeViaRuntime(this._stopNodeContext());
   }
 
@@ -18091,7 +18205,7 @@ class NodeServiceImpl implements NodeService {
     });
 
     if (!result.ok) {
-      throw new Error(result.reason);
+      throw new Error(friendlyKnowledgeQueryError(result.reason));
     }
 
     return result.responsePayload.answer;
@@ -19051,7 +19165,9 @@ class NodeServiceImpl implements NodeService {
         state: entry.state,
         orchestratorEpoch: side.orchestratorEpoch,
       });
-      side.recovery.set(chainId, recovery);
+      // Only park an entry while there is something to reconcile — a "running"
+      // entry with zero peers would sit in the map for the process lifetime.
+      if (isChainRecovering(recovery)) side.recovery.set(chainId, recovery);
       entry.state.journalEvent?.("recovery.started", {
         orchestratorEpoch: recovery.orchestratorEpoch,
         peerCount: Object.keys(recovery.peers).length,
@@ -19133,8 +19249,23 @@ class NodeServiceImpl implements NodeService {
     }
   }
 
-  /** Phase 60D — send reconcile requests and apply responses / grace timeout. */
+  /**
+   * Phase 60D — send reconcile requests and apply responses / grace timeout.
+   * Guarded: one reconcile loop per chain — a double-clicked reclaim must not
+   * start a second loop racing on a fresh recovery epoch.
+   */
   private async _runChainReconcile(chainId: string): Promise<void> {
+    const side = this._chainOrchestrationContext().getChainSideState();
+    if (side.reconcileRunning.has(chainId)) return;
+    side.reconcileRunning.add(chainId);
+    try {
+      await this._runChainReconcileInner(chainId);
+    } finally {
+      side.reconcileRunning.delete(chainId);
+    }
+  }
+
+  private async _runChainReconcileInner(chainId: string): Promise<void> {
     const ctx = this._chainOrchestrationContext();
     const side = ctx.getChainSideState();
     const recovery = side.recovery.get(chainId);
@@ -19152,12 +19283,14 @@ class NodeServiceImpl implements NodeService {
     }
 
     const reclaimSeed = side.reclaimSeedChains.has(chainId);
+    // One snapshot for all peers — listing cards per peer multiplies store
+    // reads during the recovery window.
+    const cards = await this.listAgentCards();
     for (const [workerPeerId, peer] of Object.entries(recovery.peers)) {
       if (peer.status !== "pending") continue;
       // Legacy peers without chain-reconcile-v1: mark unsupported and wait grace.
       // Phase 64C reclaim always attempts reconcile (receipt store is local on
       // the worker even when the card feature tag is missing/stale).
-      const cards = await this.listAgentCards();
       const card = cards.find((c) => c.sourceAgentPeerId === workerPeerId);
       const supports =
         card?.features?.includes("chain-reconcile-v1") === true ||
@@ -19203,7 +19336,7 @@ class NodeServiceImpl implements NodeService {
       Date.parse(recovery.graceDeadlineAt) - Date.now(),
     );
     const cappedGrace = Math.min(graceMs, 15_000);
-    const deadline = Date.now() + cappedGrace;
+    let deadline = Date.now() + cappedGrace;
     const sendReconcileToWorkers = async () => {
       for (const [workerPeerId, peer] of Object.entries(recovery.peers)) {
         if (peer.status === "timeout") continue;
@@ -19244,6 +19377,12 @@ class NodeServiceImpl implements NodeService {
         await new Promise((r) => setTimeout(r, 500));
         const early = tickChainRecovery({ recovery });
         if (early.done) break;
+        // Grace can move forward mid-poll (worker reported "unknown") — keep
+        // asking until the extended deadline instead of stopping early.
+        deadline = extendReclaimPollDeadlineMs({
+          currentDeadlineMs: deadline,
+          graceDeadlineAt: recovery.graceDeadlineAt,
+        });
       }
     } else {
       await new Promise((r) => setTimeout(r, cappedGrace));

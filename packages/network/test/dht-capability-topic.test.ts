@@ -10,6 +10,8 @@ import {
   encodeCapabilityTopicRecordToMultiaddr,
   verifySignedCapabilityTopicRecord,
 } from "../src/capability-topic.js";
+import { cidForCapabilityTopic, cidForSignedCapabilityRecord } from "../src/capability-topic-cid.js";
+import { publicKeyPemFromPeerId } from "../src/libp2p-ed25519-pem.js";
 
 const meshes: EnvoyMesh[] = [];
 
@@ -766,5 +768,214 @@ describe("Startup diagnostics — discovery readiness summary", () => {
     expect(line).toMatch(/advertised_addrs=\d+/);
 
     logSpy.mockRestore();
+  });
+});
+
+// --- Self-signed capability records (production path) -----------------------
+//
+// `sign: "self"` makes the advertiser sign the record with its libp2p node
+// key; `verifySignedRecords: true` makes the searcher derive the public key
+// from each provider's Ed25519 peerId. No shared keys, no directory — the
+// whole loop is self-contained.
+
+describe("self-signed capability records (production path)", () => {
+  it("provideCapabilityTopic with sign:'self' signs with the node key and stores at the per-provider key", async () => {
+    const mesh = new EnvoyMesh({
+      listen: ["/ip4/127.0.0.1/tcp/0"],
+      enableMdns: false,
+      enableDht: true,
+      dhtClientMode: false,
+    });
+    await mesh.start();
+    meshes.push(mesh);
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const node = (mesh as any).node;
+    const putCalls: Array<{ key: Uint8Array; value: Uint8Array }> = [];
+    node.contentRouting.provide = vi.fn(async () => undefined);
+    node.contentRouting.put = vi.fn(async (key: Uint8Array, value: Uint8Array) => {
+      putCalls.push({ key, value });
+    });
+
+    const { signedRecord, timedOut } = await mesh.provideCapabilityTopic("envoymesh.selfsign.test", {
+      sign: "self",
+    });
+
+    expect(timedOut).toBe(false);
+    expect(signedRecord).toBeTruthy();
+    expect(signedRecord!.peerId).toBe(mesh.peerId);
+
+    // Verifiable from the peerId alone — the whole point of self-signing.
+    const publicKeyPem = publicKeyPemFromPeerId(mesh.peerId);
+    expect(publicKeyPem).toBeTruthy();
+    expect(verifySignedCapabilityTopicRecord(signedRecord!, publicKeyPem!).ok).toBe(true);
+
+    // The record must be stored at the per-(topic, peerId) key, never at the
+    // topic provider CID (that slot could only validate one publisher).
+    expect(putCalls).toHaveLength(1);
+    const recordCid = await cidForSignedCapabilityRecord("envoymesh.selfsign.test", mesh.peerId);
+    expect(Buffer.from(putCalls[0]!.key).equals(Buffer.from(recordCid.bytes))).toBe(true);
+    const topicCid = await cidForCapabilityTopic("envoymesh.selfsign.test");
+    expect(Buffer.from(putCalls[0]!.key).equals(Buffer.from(topicCid.bytes))).toBe(false);
+
+    // The stored bytes round-trip into the same record.
+    const stored = JSON.parse(Buffer.from(putCalls[0]!.value).toString("utf8"));
+    expect(stored.signature).toBe(signedRecord!.signature);
+  });
+
+  it("findCapabilityTopicProviders with verifySignedRecords verifies the record from the provider peerId", async () => {
+    // Advertiser signs with its own libp2p key (production advertise path).
+    const advertiser = new EnvoyMesh({
+      listen: ["/ip4/127.0.0.1/tcp/0"],
+      enableMdns: false,
+      enableDht: true,
+      dhtClientMode: false,
+    });
+    await advertiser.start();
+    meshes.push(advertiser);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const aNode = (advertiser as any).node;
+    let stored: Uint8Array | undefined;
+    aNode.contentRouting.provide = vi.fn(async () => undefined);
+    aNode.contentRouting.put = vi.fn(async (_key: Uint8Array, value: Uint8Array) => {
+      stored = value;
+    });
+    await advertiser.provideCapabilityTopic("envoymesh.selfverify.test", { sign: "self" });
+    expect(stored).toBeTruthy();
+
+    // Searcher verifies without any shared key material.
+    const searcher = new EnvoyMesh({
+      listen: ["/ip4/127.0.0.1/tcp/0"],
+      enableMdns: false,
+      enableDht: true,
+      dhtClientMode: false,
+    });
+    await searcher.start();
+    meshes.push(searcher);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const sNode = (searcher as any).node;
+    sNode.contentRouting.findProviders = vi.fn(async function* () {
+      yield {
+        id: peerIdFromString(advertiser.peerId),
+        multiaddrs: [multiaddr("/ip4/127.0.0.1/tcp/4001")],
+        routing: "p2p",
+      };
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any);
+    sNode.contentRouting.get = vi.fn(async () => stored);
+
+    const providers = await searcher.findCapabilityTopicProviders("envoymesh.selfverify.test", {
+      verifySignedRecords: true,
+      queryTimeoutMs: 5000,
+    });
+
+    expect(providers).toHaveLength(1);
+    expect(providers[0]!.signedRecord).toBeTruthy();
+    expect(providers[0]!.signedRecord!.peerId).toBe(advertiser.peerId);
+    expect(providers[0]!.signedRecordInvalid).toBeUndefined();
+  });
+
+  it("marks signedRecordInvalid when the record was signed by a different key (forgery)", async () => {
+    const victim = new EnvoyMesh({
+      listen: ["/ip4/127.0.0.1/tcp/0"],
+      enableMdns: false,
+      enableDht: true,
+      dhtClientMode: false,
+    });
+    await victim.start();
+    meshes.push(victim);
+
+    // Attacker forges a record naming the victim's peerId but signed by the
+    // attacker's key — verification against the victim's peerId key fails.
+    const attacker = generateIdentity();
+    const forged = createSignedCapabilityTopicRecord({
+      topic: "envoymesh.forged.test",
+      peerId: victim.peerId,
+      multiaddr: "/ip4/127.0.0.1/tcp/4001",
+      ttlSeconds: 3600,
+      privateKey: attacker.privateKeyPem,
+    });
+
+    const searcher = new EnvoyMesh({
+      listen: ["/ip4/127.0.0.1/tcp/0"],
+      enableMdns: false,
+      enableDht: true,
+      dhtClientMode: false,
+    });
+    await searcher.start();
+    meshes.push(searcher);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const sNode = (searcher as any).node;
+    sNode.contentRouting.findProviders = vi.fn(async function* () {
+      yield {
+        id: peerIdFromString(victim.peerId),
+        multiaddrs: [multiaddr("/ip4/127.0.0.1/tcp/4001")],
+        routing: "p2p",
+      };
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any);
+    sNode.contentRouting.get = vi.fn(async () => Buffer.from(JSON.stringify(forged)));
+
+    const providers = await searcher.findCapabilityTopicProviders("envoymesh.forged.test", {
+      verifySignedRecords: true,
+      queryTimeoutMs: 5000,
+    });
+
+    expect(providers).toHaveLength(1);
+    expect(providers[0]!.signedRecord).toBeUndefined();
+    expect(providers[0]!.signedRecordInvalid).toBe(true);
+  });
+
+  it("ignores records naming a different peerId (record/peer mismatch)", async () => {
+    const named = new EnvoyMesh({
+      listen: ["/ip4/127.0.0.1/tcp/0"],
+      enableMdns: false,
+      enableDht: true,
+      dhtClientMode: false,
+    });
+    await named.start();
+    meshes.push(named);
+
+    // Record names `named`'s peerId but is served for a DIFFERENT provider.
+    const signer = generateIdentity();
+    const record = createSignedCapabilityTopicRecord({
+      topic: "envoymesh.mismatch.test",
+      peerId: named.peerId,
+      multiaddr: "/ip4/127.0.0.1/tcp/4001",
+      ttlSeconds: 3600,
+      privateKey: signer.privateKeyPem,
+    });
+    const otherProviderId = peerIdFromString(
+      "12D3KooWPHxYJMNDeDKRqHShpDsTTEUgKQnC2LGEwnAYRKQK7vVT",
+    );
+
+    const searcher = new EnvoyMesh({
+      listen: ["/ip4/127.0.0.1/tcp/0"],
+      enableMdns: false,
+      enableDht: true,
+      dhtClientMode: false,
+    });
+    await searcher.start();
+    meshes.push(searcher);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const sNode = (searcher as any).node;
+    sNode.contentRouting.findProviders = vi.fn(async function* () {
+      yield {
+        id: otherProviderId,
+        multiaddrs: [multiaddr("/ip4/127.0.0.1/tcp/4001")],
+        routing: "p2p",
+      };
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any);
+    sNode.contentRouting.get = vi.fn(async () => Buffer.from(JSON.stringify(record)));
+
+    const providers = await searcher.findCapabilityTopicProviders("envoymesh.mismatch.test", {
+      verifySignedRecords: true,
+      queryTimeoutMs: 5000,
+    });
+
+    expect(providers).toHaveLength(1);
+    expect(providers[0]!.signedRecord).toBeUndefined();
+    expect(providers[0]!.signedRecordInvalid).toBeUndefined();
   });
 });

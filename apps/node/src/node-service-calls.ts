@@ -436,7 +436,13 @@ export async function sendCallInviteViaRuntime(
       error: err instanceof Error ? err.message.slice(0, 120) : String(err),
     });
     console.warn(`[sendCallInvite] peer transport resolve failed for ${targetOwnerId}:`, err);
-    recordCallRejectedViaRuntime(ctx, callId, "peer_unreachable");
+    // reportOutboundDeliveryFailed emits call:error (UI toast) + call:ended
+    // (UI cleanup); rejectCall only emits call:rejected, which the UI handles
+    // silently — the user would see the call button do nothing.
+    ctx.callManager.reportOutboundDeliveryFailed(
+      callId,
+      "Couldn't find this contact's device — they may be offline or still syncing.",
+    );
     return null;
   }
   const { transportPeerId, recipientEnvelopePeerId, listenAddrs } = transport;
@@ -900,12 +906,23 @@ export async function acceptCallInviteViaRuntime(
     recipientRole: "human",
     payload,
   });
-  const delivered = await sendCallResponseEnvelopeViaRuntime(ctx, peerOwnerId, unsigned, "call.accept");
-  if (!delivered) return false;
 
+  // Accept locally BEFORE delivering: acceptInboundCall clears the ring
+  // timer synchronously, so the session cannot time out mid-delivery and
+  // leave the caller with an accepted call into a closed local session.
   if (sessionStatus === "ringing") {
     const accepted = ctx.callManager.acceptInboundCall(callId, calleeOwnerId);
     if (!accepted) return false;
+  }
+
+  const delivered = await sendCallResponseEnvelopeViaRuntime(ctx, peerOwnerId, unsigned, "call.accept");
+  if (!delivered) {
+    if (sessionStatus === "ringing") {
+      // The caller never received the accept — end the local session so we
+      // do not sit "active" with no media path. The caller simply rings out.
+      ctx.callManager.hangupCall(callId, "error");
+    }
+    return false;
   }
   return true;
 }

@@ -326,9 +326,11 @@ export type AuditEventType =
   // Phase 68-C6 — Coding heartbeats (wake an existing task).
   | "coding.heartbeat.fired"
   | "coding.heartbeat.failed"
+  | "coding.heartbeat.skipped"
   // Phase 68-C7 — Coding schedules (a new task each fire).
   | "coding.schedule.fired"
   | "coding.schedule.failed"
+  | "coding.schedule.skipped"
   // Phase 70 — Context Memory.
   | "context_memory.seed"
   | "context_memory.forget"

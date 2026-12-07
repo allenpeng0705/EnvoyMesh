@@ -62,6 +62,16 @@ export interface RelayRosterOptions {
   demoteAfterFailures?: number;
   /** Consecutive gossip failures before an entry is removed from the relay book. */
   removeAfterFailures?: number;
+  /**
+   * Minimum ms between O(n) expiry sweeps of the roster / relay book.
+   * Default 0 = sweep on every call (previous behavior; deterministic for
+   * tests). Production relays set a few seconds: checkin previously swept
+   * the whole roster up to ~19× per checkin (top, 2× per relay hint,
+   * bottom). Lookup visibility is unaffected by a delayed sweep — expired
+   * entries are still filtered inline by lookup/activeRelayBook — and
+   * capacity enforcement below is NOT throttled, so memory bounds hold.
+   */
+  pruneIntervalMs?: number;
 }
 
 export interface RelayRosterCheckinOptions {
@@ -114,8 +124,10 @@ export function createRelayRoster(options: RelayRosterOptions = {}) {
   let selfPeerId = options.selfPeerId;
   const demoteAfterFailures = options.demoteAfterFailures ?? 3;
   const removeAfterFailures = options.removeAfterFailures ?? 5;
+  const pruneIntervalMs = options.pruneIntervalMs ?? 0;
   const entries = new Map<string, RelayRosterEntry>();
   const relayBook = new Map<string, RelayBookEntry>();
+  let lastExpirySweepAt = 0;
 
   function setSelfPeerId(peerId: string | undefined): void {
     selfPeerId = peerId;
@@ -123,11 +135,16 @@ export function createRelayRoster(options: RelayRosterOptions = {}) {
 
   function pruneExpired(): void {
     const current = now();
-    for (const [peerId, entry] of entries) {
-      if (entry.expiresAt <= current) entries.delete(peerId);
-    }
-    for (const [relayId, entry] of relayBook) {
-      if (entry.expiresAt <= current) relayBook.delete(relayId);
+    // Expiry sweep is throttled (see pruneIntervalMs); capacity eviction is
+    // not — memory bounds must not lag behind a checkin burst.
+    if (pruneIntervalMs <= 0 || current - lastExpirySweepAt >= pruneIntervalMs) {
+      lastExpirySweepAt = current;
+      for (const [peerId, entry] of entries) {
+        if (entry.expiresAt <= current) entries.delete(peerId);
+      }
+      for (const [relayId, entry] of relayBook) {
+        if (entry.expiresAt <= current) relayBook.delete(relayId);
+      }
     }
     // O(n) single-oldest eviction (avoid full sort on every checkin).
     while (entries.size > maxRosterEntries) {

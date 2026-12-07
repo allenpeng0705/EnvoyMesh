@@ -88,6 +88,10 @@ export function useCallSession(): UseCallSessionResult {
   const mediaTypeRef = useRef<CallMediaType>("audio");
   const pendingInviteIceServersRef = useRef<IceServerConfig[] | undefined>(undefined);
   const path2FallbackSentRef = useRef(false);
+  /** Set when the user cancels/ends while sendCallInvite is still in flight. */
+  const inviteCancelledRef = useRef(false);
+  /** Monotonic per-startCall token — a late invite resolution from a superseded call is stale. */
+  const inviteSeqRef = useRef(0);
   const pendingIceCandidatesRef = useRef<Parameters<typeof nodeService.sendIceCandidate>[1][]>([]);
   const pendingOutboundIceRef = useRef<Parameters<typeof nodeService.sendIceCandidate>[1][]>([]);
 
@@ -415,17 +419,17 @@ export function useCallSession(): UseCallSessionResult {
       osc.frequency.value = 440;
       osc.connect(gain);
       gain.connect(ctx.destination);
-      // Pulsed ring: 1s on, 2s off
-      let on = true;
+      // Start at the pulsed level — a gain node defaults to 1.0, which made
+      // the first second blare at full volume before the tick dropped it.
+      gain.gain.value = 0.15;
+      // Pulsed ring: 1s on, 2s off. Fixed 1s tick — the previous
+      // `on ? 1000 : 2000` captured `on` once, so the period never alternated.
+      let tick = 0;
       osc.start();
       interval = setInterval(() => {
-        if (on) {
-          gain!.gain.value = 0;
-        } else {
-          gain!.gain.value = 0.15;
-        }
-        on = !on;
-      }, on ? 1000 : 2000);
+        tick = (tick + 1) % 3;
+        gain!.gain.value = tick === 0 ? 0.15 : 0;
+      }, 1000);
     } catch { /* audio not available */ }
     const ringbackCleanup = () => {
       if (interval) clearInterval(interval);
@@ -550,6 +554,7 @@ export function useCallSession(): UseCallSessionResult {
   }, [incomingCall, nodeService]);
 
   const endCall = useCallback(() => {
+    inviteCancelledRef.current = true;
     const callId = activeCallIdRef.current ?? activeCall?.callId ?? callingState;
     closeTransport();
     if (callId && nodeService) {
@@ -595,6 +600,8 @@ export function useCallSession(): UseCallSessionResult {
       setConnectionState("connecting");
 
       path2FallbackSentRef.current = false;
+      inviteCancelledRef.current = false;
+      const inviteSeq = ++inviteSeqRef.current;
 
       const nodeConfig = await nodeService.getNodeConfig();
       const profileOpts = { discoveryProfile: nodeConfig?.discoveryProfile };
@@ -655,6 +662,21 @@ export function useCallSession(): UseCallSessionResult {
         return;
       }
 
+      if (inviteCancelledRef.current || inviteSeqRef.current !== inviteSeq) {
+        // The invite resolved after the user cancelled — or after a newer
+        // startCall already began. The node has created (and possibly
+        // delivered) the outbound session, so end it properly. Otherwise a
+        // late call.accept would ghost-open media on a call the user
+        // walked away from (or clobber the newer call's state).
+        webrtcCallTrace("ui:invite-cancelled-late", {
+          callId: shortCallId(callId),
+          reason: inviteCancelledRef.current ? "cancelled" : "superseded",
+        });
+        void nodeService.endCall(callId);
+        iceCallIdRef.current = "";
+        return;
+      }
+
       iceCallIdRef.current = callId;
       activeCallIdRef.current = callId;
       activePeerRef.current = { ownerId: targetOwnerId, displayName: peerLabel, callType };
@@ -670,6 +692,7 @@ export function useCallSession(): UseCallSessionResult {
   );
 
   const cancelCall = useCallback(() => {
+    inviteCancelledRef.current = true;
     if (!nodeService || !callingState) return;
     void nodeService.endCall(callingState);
     closeTransport();

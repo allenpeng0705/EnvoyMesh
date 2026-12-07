@@ -258,7 +258,12 @@ export function createOvClient(input: {
         if (!res || res.status === 404) res = await tryPath("/health");
         if (!res) return { ok: false, error: "OpenViking is not reachable" };
         if (res.status === 503) return { ok: false, needsModels: true };
-        if (!res.ok) return { ok: false, error: `OpenViking ready HTTP ${res.status}` };
+        if (res.status === 401 || res.status === 403) {
+          return { ok: false, error: "OpenViking is reachable but rejected the API key" };
+        }
+        if (!res.ok) {
+          return { ok: false, error: `OpenViking answered with an error (HTTP ${res.status})` };
+        }
         let body: unknown = null;
         try {
           body = await res.json();

@@ -105,6 +105,7 @@ export const koContactChatMessages = {
   dateYesterday: "어제",
   nodeOffline: "노드가 오프라인입니다 — 보내기 전에 노드를 시작하세요.",
   sendFailed: "메시지 전송 실패",
+  retryVoiceNote: "음성 메모 다시 보내기",
   fileTooLarge: "파일이 너무 큽니다 (최대 {maxMb}MB)",
   sendFileFailed: "파일 전송 실패",
   sendingFile: "{filename} 전송 중…",

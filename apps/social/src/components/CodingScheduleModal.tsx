@@ -107,7 +107,7 @@ export function CodingScheduleModal({
           <p className="modal-desc coding-job-modal__desc">
             {t(
               "codingView.scheduleAddDesc",
-              "On a schedule, create a new Coding task for a project and run the prompt once. Distinct from heartbeats.",
+              "On a schedule, create a new Coding task and run the prompt once. It runs while your node is online.",
             )}
           </p>
 

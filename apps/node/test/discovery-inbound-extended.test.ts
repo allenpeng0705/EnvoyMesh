@@ -20,8 +20,9 @@ import { createUnsignedEnvelope, type EnvoyEnvelope } from "@envoymesh/protocol"
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  __resetDiscoveryState,
   handleInboundDiscoveryIntent,
   handleInboundRelayPeersIntent,
 } from "../src/discovery-inbound.js";
@@ -404,6 +405,124 @@ describe("handleInboundRelayPeersIntent — error handling", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.reason).toContain("invalid relay.peers payload");
+    }
+  });
+});
+
+describe("handleInboundDiscoveryIntent — anonymous queue expiry (regression)", () => {
+  it("accepts a fresh request when the queue is full of expired entries", async () => {
+    __resetDiscoveryState();
+    vi.useFakeTimers();
+    try {
+      const profile = testProfile();
+      const taskStore = createLocalTaskStore(profileDir);
+      const trustStore = createLocalTrustStore(profileDir);
+      const remotePeerId = "libp2p-stale-queue";
+      const call = (i: number) =>
+        handleInboundDiscoveryIntent({
+          envelope: signedEnvelope(profile, "discovery.request", {
+            requesterOwnerId: `envoy:owner:stranger-${i}`,
+            requestedTagHashes: [],
+            requestedCapabilities: ["mesh.discovery"],
+            maxResults: 2,
+          }),
+          profile,
+          remotePeerId,
+          receivedAt: Date.now(),
+          correlationId: `corr-stale-${i}`,
+          taskStore,
+          trustStore,
+          anonymousDiscoveryMode: "public-auto-answer",
+        });
+
+      // Requests 1-5 consume the anon budget (then hit the trust gate);
+      // 6-25 are queued — filling the queue to its 20-entry cap.
+      let queuedCount = 0;
+      for (let i = 1; i <= 25; i++) {
+        const result = await call(i);
+        if (!result.ok && result.reason === "queued") queuedCount += 1;
+      }
+      expect(queuedCount).toBe(20);
+
+      // Sanity: with a genuinely full queue, the next request is rejected.
+      const full = await call(26);
+      expect(full.ok).toBe(false);
+      if (!full.ok) {
+        expect(full.reason).toContain("queue is full");
+      }
+
+      // Advance past the 5-minute entry TTL, then re-exhaust the anon
+      // window so the next request takes the enqueue path again.
+      vi.setSystemTime(Date.now() + 6 * 60_000);
+      for (let i = 27; i <= 31; i++) {
+        await call(i);
+      }
+      const result = await call(32);
+      // Regression: expired entries are filtered BEFORE the capacity check,
+      // so a queue full of stale entries must not reject fresh requests.
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.reason).toBe("queued");
+      }
+    } finally {
+      vi.useRealTimers();
+      __resetDiscoveryState();
+    }
+  });
+});
+
+describe("handleInboundDiscoveryIntent — forwarded rate-limit bucket (regression)", () => {
+  it("keys forwarded anonymous traffic separately from the forwarder's own budget", async () => {
+    __resetDiscoveryState();
+    try {
+      const profile = testProfile();
+      const taskStore = createLocalTaskStore(profileDir);
+      const trustStore = createLocalTrustStore(profileDir);
+      const forwarderOwnerId = "envoy:owner:forwarder-bucket";
+      await trustStore.setTrustRecord({ peerOwnerId: forwarderOwnerId, level: "direct" });
+      const remotePeerId = "libp2p-fwd-bucket";
+
+      const call = (payload: unknown) =>
+        handleInboundDiscoveryIntent({
+          envelope: signedEnvelope(profile, "discovery.request", payload),
+          profile,
+          remotePeerId,
+          receivedAt: Date.now(),
+          correlationId: `corr-fwd-${Date.now()}-${Math.random()}`,
+          taskStore,
+          trustStore,
+        });
+      const forwardedPayload = (i: number) => ({
+        requesterOwnerId: `envoy:discovery:anon:req${i}`,
+        referralOwnerId: forwarderOwnerId,
+        currentHop: 0,
+        requestedTagHashes: [],
+        requestedCapabilities: ["mesh.discovery"],
+        maxResults: 2,
+      });
+
+      // 10 forwarded anonymous requests exhaust the fwd: bucket…
+      for (let i = 1; i <= 10; i++) {
+        const result = await call(forwardedPayload(i));
+        expect(result.ok).toBe(true);
+      }
+      const eleventh = await call(forwardedPayload(11));
+      expect(eleventh.ok).toBe(false);
+      if (!eleventh.ok) {
+        expect(eleventh.reason).toContain("rate limit");
+      }
+
+      // …but the forwarder's OWN direct request uses a separate bucket —
+      // with the old shared key it would have been the 12th hit and denied.
+      const direct = await call({
+        requesterOwnerId: forwarderOwnerId,
+        requestedTagHashes: [],
+        requestedCapabilities: ["mesh.discovery"],
+        maxResults: 2,
+      });
+      expect(direct.ok).toBe(true);
+    } finally {
+      __resetDiscoveryState();
     }
   });
 });

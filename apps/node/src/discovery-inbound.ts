@@ -296,24 +296,15 @@ function getQueuePosition(peerId: string): number | undefined {
 
 function enqueueDiscoveryRequest(request: QueuedDiscoveryRequest): boolean {
   const { remotePeerId } = request;
-  let queue = anonymousDiscoveryQueue.get(remotePeerId);
+  const queue = anonymousDiscoveryQueue.get(remotePeerId) ?? [];
 
-  if (!queue) {
-    queue = [];
-    anonymousDiscoveryQueue.set(remotePeerId, queue);
-  }
-
-  // Prevent memory exhaustion - reject if queue is too large
-  if (queue.length >= MAX_QUEUE_SIZE_PER_PEER) {
-    return false;
-  }
-
-  // Filter out expired entries
+  // Filter out expired entries FIRST — a queue full of stale entries must
+  // not reject fresh requests while the periodic pruner hasn't run yet.
   const now = Date.now();
   const active = queue.filter((r) => now - r.queuedAt < QUEUE_ENTRY_TTL_MS);
   anonymousDiscoveryQueue.set(remotePeerId, active);
 
-  // Check again after filtering
+  // Prevent memory exhaustion - reject if queue is too large
   if (active.length >= MAX_QUEUE_SIZE_PER_PEER) {
     return false;
   }
@@ -602,7 +593,15 @@ export async function handleInboundDiscoveryIntent(input: {
         return { ok: false, reason: denyReason };
       }
 
-      if (!allowRequest(trustOwnerId, receivedAt)) {
+      // Rate-limit key: forwarded anonymous traffic counts against a
+      // separate bucket keyed on the transport peer (the forwarder), so a
+      // busy hub relaying hop>0 requests for friends does not starve its
+      // own direct discovery budget. Direct requests key on the requester
+      // owner id as before.
+      const rateLimitKey = isAnonymousDiscoveryOwnerId(payload.requesterOwnerId)
+        ? `fwd:${remotePeerId}`
+        : trustOwnerId;
+      if (!allowRequest(rateLimitKey, receivedAt)) {
         const denyReason = "discovery.request rate limit exceeded for requesterOwnerId";
         await auditDiscoveryDeny({ taskStore, envelope, remotePeerId, receivedAt, correlationId, trustLevel, reason: denyReason });
         return { ok: false, reason: denyReason };
@@ -649,6 +648,7 @@ export async function handleInboundDiscoveryIntent(input: {
         await auditDiscoveryMatch({
           taskStore,
           envelope,
+          payload,
           remotePeerId,
           receivedAt,
           correlationId,
@@ -729,6 +729,7 @@ export async function handleInboundDiscoveryIntent(input: {
       await auditDiscoveryMatch({
         taskStore,
         envelope,
+        payload,
         remotePeerId,
         receivedAt,
         correlationId,
@@ -990,6 +991,8 @@ async function auditDiscoveryDeny(input: {
 async function auditDiscoveryMatch(input: {
   taskStore: LocalTaskStore;
   envelope: EnvoyEnvelope;
+  /** Already-parsed request payload — the handler parsed it once at the top. */
+  payload: ReturnType<typeof parseDiscoveryRequestPayload>;
   remotePeerId: string;
   receivedAt: number;
   correlationId: string | undefined;
@@ -1001,7 +1004,12 @@ async function auditDiscoveryMatch(input: {
   manifestVisibility?: string;
   sensitivityCeiling?: string;
 }): Promise<void> {
-  const { taskStore, envelope, remotePeerId, receivedAt, correlationId, trustLevel, tagCount, capCount, matchCount, hasManifest, manifestVisibility, sensitivityCeiling } = input;
+  const { taskStore, envelope, payload, remotePeerId, receivedAt, correlationId, trustLevel, tagCount, capCount, matchCount, hasManifest, manifestVisibility, sensitivityCeiling } = input;
+  const requesterLabel = discoveryRequesterAuditLabel({
+    requesterOwnerId: payload.requesterOwnerId,
+    referralOwnerId: payload.referralOwnerId,
+    currentHop: payload.currentHop,
+  });
   await taskStore.appendAuditEvent(
     createAuditEvent({
       type: "message.verified",
@@ -1013,7 +1021,7 @@ async function auditDiscoveryMatch(input: {
       verificationStatus: "verified",
       latencyMs: Date.now() - receivedAt,
       outcome: "allow",
-      summary: `discovery.request matched=${matchCount} trust=${trustLevel} requester=${discoveryRequesterAuditLabel({ requesterOwnerId: parseDiscoveryRequestPayload(envelope.payload).requesterOwnerId, referralOwnerId: parseDiscoveryRequestPayload(envelope.payload).referralOwnerId, currentHop: parseDiscoveryRequestPayload(envelope.payload).currentHop })}${hasManifest ? ` visibility=${manifestVisibility ?? "?"} ceiling=${sensitivityCeiling ?? "?"}` : " [legacy]"} tags=${tagCount} caps=${capCount}`,
+      summary: `discovery.request matched=${matchCount} trust=${trustLevel} requester=${requesterLabel}${hasManifest ? ` visibility=${manifestVisibility ?? "?"} ceiling=${sensitivityCeiling ?? "?"}` : " [legacy]"} tags=${tagCount} caps=${capCount}`,
       createdAt: envelope.createdAt,
     }),
   );
@@ -1021,7 +1029,7 @@ async function auditDiscoveryMatch(input: {
     createDiscoveryEvent({
       direction: "inbound",
       intent: "discovery.request",
-      ownerId: parseDiscoveryRequestPayload(envelope.payload).requesterOwnerId,
+      ownerId: payload.requesterOwnerId,
       remotePeerId,
       correlationId,
       requestMessageId: envelope.messageId,
@@ -1032,7 +1040,7 @@ async function auditDiscoveryMatch(input: {
       matchCount,
       trustLevel: trustLevel as "direct" | "referred" | "public" | "blocked",
       outcome: "allow",
-      summary: `discovery.request matched=${matchCount} (requester=${discoveryRequesterAuditLabel({ requesterOwnerId: parseDiscoveryRequestPayload(envelope.payload).requesterOwnerId, referralOwnerId: parseDiscoveryRequestPayload(envelope.payload).referralOwnerId, currentHop: parseDiscoveryRequestPayload(envelope.payload).currentHop })})`,
+      summary: `discovery.request matched=${matchCount} (requester=${requesterLabel})`,
       createdAt: envelope.createdAt,
     }),
   );

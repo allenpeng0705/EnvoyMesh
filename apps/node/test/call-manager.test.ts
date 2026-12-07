@@ -484,4 +484,57 @@ describe("CallManager", () => {
       expect(events).toHaveLength(1); // no new event after unsubscribe
     });
   });
+
+  // ------------------------------------------------------------------
+  // Ended-session eviction (bounded _sessions growth)
+  // ------------------------------------------------------------------
+  describe("ended-session eviction", () => {
+    it("keeps the ended session for synchronous post-end lookups, then evicts after the grace period", async () => {
+      const { ENDED_SESSION_EVICTION_DELAY_MS } = await import("../src/call-manager.js");
+      cm.outboundCallInitiated("call-1", LOCAL_OWNER, "envoy:owner:bob", "Bob");
+      cm.setOutboundTransportPeerId("call-1", "12D3KooWOutboundPeer");
+      cm.hangupCall("call-1", "normal");
+
+      // Synchronous post-end lookups (endCallViaRuntime reads the peer id
+      // right after hangupCall) must still work.
+      expect(cm.getSessionPeerOwnerId("call-1")).toBe("envoy:owner:bob");
+      expect(cm.getSessionRemoteTransportPeerId("call-1")).toBe("12D3KooWOutboundPeer");
+      expect(cm.getSessionStatus("call-1")).toBe("ended");
+
+      vi.advanceTimersByTime(ENDED_SESSION_EVICTION_DELAY_MS + 1);
+
+      expect(cm.getSessionStatus("call-1")).toBeNull();
+      expect(cm.getSessionPeerOwnerId("call-1")).toBeNull();
+      expect(cm.isParticipant("call-1", "envoy:owner:bob")).toBe(false);
+    });
+
+    it("evicts sessions ended by reject and ring timeout too", async () => {
+      const { ENDED_SESSION_EVICTION_DELAY_MS } = await import("../src/call-manager.js");
+      cm.outboundCallInitiated("call-reject", LOCAL_OWNER, "envoy:owner:bob", "Bob");
+      cm.rejectCall("call-reject", "busy");
+      expect(cm.getSessionStatus("call-reject")).toBe("ended");
+
+      cm.inboundCallReceived("call-ring", "envoy:owner:alice", "peer-alice", "Alice", "v=0\r\n...");
+      vi.advanceTimersByTime(CALL_RING_TIMEOUT_MS); // fires the no_answer timeout
+      expect(cm.getSessionStatus("call-ring")).toBe("ended");
+
+      vi.advanceTimersByTime(ENDED_SESSION_EVICTION_DELAY_MS + 1);
+      expect(cm.getSessionStatus("call-reject")).toBeNull();
+      expect(cm.getSessionStatus("call-ring")).toBeNull();
+    });
+
+    it("a busy node does not accumulate ended sessions across many calls", async () => {
+      const { ENDED_SESSION_EVICTION_DELAY_MS } = await import("../src/call-manager.js");
+      for (let i = 0; i < 50; i++) {
+        const callId = `call-${i}`;
+        cm.outboundCallInitiated(callId, LOCAL_OWNER, "envoy:owner:bob", "Bob");
+        cm.hangupCall(callId, "normal");
+        vi.advanceTimersByTime(ENDED_SESSION_EVICTION_DELAY_MS + 1);
+      }
+      // Only the most recent ended session may still be inside its grace window.
+      expect(cm.getActiveCall()).toBeNull();
+      const fresh = cm.outboundCallInitiated("call-fresh", LOCAL_OWNER, "envoy:owner:bob", "Bob");
+      expect(fresh).toBe("call-fresh"); // not blocked by stale "busy" state
+    });
+  });
 });

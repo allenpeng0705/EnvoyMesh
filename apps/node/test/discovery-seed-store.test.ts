@@ -17,16 +17,19 @@ afterEach(async () => {
 describe("discovery seed store", () => {
   it("upserts and deduplicates seed addresses", async () => {
     const store = createDiscoverySeedStore(profileDir);
-    await store.upsertSuccess(" /ip4/1.1.1.1/tcp/4001/p2p/peer-a ", "manual-bootstrap", "2026-04-27T10:00:00.000Z");
-    await store.upsertSuccess("/ip4/1.1.1.1/tcp/4001/p2p/peer-a", "bootstrap-probe", "2026-04-27T10:05:00.000Z");
-    await store.upsertSuccess("/ip4/2.2.2.2/tcp/4001/p2p/peer-b", "peer.discovery", "2026-04-27T10:03:00.000Z");
+    const t0 = new Date(Date.now() - 10 * 60_000).toISOString();
+    const t1 = new Date(Date.now() - 5 * 60_000).toISOString();
+    const t2 = new Date(Date.now() - 7 * 60_000).toISOString();
+    await store.upsertSuccess(" /ip4/1.1.1.1/tcp/4001/p2p/peer-a ", "manual-bootstrap", t0);
+    await store.upsertSuccess("/ip4/1.1.1.1/tcp/4001/p2p/peer-a", "bootstrap-probe", t1);
+    await store.upsertSuccess("/ip4/2.2.2.2/tcp/4001/p2p/peer-b", "peer.discovery", t2);
 
     const records = await store.listSeedRecords();
     expect(records).toHaveLength(2);
     expect(records[0]).toMatchObject({
       addr: "/ip4/1.1.1.1/tcp/4001/p2p/peer-a",
       source: "bootstrap-probe",
-      lastSuccessAt: "2026-04-27T10:05:00.000Z",
+      lastSuccessAt: t1,
     });
     expect(records[1].addr).toBe("/ip4/2.2.2.2/tcp/4001/p2p/peer-b");
   });
@@ -34,25 +37,26 @@ describe("discovery seed store", () => {
   it("coalesces repeated seed touches within 15 minutes", async () => {
     const store = createDiscoverySeedStore(profileDir);
     const path = join(profileDir, "discovery-seeds.json");
+    const t0 = new Date(Date.now() - 10 * 60_000).toISOString();
     await store.upsertSuccess(
       "/ip4/1.1.1.1/tcp/4001/p2p/peer-a",
       "peer.discovery",
-      "2026-04-27T10:00:00.000Z",
+      t0,
     );
     const before = await readFile(path, "utf8");
     await store.upsertSuccess(
       "/ip4/1.1.1.1/tcp/4001/p2p/peer-a",
       "peer.discovery",
-      "2026-04-27T10:05:00.000Z",
+      new Date(Date.now() - 5 * 60_000).toISOString(),
     );
     const after = await readFile(path, "utf8");
     expect(after).toBe(before);
-    expect(JSON.parse(after).records[0].lastSuccessAt).toBe("2026-04-27T10:00:00.000Z");
+    expect(JSON.parse(after).records[0].lastSuccessAt).toBe(t0);
   });
 
   it("ignores empty addresses in batch upsert", async () => {
     const store = createDiscoverySeedStore(profileDir);
-    await store.upsertMany(["", "   ", "/ip4/3.3.3.3/tcp/4001/p2p/peer-c"], "peer.discovery", "2026-04-27T10:00:00.000Z");
+    await store.upsertMany(["", "   ", "/ip4/3.3.3.3/tcp/4001/p2p/peer-c"], "peer.discovery");
     const addrs = await store.listSeedAddrs();
     expect(addrs).toEqual(["/ip4/3.3.3.3/tcp/4001/p2p/peer-c"]);
   });
@@ -100,12 +104,61 @@ describe("discovery seed store", () => {
         store.upsertSuccess(
           `/ip4/10.0.${Math.floor(i / 16)}.${i % 256}/tcp/4001/p2p/p-${i}`,
           "peer.discovery",
-          `2026-04-27T${String(i).padStart(2, "0")}:00:00.000Z`,
+          new Date(Date.now() - (24 - i) * 60_000).toISOString(),
         ),
       ),
     );
     const addrs = await store.listSeedAddrs();
     expect(addrs).toHaveLength(24);
     expect(new Set(addrs).size).toBe(24);
+  });
+
+  it("drops seeds not refreshed within 7 days", async () => {
+    const stale = new Date(Date.now() - 8 * 24 * 60 * 60_000).toISOString();
+    const fresh = new Date(Date.now() - 60_000).toISOString();
+    await writeFile(
+      join(profileDir, "discovery-seeds.json"),
+      JSON.stringify({
+        version: "0.1",
+        records: [
+          { addr: "/ip4/5.5.5.5/tcp/4001/p2p/stale", source: "relay-peers", lastSuccessAt: stale },
+          { addr: "/ip4/6.6.6.6/tcp/4001/p2p/fresh", source: "relay-peers", lastSuccessAt: fresh },
+        ],
+      }),
+      "utf8",
+    );
+
+    const store = createDiscoverySeedStore(profileDir);
+    expect(await store.listSeedAddrs()).toEqual(["/ip4/6.6.6.6/tcp/4001/p2p/fresh"]);
+  });
+
+  it("re-seeing a stale addr via upsertMany revives it with a fresh timestamp", async () => {
+    const stale = new Date(Date.now() - 8 * 24 * 60 * 60_000).toISOString();
+    await writeFile(
+      join(profileDir, "discovery-seeds.json"),
+      JSON.stringify({
+        version: "0.1",
+        records: [{ addr: "/ip4/7.7.7.7/tcp/4001/p2p/revived", source: "relay-peers", lastSuccessAt: stale }],
+      }),
+      "utf8",
+    );
+
+    const store = createDiscoverySeedStore(profileDir);
+    await store.upsertMany(["/ip4/7.7.7.7/tcp/4001/p2p/revived"], "relay-peers");
+    const records = await store.listSeedRecords();
+    expect(records).toHaveLength(1);
+    expect(Date.now() - Date.parse(records[0]!.lastSuccessAt)).toBeLessThan(60_000);
+  });
+
+  it("upsertSuccess stamps lastDialSuccessAt; upsertMany only refreshes last seen", async () => {
+    const store = createDiscoverySeedStore(profileDir);
+    await store.upsertMany(["/ip4/8.8.8.8/tcp/4001/p2p/seen"], "capability-topic");
+    let records = await store.listSeedRecords();
+    expect(records[0]!.lastDialSuccessAt).toBeUndefined();
+
+    // Different source so the 15-minute touch-coalesce does not skip the write.
+    await store.upsertSuccess("/ip4/8.8.8.8/tcp/4001/p2p/seen", "bootstrap-probe");
+    records = await store.listSeedRecords();
+    expect(records[0]!.lastDialSuccessAt).toBeDefined();
   });
 });

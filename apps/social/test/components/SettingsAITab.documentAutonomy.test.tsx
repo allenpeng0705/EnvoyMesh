@@ -39,8 +39,9 @@ let nodeConfig: {
   modelProviders: { mode: "disabled" },
 };
 
-vi.mock("../../src/hooks/useNodeService.js", () => ({
-  useNodeService: () => partialNodeService({
+vi.mock("../../src/hooks/useNodeService.js", () => {
+  let nodeService: unknown;
+  const createNodeService = () => partialNodeService({
     updateNodeConfig,
     getRagIndexStatus,
     reindexRagKnowledge,
@@ -64,9 +65,12 @@ vi.mock("../../src/hooks/useNodeService.js", () => ({
       updateAvailable: false,
     }),
     on,
-  }),
-  useModelProviderUiScope: () => "full",
-}));
+  });
+  return {
+    useNodeService: () => (nodeService ??= createNodeService()),
+    useModelProviderUiScope: () => "full",
+  };
+});
 
 vi.mock("../../src/context/NodeStateContext.js", () => ({
   useNodeState: () => ({

@@ -108,11 +108,15 @@ export const MAX_SDP_BYTES = 64 * 1024;
  * The first 6 tokens after `candidate:` are mandatory; `typ <type>` is
  * mandatory; `tcptype` (RFC 6544, ICE-TCP), `raddr` / `rport` /
  * `generation` / `network-cost` are optional keywords each followed by
- * their own value. The regex below matches the whole line. `foundation`
- * is a 1-32 char string of alphanumerics and `+/`.
+ * their own value. Chromium additionally appends `ufrag <frag>` and
+ * `network-id <n>` (in that order, after `generation`, before
+ * `network-cost`) — dropping those candidates breaks cross-NAT trickle
+ * from Chrome/Edge senders, so both are accepted. The regex below matches
+ * the whole line. `foundation` is a 1-32 char string of alphanumerics
+ * and `+/`.
  */
 const ICE_CANDIDATE_REGEX =
-  /^candidate:[A-Za-z0-9+/_-]{1,32} [0-9]+ (udp|UDP|tcp|TCP) [0-9]+ (\d+\.\d+\.\d+\.\d+|[0-9a-fA-F:]+) [0-9]+ typ (host|srflx|relay|prflx|HOST|SRFLX|RELAY|PRFLX)( tcptype (active|passive|so))?( raddr (\d+\.\d+\.\d+\.\d+|[0-9a-fA-F:]+))?( rport [0-9]+)?( generation [0-9]+)?( network-cost [0-9]+)?$/;
+  /^candidate:[A-Za-z0-9+/_-]{1,32} [0-9]+ (udp|UDP|tcp|TCP) [0-9]+ (\d+\.\d+\.\d+\.\d+|[0-9a-fA-F:]+) [0-9]+ typ (host|srflx|relay|prflx|HOST|SRFLX|RELAY|PRFLX)( tcptype (active|passive|so))?( raddr (\d+\.\d+\.\d+\.\d+|[0-9a-fA-F:]+))?( rport [0-9]+)?( generation [0-9]+)?( ufrag [A-Za-z0-9+/]{1,256})?( network-id [0-9]+)?( network-cost [0-9]+)?$/;
 
 /** Returns true when [sdp] is a non-empty string within the size cap. */
 export function validateSdpString(sdp: unknown): sdp is string {

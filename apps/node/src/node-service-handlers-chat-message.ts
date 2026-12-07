@@ -149,8 +149,17 @@ export async function handleChatMessageViaRuntime(
 
   // Persist + emit before assist so the inbound bubble is on the timeline
   // before any auto-send reply is written.
-  if (ctx.getChatLogStore()) {
-    await ctx.getChatLogStore().append(payload.senderOwnerId, incomingMsg);
+  const chatLogStore = ctx.getChatLogStore();
+  if (chatLogStore) {
+    // Cross-restart replay guard: the inbound guard's seen-set is memory-only,
+    // so a message re-delivered after a restart would otherwise be persisted,
+    // emitted, and auto-assisted a second time. The delivery ack above is
+    // idempotent, so dropping the duplicate here is safe.
+    const existing = await chatLogStore.listThread(payload.senderOwnerId, 5000);
+    if (existing.some((row: any) => row?.messageId === envelope.messageId)) {
+      return true;
+    }
+    await chatLogStore.append(payload.senderOwnerId, incomingMsg);
   } else {
     ctx.persistChatMessage(payload.senderOwnerId, incomingMsg);
   }
@@ -165,7 +174,9 @@ export async function handleChatMessageViaRuntime(
   // per-source push call needed here.
 
   if (senderTrust && senderTrust.level !== "blocked") {
-    void ctx.tagBondedContactReachability(remotePeerId);
+    Promise.resolve(ctx.tagBondedContactReachability(remotePeerId)).catch((err) => {
+      console.warn("[chat.message] reachability tagging failed:", err);
+    });
   }
   if (
     ctx.getTaskStore() &&
@@ -228,6 +239,10 @@ export async function handleChatMessageViaRuntime(
           ? () => ctx.ensureOpenClawReady!()
           : undefined,
       });
+    }).catch((err: unknown) => {
+      // Background assist must never surface as an unhandled rejection — a
+      // hiccup here would otherwise be recorded as a node-level fatal error.
+      console.warn("[chat.message] inbound assist failed:", err);
     });
   }
   return true;

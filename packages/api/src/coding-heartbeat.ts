@@ -29,6 +29,13 @@ export type CodingHeartbeat = {
   runCount: number
   lastFiredAt?: string
   lastError?: string
+  /**
+   * Last skipped fire (e.g. previous turn still running). Kept separate from
+   * `lastError` — an expected overlap is not a failure and must not hide a
+   * real one.
+   */
+  lastSkip?: string
+  lastSkipAt?: string
   createdAt: string
   updatedAt: string
 }
@@ -87,17 +94,39 @@ export function isCodingHeartbeatTarget(
   return false
 }
 
-/** Basic 5-field cron shape check (does not expand steps). */
+/**
+ * Field order for 5-field cron: minute hour day-of-month month day-of-week.
+ * Ranges follow POSIX cron; day-of-week accepts 0–7 (0 and 7 are Sunday).
+ */
+const CRON_FIELD_RANGES: ReadonlyArray<{ min: number; max: number }> = [
+  { min: 0, max: 59 }, // minute
+  { min: 0, max: 23 }, // hour
+  { min: 1, max: 31 }, // day of month
+  { min: 1, max: 12 }, // month
+  { min: 0, max: 7 }, // day of week
+]
+
+/**
+ * Basic 5-field cron check: star, every-N steps, or exact integers within
+ * each field's range (does not expand steps). An out-of-range integer would
+ * silently never fire, so it is rejected here rather than at tick time.
+ */
 export function isValidCodingHeartbeatCron(cron: string): boolean {
   const parts = cron.trim().split(/\s+/)
   if (parts.length !== 5) return false
-  return parts.every((p) => {
+  return parts.every((p, i) => {
     if (p === "*") return true
     if (/^\*\/\d+$/.test(p)) {
       const step = Number(p.slice(2))
       return Number.isFinite(step) && step > 0
     }
+    const range = CRON_FIELD_RANGES[i]
     const n = Number(p)
-    return Number.isInteger(n) && n >= 0
+    return (
+      Number.isInteger(n) &&
+      range !== undefined &&
+      n >= range.min &&
+      n <= range.max
+    )
   })
 }

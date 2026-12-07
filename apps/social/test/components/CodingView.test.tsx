@@ -574,6 +574,7 @@ describe("CodingView — Project → Task → Chat", () => {
       expect(enqueueEhMeshWorkItem).toHaveBeenCalledWith({
         prompt: "hi",
         cwd: "/tmp/p",
+        source: "deep-link",
         title: "Lint",
       });
     });

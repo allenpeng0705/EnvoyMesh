@@ -150,6 +150,11 @@ export interface OutboundMessagingContext {
     messageId: string,
     deliveredAt: string,
   ): Promise<void>;
+  markOutboundChatFailed(
+    threadPeerOwnerId: string,
+    messageId: string,
+    reason: string,
+  ): Promise<void>;
   learnFromMessage(outgoing: boolean, text: string): void;
   resolvePeerTransportForOwner(targetOwnerId: string): Promise<{
     transportPeerId: string;
@@ -1636,6 +1641,18 @@ export async function sendChatViaRuntime(
     }
   } catch (err) {
     ctx.deleteTransportCache(targetOwnerId);
+    if (!isLocalBridge) {
+      // The pre-delivery "sent" row is already persisted + emitted — flip it
+      // to failed so the UI can offer retry instead of a phantom success.
+      // (The bridge path persists only after delivery, so it has no row.)
+      await ctx
+        .markOutboundChatFailed(
+          targetOwnerId,
+          envelope.messageId,
+          err instanceof Error ? err.message : String(err),
+        )
+        .catch(() => {});
+    }
     throw err;
   }
 

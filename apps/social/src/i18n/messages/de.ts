@@ -83,6 +83,11 @@ export const de = mergeMessages(
     composerToolbarAria: "Coding-Eingabeoptionen",
     harnessCatalogHint:
       "Envoy und Pi sind in EnvoyMesh integriert. Andere Optionen sind CLIs auf diesem Computer — Coding nutzt sie nur. Ist eines noch nicht installiert, zeigen wir beim Start einer Aufgabe die Installationsschritte.",
+    harnessNoneReady:
+      "Noch keine bereiten Agenten. Öffnen Sie die Coding-Werkzeuge, installieren Sie eines und prüfen Sie dann erneut.",
+    harnessNotReadySummary:
+      "{count} weitere Agenten sind auf diesem Computer noch nicht bereit.",
+    openCodingTools: "Coding-Werkzeuge-Einstellungen öffnen",
     harnessChecking: "Wird geprüft…",
     harnessNotReady: "Nicht bereit",
     historyAllTasks: "Alle Aufgaben",
@@ -155,14 +160,14 @@ export const de = mergeMessages(
     heartbeatAdd: "Diese Aufgabe planen…",
     heartbeatAddTitle: "Diese Aufgabe planen",
     heartbeatAddDesc:
-      "Nach Zeitplan eine Aufforderung an „{title}“ senden. Die vorhandene Aufgabe wird fortgesetzt.",
+      "Nach Zeitplan eine Aufforderung an „{title}“ senden. Die vorhandene Aufgabe wird fortgesetzt. Läuft, solange dein Knoten online ist.",
     heartbeatDefaultName: "Geplant · {title}",
     heartbeatSave: "Speichern",
     heartbeatSaved: "Gespeichert.",
     heartbeatSaveFailed: "Speichern fehlgeschlagen. Bitte erneut versuchen.",
     scheduleAddTitle: "Neue Aufgabe starten",
     scheduleAddDesc:
-      "Nach Zeitplan eine neue Coding-Aufgabe anlegen und die Aufforderung einmal ausführen.",
+      "Nach Zeitplan eine neue Coding-Aufgabe anlegen und die Aufforderung einmal ausführen. Läuft, solange dein Knoten online ist.",
     scheduleNew: "Neue Aufgabe starten",
     schedulerTitle: "Zeitplan",
     schedulerDesc:
@@ -183,6 +188,14 @@ export const de = mergeMessages(
     schedulerResume: "Fortsetzen",
     schedulerRunNow: "Jetzt ausführen",
     schedulerDelete: "Löschen",
+    schedulerIssueBusy: "Übersprungen — der vorherige Lauf war noch aktiv.",
+    schedulerIssuePiStart:
+      "Die Pi-Sitzung für diesen Lauf konnte nicht gestartet werden.",
+    schedulerIssueDispatch: "Dieser Lauf konnte nicht gestartet werden.",
+    schedulerDeleteTitle: "Diesen Zeitplan löschen?",
+    schedulerDeleteTitleHeartbeat: "Diesen Heartbeat löschen?",
+    schedulerDeleteMessage:
+      "„{name}“ wird nicht mehr ausgeführt. Das kann nicht rückgängig gemacht werden.",
   },
   header: {
     starting: "Startet…",

@@ -7,17 +7,17 @@
  * ## What it is
  *
  * The surface a product that is *not* EnvoyMesh social may depend on:
- * **8 declared sections**, **100 members**, plus the
- * **55 type declarations** their signatures need
+ * **8 declared sections**, **101 members**, plus the
+ * **56 type declarations** their signatures need
  * (35 members inside those sections are declared product in the
  * generator's residual list, each with a reason).
  *
  * The two halves are deliberately different sizes:
  *
- *   * **`CoreNodeService`** — all 100 members: the *type* surface a
+ *   * **`CoreNodeService`** — all 101 members: the *type* surface a
  *     reusable consumer may program against, including methods the host calls
  *     in-process rather than over the wire (8: `exportDidDocument`, `resolveDidExport`, `requestMultiHopDiscovery`, `ingestInboundMultiHopDiscoveryResponse`, …).
- *   * **`CoreRpcMethods`** — 92 names: the *wire* surface, intersected with the
+ *   * **`CoreRpcMethods`** — 93 names: the *wire* surface, intersected with the
  *     real `ProductRpcMethods` union in `ws-protocol.ts`, so
  *     `RpcMethods = CoreRpcMethods | ProductRpcMethods` cannot advertise a
  *     method that no client can call.
@@ -30,7 +30,7 @@
  *
  * E9 asked for membership "generated from the Axis-1 manifest". Measured, the
  * manifest's module-shaped `conceptPattern` cannot decide it: applied to
- * signatures it calls **369 of 454** members clean —
+ * signatures it calls **369 of 461** members clean —
  * `sendCallInvite`, `listChatHistory` and every commerce method included —
  * while whole sections (Voice/Video Calls, Push Notifications) are signal-clean
  * yet plainly product. This figure is computed on every run, not quoted.

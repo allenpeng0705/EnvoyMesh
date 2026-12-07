@@ -33,6 +33,29 @@ export function resolveChainRecoveryGraceMs(explicit?: number): number {
 /** Short grace after worker reports `unknown` before reassignment (ms). */
 export const CHAIN_RECOVERY_UNKNOWN_GRACE_MS = 5_000;
 
+/** Hard cap on recovered-partial dedup keys (FIFO, insertion order). */
+export const RECOVERED_PARTIAL_KEYS_MAX = 4096;
+
+/**
+ * Add a dedup key with a hard cap. The set lives for the whole process, so
+ * oldest keys are evicted once over cap. Eviction prefers recency: a duplicate
+ * older than the cap window could be re-ingested — accepted, because the cap
+ * is far larger than any single recovery (max 512 receipts per worker).
+ */
+export function addRecoveredPartialKey(
+  set: Set<string>,
+  key: string,
+  max: number = RECOVERED_PARTIAL_KEYS_MAX,
+): void {
+  if (set.has(key)) return;
+  set.add(key);
+  while (set.size > max) {
+    const oldest = set.values().next().value;
+    if (oldest === undefined) break;
+    set.delete(oldest);
+  }
+}
+
 export type ChainRecoveryPhase =
   | "recovering"
   | "running"
@@ -340,13 +363,13 @@ export function applyReconcileReports(input: {
           if (typeof report.lastPartialSeq === "number") {
             attempt.lastPartialSeq = report.lastPartialSeq;
           }
-          input.seenPartialKeys.add(key);
+          addRecoveredPartialKey(input.seenPartialKeys, key);
           result.ingestedFinals.push(report.attemptId);
           continue;
         }
       }
       input.state.partials.set(report.subtaskId, report.finalPartial);
-      input.seenPartialKeys.add(key);
+      addRecoveredPartialKey(input.seenPartialKeys, key);
       attempt.state = "final_received";
       attempt.updatedAt = nowIso;
       if (typeof report.lastPartialSeq === "number") {
@@ -391,6 +414,21 @@ export function applyReconcileReports(input: {
   }
 
   return result;
+}
+
+/**
+ * Reclaim poll loops compute a deadline before the first poll, but the grace
+ * deadline can move forward while polling (a worker reports "unknown" and
+ * applyReconcileReports extends graceDeadlineAt). Honor the extension so the
+ * loop keeps asking instead of exiting at the stale initial deadline.
+ */
+export function extendReclaimPollDeadlineMs(input: {
+  currentDeadlineMs: number;
+  graceDeadlineAt: string;
+}): number {
+  const parsed = Date.parse(input.graceDeadlineAt);
+  if (!Number.isFinite(parsed)) return input.currentDeadlineMs;
+  return Math.max(input.currentDeadlineMs, parsed);
 }
 
 /** Mark timed-out peers and decide whether recovery can exit. */

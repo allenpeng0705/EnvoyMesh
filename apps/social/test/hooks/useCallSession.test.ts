@@ -288,4 +288,126 @@ describe("useCallSession media plane", () => {
     expect(result.current.activeCall).toBeNull();
     expect(result.current.connectionState).toBe("disconnected");
   });
+
+  it("ends the session when the user cancels while the invite RPC is in flight", async () => {
+    let resolveInvite: (callId: string) => void = () => {};
+    mockNodeService.sendCallInvite = vi.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          resolveInvite = resolve;
+        }),
+    );
+    const { result } = renderHook(() => useCallSession());
+
+    // Start the call — the invite stays in flight.
+    let startPromise!: Promise<void>;
+    act(() => {
+      startPromise = result.current.startCall("envoy:owner:bob", "Bob");
+    });
+    expect(result.current.callingState).toBe("connecting");
+
+    // User cancels before the invite resolves.
+    act(() => {
+      result.current.cancelCall();
+    });
+    expect(result.current.callingState).toBeNull();
+
+    // Let startCall's continuation run until it is suspended inside
+    // sendCallInvite — only then is the deferred resolve captured.
+    await act(async () => {
+      await vi.waitFor(() => {
+        expect(mockNodeService.sendCallInvite).toHaveBeenCalled();
+      });
+    });
+
+    // Invite resolves late: the session it created must be ended immediately,
+    // otherwise a later call.accept would ghost-open media.
+    await act(async () => {
+      resolveInvite("call-123");
+      await startPromise;
+    });
+
+    expect(mockNodeService.endCall).toHaveBeenCalledWith("call-123");
+    expect(result.current.callingState).toBeNull();
+    expect(result.current.activeCall).toBeNull();
+    // The late resolve must not re-arm the call refs — a stray ICE candidate
+    // for the cancelled call must not be forwarded.
+    expect(mockNodeService.sendIceCandidate).not.toHaveBeenCalled();
+  });
+
+  it("proceeds normally when the invite resolves without a cancel", async () => {
+    const { result } = renderHook(() => useCallSession());
+
+    await act(async () => {
+      await result.current.startCall("envoy:owner:bob", "Bob");
+    });
+
+    expect(result.current.callingState).toBe("call-123");
+    // endCall only fires from explicit user action, not from the guard.
+    expect(mockNodeService.endCall).not.toHaveBeenCalled();
+  });
+
+  it("ends a stale invite when a newer call started before the old invite resolved", async () => {
+    // Resolvers in call order: index 0 is Amy's invite, index 1 is Bob's.
+    const inviteResolvers: Array<(callId: string) => void> = [];
+    mockNodeService.sendCallInvite = vi.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          inviteResolvers.push(resolve);
+        }),
+    );
+    const { result } = renderHook(() => useCallSession());
+
+    // Call A — its invite stays in flight.
+    let startA!: Promise<void>;
+    act(() => {
+      startA = result.current.startCall("envoy:owner:amy", "Amy");
+    });
+    await act(async () => {
+      await vi.waitFor(() => {
+        expect(mockNodeService.sendCallInvite).toHaveBeenCalledWith(
+          "envoy:owner:amy",
+          "local-offer",
+          undefined,
+          "audio",
+        );
+      });
+    });
+
+    // User cancels A and immediately dials B — B's invite also stays in flight.
+    act(() => {
+      result.current.cancelCall();
+    });
+    let startB!: Promise<void>;
+    act(() => {
+      startB = result.current.startCall("envoy:owner:bob", "Bob");
+    });
+    await act(async () => {
+      await vi.waitFor(() => {
+        expect(mockNodeService.sendCallInvite).toHaveBeenCalledWith(
+          "envoy:owner:bob",
+          "local-offer",
+          undefined,
+          "audio",
+        );
+      });
+    });
+
+    // A's invite resolves late: it is stale (a newer startCall already ran),
+    // so it must be ended and must never become the visible call.
+    await act(async () => {
+      inviteResolvers[0]?.("call-a");
+      await startA;
+    });
+    expect(mockNodeService.endCall).toHaveBeenCalledWith("call-a");
+    expect(result.current.callingState).toBe("connecting");
+
+    // B's invite resolves: it is the current call and proceeds normally.
+    await act(async () => {
+      inviteResolvers[1]?.("call-b");
+      await startB;
+    });
+    expect(result.current.callingState).toBe("call-b");
+    expect(mockNodeService.endCall).not.toHaveBeenCalledWith("call-b");
+  });
 });

@@ -235,13 +235,13 @@ export function attachStandaloneRelayControl(deps: StandaloneRelayControlDeps): 
       try {
         const payload = parseRelayCheckinPayload(message.envelope.payload);
         const peerId = payload.peerId || message.envelope.senderPeerId;
-        const liveResv = deps.mesh
-          .inspectCircuitRelayReservations()
-          .find((r) => r.peerId === peerId && r.expireAt > Date.now());
+        // O(1) store probe — walking the full reservation list per checkin
+        // costs O(reservations) on a hot path.
+        const liveExpireAt = deps.mesh.getLiveCircuitRelayReservationExpireAt(peerId);
         const { entry, addrChanged, reconnect } = deps.roster.checkin(
           payload,
           message.envelope.senderPeerId,
-          liveResv ? { reservationExpireAtMs: liveResv.expireAt } : undefined,
+          liveExpireAt !== undefined ? { reservationExpireAtMs: liveExpireAt } : undefined,
         );
         const topicCount = entry.advertisements.filter((a) => a.topicHash).length;
         const note =
@@ -256,13 +256,13 @@ export function attachStandaloneRelayControl(deps: StandaloneRelayControlDeps): 
           peerId: payload.peerId,
           topicCount,
           capCount: entry.capabilities.length,
-          hasLiveHop: !!liveResv,
+          hasLiveHop: liveExpireAt !== undefined,
           note,
         });
         // Steady-state checkins are high volume — only log anomalies unless verbose.
         if (verbose || note !== "ok") {
           log(
-            `[relay] checkin peer=${payload.peerId} topics=${topicCount} cap=${entry.capabilities.length} roster=${deps.roster.size()} hop=${liveResv ? "live" : "none"} ${note}`,
+            `[relay] checkin peer=${payload.peerId} topics=${topicCount} cap=${entry.capabilities.length} roster=${deps.roster.size()} hop=${liveExpireAt !== undefined ? "live" : "none"} ${note}`,
           );
         }
       } catch (error) {

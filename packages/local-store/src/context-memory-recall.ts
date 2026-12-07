@@ -93,8 +93,22 @@ export function tfidfCosine(
   n: number,
   lexicon: MemoryLexicon = createBuiltinLexicon(),
 ): number {
+  return tfidfCosineTokens(
+    queryTokens,
+    expandMemoryTokens(tokenizeForMemory(docText), lexicon),
+    df,
+    n,
+  );
+}
+
+/** TF–IDF cosine over precomputed (expanded) doc tokens. */
+function tfidfCosineTokens(
+  queryTokens: readonly string[],
+  docTokens: readonly string[],
+  df: Map<string, number>,
+  n: number,
+): number {
   if (queryTokens.length === 0 || n <= 0) return 0;
-  const docTokens = expandMemoryTokens(tokenizeForMemory(docText), lexicon);
   if (docTokens.length === 0) return 0;
 
   const qTf = new Map<string, number>();
@@ -173,12 +187,19 @@ export function buildSemanticAdjacency(
   lexicon: MemoryLexicon,
   opts?: { minWeight?: number; maxDegree?: number },
 ): Adjacency {
+  return buildSemanticAdjacencyFromSets(
+    facts.map((f) => ({ id: f.id, tokens: tokenSetExpanded(f.text, lexicon) })),
+    opts,
+  );
+}
+
+/** Adjacency build over precomputed expanded token sets. */
+export function buildSemanticAdjacencyFromSets(
+  tokenSets: readonly { id: string; tokens: Set<string> }[],
+  opts?: { minWeight?: number; maxDegree?: number },
+): Adjacency {
   const minW = opts?.minWeight ?? 0.18;
   const maxDeg = opts?.maxDegree ?? 16;
-  const tokenSets = facts.map((f) => ({
-    id: f.id,
-    tokens: tokenSetExpanded(f.text, lexicon),
-  }));
   const adj: Adjacency = new Map();
   const ensure = (id: string) => {
     let m = adj.get(id);
@@ -326,6 +347,32 @@ export interface RankedHit {
 }
 
 /**
+ * Per-corpus derived data for rankMemoryFacts: expanded token sets, document
+ * frequency, and the semantic adjacency. All entries are derived from fact
+ * (id, text) only, so they stay valid across touches / pins / importance
+ * changes. Callers must drop the derived stats (df + semantic) when the fact
+ * set changes (remember-new / forget / compact-drop / open) via
+ * invalidateRecallCorpusStats.
+ */
+export interface RecallCorpusCache {
+  tokens: Map<string, { expanded: string[]; set: Set<string> }>;
+  df: Map<string, number> | null;
+  n: number;
+  semantic: Adjacency | null;
+}
+
+export function createRecallCorpusCache(): RecallCorpusCache {
+  return { tokens: new Map(), df: null, n: 0, semantic: null };
+}
+
+/** Drop derived corpus stats after the fact set changes. Token sets are
+ *  keyed by fact id and stay valid; stale ids are pruned on the next rebuild. */
+export function invalidateRecallCorpusStats(cache: RecallCorpusCache): void {
+  cache.df = null;
+  cache.semantic = null;
+}
+
+/**
  * Multi-arm recall ranker. Does not mutate facts (touch is caller's job).
  */
 export function rankMemoryFacts(input: {
@@ -335,6 +382,8 @@ export function rankMemoryFacts(input: {
   hebbianEdges?: readonly { a: string; b: string; w: number }[];
   nowMs?: number;
   limit?: number;
+  /** Per-corpus cache; derived stats rebuild only after the fact set changes. */
+  corpusCache?: RecallCorpusCache;
 }): RankedHit[] {
   const lexicon = input.lexicon ?? createBuiltinLexicon();
   const facts = input.facts;
@@ -346,18 +395,54 @@ export function rankMemoryFacts(input: {
   // Empty query → no automatic inject (callers use listFacts for browse).
   if (!q) return [];
 
+  const cache = input.corpusCache;
+  const tokensFor = (fact: RankableFact): { expanded: string[]; set: Set<string> } => {
+    if (!cache) {
+      const expanded = expandMemoryTokens(tokenizeForMemory(fact.text), lexicon);
+      return { expanded, set: new Set(expanded) };
+    }
+    const hit = cache.tokens.get(fact.id);
+    if (hit) return hit;
+    const expanded = expandMemoryTokens(tokenizeForMemory(fact.text), lexicon);
+    const entry = { expanded, set: new Set(expanded) };
+    cache.tokens.set(fact.id, entry);
+    return entry;
+  };
+
   const qTokens = expandMemoryTokens(tokenizeForMemory(q), lexicon);
   const qSet = new Set(qTokens);
-  const { df, n } = buildDocFreq(
-    facts.map((f) => f.text),
-    lexicon,
-  );
+  let df: Map<string, number>;
+  let n: number;
+  if (cache?.df) {
+    df = cache.df;
+    n = cache.n;
+  } else {
+    df = new Map<string, number>();
+    n = facts.length;
+    for (const fact of facts) {
+      for (const t of tokensFor(fact).set) {
+        df.set(t, (df.get(t) ?? 0) + 1);
+      }
+    }
+    if (cache) {
+      // Prune token entries for ids no longer in the corpus.
+      if (cache.tokens.size > facts.length * 2) {
+        const live = new Set(facts.map((f) => f.id));
+        for (const id of [...cache.tokens.keys()]) {
+          if (!live.has(id)) cache.tokens.delete(id);
+        }
+      }
+      cache.df = df;
+      cache.n = n;
+    }
+  }
 
   const lexRaw = new Map<string, number>();
   const actRaw = new Map<string, number>();
   for (const fact of facts) {
-    const jac = jaccardTokens(qSet, tokenSetExpanded(fact.text, lexicon));
-    const tfidf = tfidfCosine(qTokens, fact.text, df, n, lexicon);
+    const factTokens = tokensFor(fact);
+    const jac = jaccardTokens(qSet, factTokens.set);
+    const tfidf = tfidfCosineTokens(qTokens, factTokens.expanded, df, n);
     const lexical = 0.65 * tfidf + 0.35 * jac;
     if (lexical > 0.02) lexRaw.set(fact.id, lexical);
 
@@ -383,10 +468,15 @@ export function rankMemoryFacts(input: {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 12);
   const seeds = new Map(seedEntries);
-  let semantic = buildSemanticAdjacency(
-    facts.map((f) => ({ id: f.id, text: f.text })),
-    lexicon,
-  );
+  let semantic: Adjacency;
+  if (cache?.semantic) {
+    semantic = cache.semantic;
+  } else {
+    semantic = buildSemanticAdjacencyFromSets(
+      facts.map((f) => ({ id: f.id, tokens: tokensFor(f).set })),
+    );
+    if (cache) cache.semantic = semantic;
+  }
   if (input.hebbianEdges?.length) {
     semantic = mergeHebbianEdges(semantic, input.hebbianEdges, { maxDegree: 16 });
   }

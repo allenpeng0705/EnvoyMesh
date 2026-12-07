@@ -1290,7 +1290,7 @@ export async function _advertisePublicDiscoveryTopics(
       // advertised" log. The outer raceWithTimeout is kept as a hard
       // safety net in case the inner race swallows something else.
       const result = await raceWithTimeout(
-        ctx.requireMesh().provideCapabilityTopic(topic),
+        ctx.requireMesh().provideCapabilityTopic(topic, { sign: "self" }),
         DISCOVERY_TOPIC_OP_TIMEOUT_MS,
         `provideCapabilityTopic(${topic})`,
       );

@@ -137,6 +137,13 @@ describe("filterContentLinks", () => {
     const md = "No links here"
     expect(filterContentLinks(md, GRAPH, SENSITIVITY, "public")).toBe("No links here")
   })
+
+  it("resolves sensitivity case-insensitively (link casing ≠ title casing)", () => {
+    const md = "Read [[another public]] and [[private note]]"
+    const result = filterContentLinks(md, GRAPH, SENSITIVITY, "public")
+    // Public target stays linked despite lowercase; private target strips.
+    expect(result).toBe("Read [[another public]] and private note")
+  })
 })
 
 describe("traverseLinks", () => {

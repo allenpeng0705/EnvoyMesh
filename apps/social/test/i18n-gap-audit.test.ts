@@ -54,6 +54,10 @@ function stillEnglishCount(localeFlat: Record<string, string>, enF: Record<strin
  * heuristic is `locale === en`, so an intentional cognate still counts. That is
  * the honest floor, not a missing translation.
  *
+ * Re-measured again after translating the Release-0.9.0 Context Memory /
+ * social-proxy batch. The extra one-key drop per locale is that batch also
+ * replacing one older backlog string.
+ *
  * This is still a ratchet, not an acceptance of the state:
  *
  *   * translating strings **lowers** the number (and the expectation with it),
@@ -65,11 +69,11 @@ function stillEnglishCount(localeFlat: Record<string, string>, enF: Record<strin
  * accumulated backlog. An audit's job is to catch *growth*.
  */
 const BACKLOG: Record<string, number> = {
-  de: 351,
-  fr: 350,
-  it: 343,
-  ja: 249,
-  ko: 253,
+  de: 350,
+  fr: 349,
+  it: 342,
+  ja: 248,
+  ko: 252,
 };
 
 describe("i18n locale coverage", () => {

@@ -84,6 +84,11 @@ export const ja = mergeMessages(
     composerToolbarAria: "コーディング入力オプション",
     harnessCatalogHint:
       "Envoy と Pi は EnvoyMesh に内蔵されています。その他の選択肢はこのコンピューター上の CLI で、Coding はそれらを呼び出すだけです。未インストールの場合は、タスク開始時にインストール手順を表示します。",
+    harnessNoneReady:
+      "準備できたエージェントがまだありません。Coding ツールでインストールしてから、再確認してください。",
+    harnessNotReadySummary:
+      "このコンピューターでは、あと {count} 個のエージェントが準備できていません。",
+    openCodingTools: "Coding ツール設定を開く",
     harnessChecking: "確認中…",
     harnessNotReady: "未準備",
     historyAllTasks: "すべてのタスク",
@@ -156,14 +161,14 @@ export const ja = mergeMessages(
     heartbeatAdd: "このタスクを予約…",
     heartbeatAddTitle: "このタスクを予約",
     heartbeatAddDesc:
-      "決めた時刻に「{title}」へプロンプトを送ります。今のタスクを続けます。新しいタスクは作りません。",
+      "決めた時刻に「{title}」へプロンプトを送ります。今のタスクを続けます。新しいタスクは作りません。ノードがオンラインの間だけ実行されます。",
     heartbeatDefaultName: "予約 · {title}",
     heartbeatSave: "保存",
     heartbeatSaved: "保存しました。",
     heartbeatSaveFailed: "保存できませんでした。もう一度お試しください。",
     scheduleAddTitle: "新しいタスクを始める",
     scheduleAddDesc:
-      "決めた時刻に新しいコーディングのタスクを作り、プロンプトを一度実行します。",
+      "決めた時刻に新しいコーディングのタスクを作り、プロンプトを一度実行します。ノードがオンラインの間だけ実行されます。",
     scheduleNew: "新しいタスクを始める",
     schedulerTitle: "スケジュール",
     schedulerDesc:
@@ -183,6 +188,13 @@ export const ja = mergeMessages(
     schedulerResume: "再開",
     schedulerRunNow: "今すぐ実行",
     schedulerDelete: "削除",
+    schedulerIssueBusy: "スキップしました — 前回の実行がまだ進行中でした。",
+    schedulerIssuePiStart: "この実行の Pi セッションを開始できませんでした。",
+    schedulerIssueDispatch: "この実行を開始できませんでした。",
+    schedulerDeleteTitle: "このスケジュールを削除しますか？",
+    schedulerDeleteTitleHeartbeat: "この Heartbeat を削除しますか？",
+    schedulerDeleteMessage:
+      "「{name}」は今後実行されません。この操作は取り消せません。",
   },
   header: {
     starting: "起動中…",

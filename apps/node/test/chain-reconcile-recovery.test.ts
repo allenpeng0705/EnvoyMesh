@@ -1,16 +1,18 @@
 /**
  * Phase 60D — assigner recovery helpers (RECOVERING, reconcile apply, dedup).
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   ChainMandateSignedSchema,
   type TaskChainPartialPayload,
 } from "@envoymesh/protocol";
 import { createChainState, type ChainAttemptState } from "../src/chain-orchestrator.js";
 import {
+  addRecoveredPartialKey,
   applyReconcileReports,
   beginChainRecovery,
   buildReconcileRequest,
+  extendReclaimPollDeadlineMs,
   isChainRecovering,
   partialDedupKey,
   tickChainRecovery,
@@ -249,5 +251,163 @@ describe("chain-reconcile-recovery", () => {
         requestAllReceipts: true,
       }).knownAttempts,
     ).toEqual([]);
+  });
+
+  it("extendReclaimPollDeadlineMs only moves the deadline forward", () => {
+    const base = Date.parse("2030-01-01T00:00:01.000Z");
+    // Later grace extends.
+    expect(
+      extendReclaimPollDeadlineMs({
+        currentDeadlineMs: base,
+        graceDeadlineAt: "2030-01-01T00:00:05.000Z",
+      }),
+    ).toBe(Date.parse("2030-01-01T00:00:05.000Z"));
+    // Earlier grace never shortens the poll window.
+    expect(
+      extendReclaimPollDeadlineMs({
+        currentDeadlineMs: base,
+        graceDeadlineAt: "2030-01-01T00:00:00.500Z",
+      }),
+    ).toBe(base);
+    // Unparseable grace leaves the deadline untouched.
+    expect(
+      extendReclaimPollDeadlineMs({
+        currentDeadlineMs: base,
+        graceDeadlineAt: "not-a-date",
+      }),
+    ).toBe(base);
+  });
+
+  it("keeps the reclaim poll window open when a worker 'unknown' extends grace mid-poll", () => {
+    const state = makeState();
+    const recovery = beginChainRecovery({
+      state,
+      orchestratorEpoch: "orch_reclaim",
+      now: new Date("2030-01-01T00:00:00.000Z"),
+      graceMs: 1_000,
+    });
+    // Poll loop computes its deadline once from the initial grace.
+    const initialDeadline =
+      Date.parse("2030-01-01T00:00:00.000Z") +
+      Math.min(
+        Date.parse(recovery.graceDeadlineAt) -
+          Date.parse("2030-01-01T00:00:00.000Z"),
+        15_000,
+      );
+    expect(initialDeadline).toBe(Date.parse("2030-01-01T00:00:01.000Z"));
+
+    // Mid-poll, the worker answers "unknown" — grace extends by 5s.
+    applyReconcileReports({
+      state,
+      recovery,
+      workerPeerId: "envoy_worker_b",
+      workerEpoch: "worker_1",
+      reports: [{ attemptId: "attempt_1", subtaskId: "step_1", state: "unknown" }],
+      seenPartialKeys: new Set(),
+      now: new Date("2030-01-01T00:00:00.500Z"),
+    });
+    expect(recovery.graceDeadlineAt).toBe("2030-01-01T00:00:05.500Z");
+    expect(recovery.peers["envoy_worker_b"]?.status).toBe("pending");
+
+    // The poll deadline must follow the extension so the loop keeps asking
+    // instead of exiting at the stale initial deadline.
+    const extended = extendReclaimPollDeadlineMs({
+      currentDeadlineMs: initialDeadline,
+      graceDeadlineAt: recovery.graceDeadlineAt,
+    });
+    expect(extended).toBe(Date.parse("2030-01-01T00:00:05.500Z"));
+    expect(extended).toBeGreaterThan(initialDeadline);
+  });
+
+  it("bounds recovered-partial dedup keys FIFO (no unbounded growth)", () => {
+    const keys = new Set<string>();
+    for (let i = 0; i < 5; i++) addRecoveredPartialKey(keys, `k${i}`, 3);
+    expect(keys.size).toBe(3);
+    // Oldest evicted in insertion order; newest retained.
+    expect(keys.has("k0")).toBe(false);
+    expect(keys.has("k1")).toBe(false);
+    expect([...keys]).toEqual(["k2", "k3", "k4"]);
+    // Re-adding an existing key does not grow or reorder the set.
+    addRecoveredPartialKey(keys, "k3", 3);
+    expect([...keys]).toEqual(["k2", "k3", "k4"]);
+  });
+
+  it("tracking loop drops the recovery entry once grace expires", async () => {
+    const state = makeState();
+    const recovery = beginChainRecovery({
+      state,
+      orchestratorEpoch: "orch_1",
+      now: new Date(),
+      graceMs: 0,
+    });
+    expect(isChainRecovering(recovery)).toBe(true);
+    const side = {
+      trackAbort: new Map<string, AbortController>(),
+      recovery: new Map([["chain_1", recovery]]),
+    };
+    let runtimeReads = 0;
+    const deps = {
+      getChainStore: () => ({
+        getRuntime: () => {
+          runtimeReads += 1;
+          // One read per loop iteration: read 1 ticks (grace expired → entry
+          // dropped), read 2 sees the chain gone and exits after the 2s sleep.
+          return runtimeReads === 1
+            ? { state: { published: false, chainCancelled: false } }
+            : undefined;
+        },
+      }),
+      getChainSideState: () => side,
+    };
+    const { _startChainTracking } = await import(
+      "../src/node-service-chain-orchestration.js"
+    );
+    _startChainTracking(deps as never, "chain_1");
+    await vi.waitFor(
+      () => {
+        expect(side.recovery.has("chain_1")).toBe(false);
+      },
+      { timeout: 4_000, interval: 50 },
+    );
+    // Entry deleted only after recovery actually finished, not while recovering.
+    expect(recovery.phase).toBe("running");
+  });
+
+  it("_startChainTracking on a finished chain exits after a single runtime read", async () => {
+    const state = makeState();
+    const recovery = beginChainRecovery({
+      state,
+      orchestratorEpoch: "orch_1",
+      now: new Date(),
+      graceMs: 1_000,
+    });
+    const side = {
+      trackAbort: new Map<string, AbortController>(),
+      recovery: new Map([["chain_1", recovery]]),
+    };
+    let runtimeReads = 0;
+    const deps = {
+      getChainStore: () => ({
+        getRuntime: () => {
+          runtimeReads += 1;
+          return { state: { published: true, chainCancelled: false } };
+        },
+      }),
+      getChainSideState: () => side,
+    };
+    const { _startChainTracking } = await import(
+      "../src/node-service-chain-orchestration.js"
+    );
+    _startChainTracking(deps as never, "chain_1");
+    await vi.waitFor(
+      () => {
+        expect(side.trackAbort.size).toBe(0);
+      },
+      { timeout: 4_000, interval: 50 },
+    );
+    // Exactly one read: the loop's first iteration handles the terminal check.
+    expect(runtimeReads).toBe(1);
+    // Dead-weight recovery entry on a finished chain is dropped, not parked.
+    expect(side.recovery.has("chain_1")).toBe(false);
   });
 });

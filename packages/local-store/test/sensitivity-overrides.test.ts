@@ -154,4 +154,15 @@ describe("sensitivity-overrides", () => {
     expect(fileStat.mode & 0o777).toBe(0o600);
     await cleanup();
   });
+
+  it("concurrent sets serialize and don't lose updates", async () => {
+    const store = createSensitivityOverrideStore(profileDir);
+    await Promise.all(
+      Array.from({ length: 20 }, (_, i) => store.set(`doc_${i}`, "public")),
+    );
+
+    const overrides = await store.load();
+    expect(overrides.size).toBe(20);
+    await cleanup();
+  });
 });

@@ -56,6 +56,25 @@ describe("parseFrontmatter", () => {
     expect(result.data.tags).toEqual(["react", "typescript", "vite"])
   })
 
+  it("strips quotes in multiline array items (parity with inline arrays)", () => {
+    const md = `---\ntags:\n  - "garden"\n  - 'mesh'\n  - plain\n---\n\nContent`
+    const result = parseFrontmatter(md)
+    expect(result.data.tags).toEqual(["garden", "mesh", "plain"])
+  })
+
+  it("parses keys containing dots", () => {
+    const md = "---\nmcp.server: memex\n---\n\nContent"
+    const result = parseFrontmatter(md)
+    expect(result.data["mcp.server"]).toBe("memex")
+  })
+
+  it("accepts a closing --- at EOF without a trailing newline", () => {
+    const md = "---\ntitle: My Note\n---"
+    const result = parseFrontmatter(md)
+    expect(result.data.title).toBe("My Note")
+    expect(result.content).toBe("")
+  })
+
   it("parses quoted string values", () => {
     const md = `---\ntitle: "My Note"\ndescription: 'A test note'\n---\n\nContent`
     const result = parseFrontmatter(md)

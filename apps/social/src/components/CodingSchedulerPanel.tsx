@@ -10,6 +10,7 @@ import {
 } from "@envoymesh/api"
 import { useT } from "../context/I18nContext.js"
 import { useNodeService } from "../hooks/useNodeService.js"
+import { ConfirmDialog } from "./ConfirmDialog.js"
 import { ModalPortal } from "./ModalPortal.js"
 
 export type CodingSchedulerPanelProps = {
@@ -23,6 +24,8 @@ type SchedulerRow = {
   enabled: boolean
   meta: string
   lastError?: string
+  lastSkip?: string
+  lastSkipAt?: string
   kind: "continue" | "fresh"
   toggle: () => Promise<unknown>
   runNow: () => Promise<unknown>
@@ -57,8 +60,34 @@ export function CodingSchedulerPanel({
   const [loading, setLoading] = useState(true)
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<SchedulerRow | null>(null)
 
   const runs = (n: number) => t("codingView.schedulerRuns", "{n} runs", { n })
+
+  // The store persists machine codes ("turn_busy") and raw error messages.
+  // Translate the codes we know; show anything else as-is.
+  const issueText = (code: string): string => {
+    switch (code) {
+      case "turn_busy":
+      case "already_firing":
+        return t(
+          "codingView.schedulerIssueBusy",
+          "Skipped — the previous run was still going.",
+        )
+      case "pi_ensure_failed":
+        return t(
+          "codingView.schedulerIssuePiStart",
+          "Couldn’t start the Pi session for this run.",
+        )
+      case "dispatch_failed":
+        return t(
+          "codingView.schedulerIssueDispatch",
+          "This run didn’t start.",
+        )
+      default:
+        return code
+    }
+  }
 
   const reload = async () => {
     setLoading(true)
@@ -82,6 +111,8 @@ export function CodingSchedulerPanel({
             .filter((part) => part.length > 0)
             .join(" · "),
           ...(hb.lastError ? { lastError: hb.lastError } : {}),
+          ...(hb.lastSkip ? { lastSkip: hb.lastSkip } : {}),
+          ...(hb.lastSkipAt ? { lastSkipAt: hb.lastSkipAt } : {}),
           toggle: () =>
             nodeService.updateCodingHeartbeat({
               id: hb.id,
@@ -104,6 +135,8 @@ export function CodingSchedulerPanel({
             .filter((part) => part.length > 0)
             .join(" · "),
           ...(row.lastError ? { lastError: row.lastError } : {}),
+          ...(row.lastSkip ? { lastSkip: row.lastSkip } : {}),
+          ...(row.lastSkipAt ? { lastSkipAt: row.lastSkipAt } : {}),
           toggle: () =>
             nodeService.updateCodingSchedule({
               id: row.id,
@@ -248,7 +281,18 @@ export function CodingSchedulerPanel({
                         </span>
                         {row.lastError ? (
                           <span className="coding-sidebar-error" role="status">
-                            {row.lastError}
+                            {issueText(row.lastError)}
+                          </span>
+                        ) : null}
+                        {row.lastSkip ? (
+                          <span
+                            className="coding-job-card__meta coding-heartbeat-row__meta"
+                            role="status"
+                          >
+                            {issueText(row.lastSkip)}
+                            {row.lastSkipAt
+                              ? ` · ${new Date(row.lastSkipAt).toLocaleString()}`
+                              : ""}
                           </span>
                         ) : null}
                       </div>
@@ -278,7 +322,7 @@ export function CodingSchedulerPanel({
                           className="coding-btn coding-btn--danger danger"
                           disabled={busy}
                           data-testid={`coding-scheduler-delete-${row.key}`}
-                          onClick={() => void runAction(row.key, row.remove)}
+                          onClick={() => setPendingDelete(row)}
                         >
                           {t("codingView.schedulerDelete", "Delete")}
                         </button>
@@ -319,6 +363,31 @@ export function CodingSchedulerPanel({
           </footer>
         </section>
       </div>
+      {pendingDelete ? (
+        <ConfirmDialog
+          title={
+            pendingDelete.kind === "continue"
+              ? t(
+                  "codingView.schedulerDeleteTitleHeartbeat",
+                  "Delete this heartbeat?",
+                )
+              : t("codingView.schedulerDeleteTitle", "Delete this schedule?")
+          }
+          message={t(
+            "codingView.schedulerDeleteMessage",
+            "“{name}” will stop running. This can’t be undone.",
+            { name: pendingDelete.name },
+          )}
+          variant="destructive"
+          confirmLabel={t("codingView.schedulerDelete", "Delete")}
+          onConfirm={() => {
+            const row = pendingDelete
+            setPendingDelete(null)
+            void runAction(row.key, row.remove)
+          }}
+          onCancel={() => setPendingDelete(null)}
+        />
+      ) : null}
     </ModalPortal>
   )
 }

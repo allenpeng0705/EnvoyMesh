@@ -20,6 +20,69 @@ export function shortOwnerId(id: string, max = 14): string {
   return `${id.slice(0, max)}…`;
 }
 
+/**
+ * Map server-side KB/MCP machine error codes (`mcp_http_403`, `mcp_rpc: …`,
+ * `vault_missing`, …) to localized, end-user copy. Raw codes stay available
+ * in audit logs and status fields for developers.
+ */
+export function friendlyKbError(t: TFunction, raw: string): string {
+  const msg = raw.trim();
+  if (msg === "mcp_url_missing") return t("knowledge.errors.mcpUrlMissing");
+  if (msg === "mcp_url_invalid" || msg === "mcp_url_protocol") {
+    return t("knowledge.errors.mcpUrlInvalid");
+  }
+  if (msg === "mcp_disabled") return t("knowledge.errors.mcpDisabled");
+  if (msg === "vault_missing") return t("knowledge.errors.importVaultMissing");
+  if (msg === "no_linked_vaults") return t("knowledge.errors.importNoLinkedVaults");
+  if (msg === "no_paths") return t("knowledge.errors.importNoPaths");
+  const http = /^mcp_http_(\d+)$/.exec(msg);
+  if (http) return t("knowledge.errors.mcpHttp", { code: http[1]! });
+  if (msg.startsWith("mcp_rpc:")) {
+    return t("knowledge.errors.mcpRpc", { message: msg.slice("mcp_rpc:".length).trim() });
+  }
+  if (msg.startsWith("mcp_timeout")) return t("knowledge.errors.mcpTimeout");
+  if (msg === "mcp_too_large") return t("knowledge.errors.mcpTooLarge");
+  if (msg.startsWith("mcp_fetch:")) {
+    return t("knowledge.errors.mcpFetch", { message: msg.slice("mcp_fetch:".length).trim() });
+  }
+  return t("knowledge.errors.mcpUnknown", { message: msg });
+}
+
+/**
+ * Map raw embedding-provider errors (arbitrary `Error.message` strings) to
+ * localized, end-user copy for the common deterministic cases. Returns
+ * `undefined` when nothing matches — callers fall back to the raw message,
+ * which stays valuable to developers for anything unrecognized.
+ */
+export function friendlyEmbedError(t: TFunction, raw: string): string | undefined {
+  const msg = raw.trim();
+  if (!msg) return undefined;
+  if (
+    /\b(401|403)\b|unauthorized|invalid api key|incorrect api key|authentication failed|forbidden/i.test(
+      msg,
+    )
+  ) {
+    return t("settings.ai.rag.embedErrorAuth");
+  }
+  if (/\b429\b|rate.?limit|quota exceeded|insufficient_quota/i.test(msg)) {
+    return t("settings.ai.rag.embedErrorRateLimited");
+  }
+  if (/\b404\b|model.*not found|does not exist|no such model|not found/i.test(msg)) {
+    return t("settings.ai.rag.embedErrorModelMissing");
+  }
+  if (
+    /ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ECONNRESET|ECONNABORTED|fetch failed|network|socket hang up|connection refused/i.test(
+      msg,
+    )
+  ) {
+    return t("settings.ai.rag.embedErrorUnreachable");
+  }
+  if (/timeout|timed out|ETIMEDOUT|deadline exceeded/i.test(msg)) {
+    return t("settings.ai.rag.embedErrorTimeout");
+  }
+  return undefined;
+}
+
 /** Suggested interest topics shown in search and profile views. */
 export const SUGGESTED_TOPICS = [
   "music", "tech", "art", "science", "gaming",

@@ -106,10 +106,18 @@ export function filterContentLinks(
 
   if (links.length === 0) return markdown
 
+  // Case-fold sensitivity lookup: `[[report]]` must resolve to `Report.md`'s
+  // tier (Obsidian links are case-insensitive). First entry wins on collision.
+  const foldedSensitivity = new Map<string, SensitivityLevel>()
+  for (const [title, level] of sensitivity) {
+    const folded = title.toLowerCase()
+    if (!foldedSensitivity.has(folded)) foldedSensitivity.set(folded, level)
+  }
+
   const privateTitles = new Set<string>()
   for (const link of links) {
     const normalized = normalizeWikiTarget(link.target)
-    const targetSensitivity = sensitivity.get(normalized) ?? "private"
+    const targetSensitivity = foldedSensitivity.get(normalized.toLowerCase()) ?? "private"
     if (!isAccessible(targetSensitivity, accessLevel)) {
       privateTitles.add(normalized)
     }

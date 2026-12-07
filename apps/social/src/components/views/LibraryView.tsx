@@ -6,6 +6,7 @@ import { useNodeService } from "../../hooks/useNodeService.js";
 import { useToast } from "../../hooks/useToast.js";
 import { openLocalFile, revealVaultLibraryFile } from "../../lib/library-file-actions.js";
 import { openContentKnowledge } from "../../lib/content-knowledge-nav.js";
+import { friendlyKbError } from "../../lib/display.js";
 import {
   isHiddenFromLibraryList,
   isKnowledgeBlogPath,
@@ -270,7 +271,10 @@ export function LibraryView({ embedded = false }: { embedded?: boolean }) {
         all ? { all: true, force: true } : { paths, force: true },
       );
       if (!result.ok) {
-        showToast(result.reason ?? t("knowledge.browse.importFailed"), "error");
+        showToast(
+          result.reason ? friendlyKbError(t, result.reason) : t("knowledge.browse.importFailed"),
+          "error",
+        );
       } else {
         showToast(
           t("knowledge.browse.importObsidianOk", { count: result.imported.length }),
@@ -298,7 +302,10 @@ export function LibraryView({ embedded = false }: { embedded?: boolean }) {
       }
       const result = await nodeService.importExternalMcpKnowledge({ paths });
       if (!result.ok) {
-        showToast(result.reason ?? t("knowledge.browse.importFailed"), "error");
+        showToast(
+          result.reason ? friendlyKbError(t, result.reason) : t("knowledge.browse.importFailed"),
+          "error",
+        );
       } else {
         showToast(
           t("knowledge.browse.importNotionOk", { count: result.imported.length }),
@@ -332,7 +339,10 @@ export function LibraryView({ embedded = false }: { embedded?: boolean }) {
       }
       const result = await nodeService.exportNotesToLinkedObsidian({ relativePaths });
       if (!result.ok) {
-        showToast(result.reason ?? t("knowledge.browse.exportFailed"), "error");
+        showToast(
+          result.reason ? friendlyKbError(t, result.reason) : t("knowledge.browse.exportFailed"),
+          "error",
+        );
       } else {
         showToast(
           t("knowledge.browse.exportObsidianOk", { count: result.exported.length }),
@@ -359,7 +369,10 @@ export function LibraryView({ embedded = false }: { embedded?: boolean }) {
       }
       const result = await nodeService.exportNotesToMcp({ relativePaths });
       if (!result.ok) {
-        showToast(result.reason ?? t("knowledge.browse.exportFailed"), "error");
+        showToast(
+          result.reason ? friendlyKbError(t, result.reason) : t("knowledge.browse.exportFailed"),
+          "error",
+        );
       } else {
         showToast(
           t("knowledge.browse.exportNotionOk", { count: result.exported.length }),
@@ -1163,7 +1176,7 @@ export function LibraryView({ embedded = false }: { embedded?: boolean }) {
       ) : null}
       {embedded && browseFilter === "notion" && mcpRemoteError ? (
         <p className="library-view-hint library-view-hint--warn" role="status">
-          {t("knowledge.browse.mcpListError", { error: mcpRemoteError })}
+          {t("knowledge.browse.mcpListError", { error: friendlyKbError(t, mcpRemoteError) })}
         </p>
       ) : null}
       <div className="library-view-toolbar">

@@ -89,7 +89,7 @@ export function CodingHeartbeatModal({
           <p className="modal-desc coding-job-modal__desc">
             {t(
               "codingView.heartbeatAddDesc",
-              "On a schedule, send a prompt to “{title}”. This wakes the existing task — it does not create a new one.",
+              "On a schedule, send a prompt to “{title}”. This continues the task you already have. It runs while your node is online.",
               { title: taskTitle },
             )}
           </p>

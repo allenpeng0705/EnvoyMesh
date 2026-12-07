@@ -57,7 +57,10 @@ function isValidHeartbeat(row: unknown): row is CodingHeartbeat {
   return (
     typeof h.id === "string" &&
     typeof h.name === "string" &&
+    // A hand-edited store file with a garbage cron must not load — it would
+    // evaluate (and never match) every minute forever.
     typeof h.cron === "string" &&
+    isValidCodingHeartbeatCron(h.cron) &&
     typeof h.prompt === "string" &&
     typeof h.enabled === "boolean" &&
     typeof h.runCount === "number" &&
@@ -219,6 +222,9 @@ export class CodingHeartbeatStore {
     if (!opts.error) {
       delete next.lastError
     }
+    // A real fire (success or failure) supersedes any earlier skip note.
+    delete next.lastSkip
+    delete next.lastSkipAt
     this.heartbeats = [
       ...this.heartbeats.slice(0, idx),
       next,
@@ -228,10 +234,14 @@ export class CodingHeartbeatStore {
     return next
   }
 
-  /** Persist a skip/busy error without incrementing runCount. */
-  async recordSkipError(
+  /**
+   * Persist a skip note (previous run still active) without incrementing
+   * runCount — and without clobbering `lastError`: an expected overlap is
+   * not a failure.
+   */
+  async recordSkip(
     id: string,
-    error: string,
+    reason: string,
   ): Promise<CodingHeartbeat | undefined> {
     this._assertReady()
     const idx = this.heartbeats.findIndex((h) => h.id === id)
@@ -240,7 +250,8 @@ export class CodingHeartbeatStore {
     const now = new Date().toISOString()
     const next: CodingHeartbeat = {
       ...prev,
-      lastError: error,
+      lastSkip: reason,
+      lastSkipAt: now,
       updatedAt: now,
     }
     this.heartbeats = [
@@ -270,7 +281,23 @@ export class CodingHeartbeatStore {
     }
   }
 
-  private async _persist(): Promise<void> {
+  private _persistQueue: Promise<void> = Promise.resolve()
+
+  /**
+   * Serialize persists: concurrent mutations (a UI edit racing the ticker's
+   * recordFire) share one tmp path — an unlucky interleave could fail the
+   * rename spuriously or persist a stale snapshot that drops the other
+   * write. Chaining also means each persist writes the latest state, so a
+   * queued write heals an earlier one. A failed persist does not poison the
+   * queue; each caller still sees their own write's outcome.
+   */
+  private _persist(): Promise<void> {
+    const run = this._persistQueue.catch(() => {}).then(() => this._persistNow())
+    this._persistQueue = run
+    return run
+  }
+
+  private async _persistNow(): Promise<void> {
     if (!this.filePath) return
     const path = this.filePath
     await mkdir(dirname(path), { recursive: true })

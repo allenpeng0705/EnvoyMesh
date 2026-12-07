@@ -109,6 +109,7 @@ export interface OutboundMessagingContextDeps {
   persistChatMessage: OutboundMessagingContext["persistChatMessage"];
   emitChatMessage: OutboundMessagingContext["emitChatMessage"];
   markOutboundChatDelivered: OutboundMessagingContext["markOutboundChatDelivered"];
+  markOutboundChatFailed: OutboundMessagingContext["markOutboundChatFailed"];
   learnFromMessage: OutboundMessagingContext["learnFromMessage"];
   resolvePeerTransportForOwner: OutboundMessagingContext["resolvePeerTransportForOwner"];
   deliverChatEnvelope: OutboundMessagingContext["deliverChatEnvelope"];
@@ -710,6 +711,8 @@ export function buildOutboundMessagingContext(deps: OutboundMessagingContextDeps
     emitChatMessage: (msg) => deps.emitChatMessage(msg),
     markOutboundChatDelivered: (threadPeerOwnerId, messageId, deliveredAt) =>
       deps.markOutboundChatDelivered(threadPeerOwnerId, messageId, deliveredAt),
+    markOutboundChatFailed: (threadPeerOwnerId, messageId, reason) =>
+      deps.markOutboundChatFailed(threadPeerOwnerId, messageId, reason),
     learnFromMessage: (outgoing, text) => {
       deps.learnFromMessage(outgoing, text);
     },

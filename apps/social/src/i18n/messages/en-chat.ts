@@ -139,6 +139,7 @@ export const contactChatMessages = {
   dateYesterday: "Yesterday",
   nodeOffline: "Your node is offline — start the node before sending.",
   sendFailed: "Failed to send message",
+  retryVoiceNote: "Retry voice note",
   fileTooLarge: "File is too large (max {maxMb} MB)",
   sendFileFailed: "Failed to send file",
   sendingFile: "Sending {filename}…",

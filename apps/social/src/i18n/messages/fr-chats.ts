@@ -102,6 +102,7 @@ export const frContactChatMessages = {
   dateYesterday: "Hier",
   nodeOffline: "Votre nœud est hors ligne — démarrez le nœud avant d'envoyer.",
   sendFailed: "Échec de l'envoi du message",
+  retryVoiceNote: "Renvoyer la note vocale",
   fileTooLarge: "Fichier trop volumineux (max {maxMb} Mo)",
   sendFileFailed: "Échec de l'envoi du fichier",
   sendingFile: "Envoi de {filename}…",

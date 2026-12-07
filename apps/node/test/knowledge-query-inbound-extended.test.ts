@@ -14,7 +14,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { handleInboundKnowledgeQuery } from "../src/knowledge-query-inbound.js";
+import {
+  friendlyKnowledgeQueryError,
+  handleInboundKnowledgeQuery,
+} from "../src/knowledge-query-inbound.js";
 
 let profileDir: string;
 let taskStore: ReturnType<typeof createLocalTaskStore>;
@@ -115,6 +118,62 @@ describe("handleInboundKnowledgeQuery — model provider disabled", () => {
     expect(modelRouted).toBeDefined();
     expect(modelRouted!.outcome).toBe("deny");
     expect(modelRouted!.summary).toContain("model provider is disabled");
+  });
+});
+
+describe("handleInboundKnowledgeQuery — model router deny", () => {
+  it("returns a refusal on the wire (not a normal answer) when the router denies", async () => {
+    await peerDirectoryStore.ensurePeerFromInboundChat({
+      ownerId: "envoy:owner:friend",
+      peerId: "peer-friend",
+      listenAddrs: [],
+    });
+    await trustStore.setTrustRecord({
+      peerOwnerId: "envoy:owner:friend",
+      level: "direct",
+      displayName: "Friend",
+      now: new Date().toISOString(),
+    });
+
+    // Control character in the query trips the semantic firewall — the mock
+    // provider never runs, so this is a deterministic router deny.
+    const result = await handleInboundKnowledgeQuery({
+      envelope: knowledgeEnvelope("peer-friend", { query: "hello\x01world" }),
+      remotePeerId: "remote-libp2p",
+      receivedAt: Date.now(),
+      correlationId: "corr-deny",
+      taskStore,
+      trustStore,
+      peerDirectoryStore,
+      profile: makeTestProfile(),
+      vaultIndex: null,
+      modelProviders: { mode: "mock" },
+    });
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.responsePayload.refused).toBe(true);
+      expect(result.responsePayload.refusalReason).toBe("semantic firewall");
+      expect(result.responsePayload.answer).toContain("routing policy");
+    }
+
+    const audits = await taskStore.readAuditEvents();
+    const modelRouted = audits.find((a) => a.type === "model.routed");
+    expect(modelRouted).toBeDefined();
+    expect(modelRouted!.outcome).toBe("deny");
+  });
+});
+
+describe("friendlyKnowledgeQueryError", () => {
+  it("maps machine reasons to owner-facing copy", () => {
+    expect(friendlyKnowledgeQueryError("rate limited: too many knowledge queries")).toMatch(
+      /too many/i,
+    );
+    expect(friendlyKnowledgeQueryError("approval required: direct tier")).toMatch(/approval/i);
+    // Other reasons keep the raw detail after a plain-language headline.
+    expect(friendlyKnowledgeQueryError("query: String must contain at least 1 character"))
+      .toContain("query: String must contain at least 1 character");
+    expect(friendlyKnowledgeQueryError("bond tier too low")).toContain("bond tier too low");
   });
 });
 

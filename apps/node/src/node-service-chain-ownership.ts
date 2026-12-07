@@ -107,8 +107,14 @@ export async function chainReclaimAssignerViaRuntime(
   host: ChainOwnershipHost,
   params: import("@envoymesh/api").ChainReclaimAssignerParams,
 ): Promise<import("@envoymesh/api").ChainReclaimAssignerResult> {
-  await scanDelegatedAssignersViaRuntime(host);
   const side = host._chainOrchestrationContext().getChainSideState();
+  // Double-click guard: a reconcile loop is already pulling receipts for this
+  // chain — a second reclaim would overwrite recovery with a fresh epoch and
+  // strand the in-flight loop.
+  if (side.reconcileRunning?.has(params.chainId)) {
+    return { ok: false, chainId: params.chainId, reason: "reclaim_in_progress" };
+  }
+  await scanDelegatedAssignersViaRuntime(host);
   const ownership =
     side.remoteOwnership.get(params.chainId) ??
     host._delegatedChainStore.get(params.chainId);
@@ -203,13 +209,17 @@ export async function chainReclaimAssignerViaRuntime(
     params.chainId,
     hydrated.state.awardMode === "competitive" ? "competitive" : "direct",
   );
-  side.reclaimSeedChains.add(params.chainId);
   side.orchestratorEpoch = createOrchestratorEpoch();
   const recovery = beginChainRecovery({
     state: hydrated.state,
     orchestratorEpoch: side.orchestratorEpoch,
   });
-  side.recovery.set(params.chainId, recovery);
+  // Only park recovery state while there is something to reconcile (zero
+  // in-flight attempts → phase "running" → nothing to do, nothing to leak).
+  if (isChainRecovering(recovery)) {
+    side.reclaimSeedChains.add(params.chainId);
+    side.recovery.set(params.chainId, recovery);
+  }
   hydrated.state.journalEvent?.("recovery.started", {
     orchestratorEpoch: recovery.orchestratorEpoch,
     peerCount: Object.keys(recovery.peers).length,

@@ -417,8 +417,11 @@ if (Object.keys(circuitRelayServerConfig).length > 0) {
 let started = false;
 let httpServer: ReturnType<typeof createServer> | null = null;
 let capabilityRegistry: CapabilityRegistry | undefined;
-const relayRoster = createRelayRoster();
-const relayLookupRouter = createRelayLookupRouter();
+// Throttle O(n) expiry sweeps to once per 5s on hot paths (checkin/lookup);
+// capacity caps stay unconditional. Visibility is unaffected — lookups
+// filter expired entries inline. See roster/router pruneIntervalMs.
+const relayRoster = createRelayRoster({ pruneIntervalMs: 5_000 });
+const relayLookupRouter = createRelayLookupRouter({ pruneIntervalMs: 5_000 });
 const relayControlIdentity = await loadOrCreateRelayControlIdentity(args.profileDir);
 const relayMetrics = createRelayMetrics();
 const RELAY_FORWARD_LOOKUP_REPLY_MS = 12_000;
@@ -2114,19 +2117,18 @@ try {
             try {
               const checkinPayload = parseRelayCheckinPayload(payload);
               const checkinPeerId = checkinPayload.peerId || senderPeerId;
-              const liveResv = mesh
-                .inspectCircuitRelayReservations()
-                .find((r) => r.peerId === checkinPeerId && r.expireAt > Date.now());
+              // O(1) store probe, same as the libp2p checkin path.
+              const liveExpireAt = mesh.getLiveCircuitRelayReservationExpireAt(checkinPeerId);
               relayRoster.checkin(
                 checkinPayload,
                 senderPeerId,
-                liveResv ? { reservationExpireAtMs: liveResv.expireAt } : undefined,
+                liveExpireAt !== undefined ? { reservationExpireAtMs: liveExpireAt } : undefined,
               );
               relayMetrics.recordCheckin();
               const topicCount = checkinPayload.advertisements.filter((a) => a.topicHash).length;
               if (process.env.ENVOYMESH_RELAY_VERBOSE === "1" || process.env.ENVOYMESH_RELAY_VERBOSE === "true") {
                 console.log(
-                  `[relay] direct-client checkin peer=${checkinPayload.peerId} topics=${topicCount} roster=${relayRoster.size()} hop=${liveResv ? "live" : "none"}`,
+                  `[relay] direct-client checkin peer=${checkinPayload.peerId} topics=${topicCount} roster=${relayRoster.size()} hop=${liveExpireAt !== undefined ? "live" : "none"}`,
                 );
               }
             } catch (err) {

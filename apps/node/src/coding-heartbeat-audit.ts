@@ -9,7 +9,10 @@ type AppendAudit = Pick<LocalTaskStore, "appendAuditEvent">
 
 async function append(
   taskStore: AppendAudit | null | undefined,
-  type: "coding.heartbeat.fired" | "coding.heartbeat.failed",
+  type:
+    | "coding.heartbeat.fired"
+    | "coding.heartbeat.failed"
+    | "coding.heartbeat.skipped",
   summary: string,
   outcome: "allow" | "deny" | "record",
 ): Promise<void> {
@@ -54,5 +57,21 @@ export function auditCodingHeartbeatFailed(
     "coding.heartbeat.failed",
     `coding.heartbeat.failed id=${opts.id} name=${opts.name} reason=${opts.reason}`,
     "deny",
+  )
+}
+
+/**
+ * Expected overlap (previous turn still running). Recorded — not denied —
+ * so the audit log does not accumulate a "deny" every minute a turn is on.
+ */
+export function auditCodingHeartbeatSkipped(
+  taskStore: AppendAudit | null | undefined,
+  opts: { id: string; name: string; reason: string },
+): void {
+  void append(
+    taskStore,
+    "coding.heartbeat.skipped",
+    `coding.heartbeat.skipped id=${opts.id} name=${opts.name} reason=${opts.reason}`,
+    "record",
   )
 }

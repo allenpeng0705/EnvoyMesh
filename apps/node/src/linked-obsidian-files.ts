@@ -3,7 +3,7 @@
  * Does not move, rename, or write into those trees (import/export live in knowledge-hub).
  */
 
-import { readdir, stat } from "node:fs/promises";
+import { readdir, realpath, stat } from "node:fs/promises";
 import { basename, extname, join, relative, resolve, sep } from "node:path";
 import type { LocalFileItem } from "@envoymesh/api/core";
 
@@ -111,6 +111,21 @@ export async function resolveLinkedObsidianAbsolutePath(
     if (root.label !== label) continue;
     const abs = resolve(root.absRoot, inside);
     assertInsideRoot(root.absRoot, abs);
+    // Symlink containment: the lexical check above passes for paths that
+    // traverse a symlink planted inside the vault (e.g. in a shared/synced
+    // folder). The REAL target must stay inside the real root, otherwise the
+    // read/import paths would leak files outside the linked vault.
+    try {
+      const [realRoot, realAbs] = await Promise.all([
+        realpath(root.absRoot),
+        realpath(abs),
+      ]);
+      const prefix = realRoot.endsWith(sep) ? realRoot : realRoot + sep;
+      if (realAbs !== realRoot && !realAbs.startsWith(prefix)) return null;
+    } catch {
+      // Missing/unreadable — callers treat null as "not found".
+      return null;
+    }
     return abs;
   }
   return null;

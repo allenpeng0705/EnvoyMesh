@@ -23,7 +23,7 @@ function toneClass(tone: EngineTone): string {
 export function AgentEngineHealth() {
   const t = useT();
   const nodeService = useNodeService();
-  const { nodeStatus, bonds, nodeConfig } = useNodeState();
+  const { nodeStatus, bonds = [], nodeConfig } = useNodeState();
   const [openClaw, setOpenClaw] = useState<OpenClawStatus | null>(null);
   const [harness, setHarness] = useState<EnvoyHarnessStatus | null>(null);
   const [pi, setPi] = useState<PiStatus | null>(null);

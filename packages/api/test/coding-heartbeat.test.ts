@@ -39,4 +39,17 @@ describe("coding-heartbeat (Phase 68-C6)", () => {
     expect(isValidCodingHeartbeatCron("1 2 3 4")).toBe(false)
     expect(isValidCodingHeartbeatCron("*/0 * * * *")).toBe(false)
   })
+
+  it("rejects out-of-range field integers that would silently never fire", () => {
+    expect(isValidCodingHeartbeatCron("0 0 * * *")).toBe(true)
+    expect(isValidCodingHeartbeatCron("0 9 31 12 7")).toBe(true)
+    expect(isValidCodingHeartbeatCron("99 * * * *")).toBe(false) // minute
+    expect(isValidCodingHeartbeatCron("0 24 * * *")).toBe(false) // hour
+    expect(isValidCodingHeartbeatCron("0 9 0 * *")).toBe(false) // day of month
+    expect(isValidCodingHeartbeatCron("0 9 32 * *")).toBe(false)
+    expect(isValidCodingHeartbeatCron("0 9 * 0 *")).toBe(false) // month
+    expect(isValidCodingHeartbeatCron("0 9 * 13 *")).toBe(false)
+    expect(isValidCodingHeartbeatCron("0 9 * * 8")).toBe(false) // day of week
+    expect(isValidCodingHeartbeatCron("0 9 * * 7")).toBe(true) // 7 = Sunday
+  })
 })

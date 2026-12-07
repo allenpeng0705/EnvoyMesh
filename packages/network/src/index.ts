@@ -82,7 +82,8 @@ import {
   ENVOY_DATA_PROTOCOL,
   ENVOY_MESSAGE_PROTOCOL,
 } from "./protocols.js";
-import { cidForCapabilityTopic } from "./capability-topic-cid.js";
+import { cidForCapabilityTopic, cidForSignedCapabilityRecord } from "./capability-topic-cid.js";
+import { privateKeyPemFromLibp2pKey, publicKeyPemFromPeerId } from "./libp2p-ed25519-pem.js";
 import {
   createSignedCapabilityTopicRecord,
   verifySignedCapabilityTopicRecord,
@@ -272,8 +273,7 @@ function connectionInfoFromRemoteAddr(remoteAddr: string): {
   relayPeerId?: string;
 } {
   if (remoteAddr.includes("/p2p-circuit/")) {
-    const relayMatch = remoteAddr.match(/p2p-circuit\/p2p\/([^/]+)\/p2p\//);
-    return { connected: true, direct: false, relayPeerId: relayMatch?.[1] };
+    return { connected: true, direct: false, relayPeerId: relayPeerIdFromCircuitAddr(remoteAddr) };
   }
   return { connected: true, direct: true };
 }
@@ -1371,6 +1371,7 @@ export class EnvoyMesh {
         totalConnections: 0,
         circuitPeerIds: [],
         circuitConnections: 0,
+        circuitRelayHopIds: [],
         connectedPeerIds: [],
       };
     }
@@ -1399,6 +1400,7 @@ export class EnvoyMesh {
         totalConnections: 0,
         circuitPeerIds: [],
         circuitConnections: 0,
+        circuitRelayHopIds: [],
         connectedPeerIds: [],
       };
     }
@@ -2042,6 +2044,50 @@ export class EnvoyMesh {
   }
 
   /**
+   * Expiry (ms epoch) of the peer's live circuit-relay reservation, or
+   * undefined when the peer holds none. O(1) PeerMap probe for relay
+   * checkin handlers — walking inspectCircuitRelayReservations() per
+   * checkin costs O(reservations) with per-entry toString on the hot path.
+   */
+  getLiveCircuitRelayReservationExpireAt(peerId: string): number | undefined {
+    const node = this.node;
+    if (!node || !this.options.enableRelayServer) return undefined;
+    const services = node.services as Record<string, unknown> | undefined;
+    const relay = services?.relay as
+      | {
+          reservationStore?: {
+            get?: (peer: unknown) => { expiry?: Date | number } | undefined;
+            reservations?: {
+              get?: (peer: unknown) => { expiry?: Date | number } | undefined;
+            };
+          };
+        }
+      | undefined;
+    const store = relay?.reservationStore;
+    if (!store) return undefined;
+    let pid: ReturnType<typeof peerIdFromString>;
+    try {
+      pid = peerIdFromString(peerId);
+    } catch {
+      return undefined;
+    }
+    let reservation: { expiry?: Date | number } | undefined;
+    try {
+      reservation =
+        typeof store.get === "function" ? store.get(pid) : store.reservations?.get?.(pid);
+    } catch {
+      return undefined;
+    }
+    const expireAt =
+      reservation?.expiry instanceof Date
+        ? reservation.expiry.getTime()
+        : typeof reservation?.expiry === "number"
+          ? reservation.expiry
+          : 0;
+    return expireAt > Date.now() ? expireAt : undefined;
+  }
+
+  /**
    * Eagerly dial the supplied relay multiaddrs in parallel so this node
    * establishes DIRECT connections to each relay hop as early as possible.
    *
@@ -2078,13 +2124,22 @@ export class EnvoyMesh {
         // Dial with a tight per-relay timeout — the goal is to confirm
         // reachability, not to maintain the connection (libp2p's
         // connection manager handles the long-term keepalive).
-        const c = await Promise.race([
-          node.dial(ma(addr)),
-          new Promise<never>((_, reject) =>
-            setTimeout(() => reject(new Error("relay-dial-timeout")), timeoutMs),
-          ),
-        ]);
-        return { addr, ok: true as const, conn: c };
+        // The timeout ABORTS the dial (Promise.race would abandon it and
+        // leave libp2p dialing for up to the full dial timeout, holding a
+        // dial-queue slot that priority peer dials have to wait behind).
+        const ac = new AbortController();
+        const timer = setTimeout(() => ac.abort(), timeoutMs);
+        try {
+          const c = await node.dial(ma(addr), { signal: ac.signal });
+          return { addr, ok: true as const, conn: c };
+        } catch (err) {
+          if (ac.signal.aborted) {
+            throw new Error("relay-dial-timeout");
+          }
+          throw err;
+        } finally {
+          clearTimeout(timer);
+        }
       }),
     );
     for (let i = 0; i < results.length; i += 1) {
@@ -2397,9 +2452,8 @@ export class EnvoyMesh {
       // Relay connection - extract relay peer ID from address
       const relayConn = openConns[0];
       const remoteAddr = relayConn?.remoteAddr?.toString?.() ?? "";
-      // Address format: /ip4/x.x.x.x/tcp/port/p2p-circuit/p2p/<relayPeerId>/p2p/<targetPeerId>
-      const relayMatch = remoteAddr.match(/p2p-circuit\/p2p\/([^/]+)\/p2p\//);
-      const relayPeerId = relayMatch?.[1];
+      // Standard circuit-relay-v2 format: /ip4/x/tcp/port/p2p/<relayPeerId>/p2p-circuit/p2p/<targetPeerId>
+      const relayPeerId = relayPeerIdFromCircuitAddr(remoteAddr);
 
       return { connected: true, direct: false, relayPeerId };
     } catch {
@@ -2777,11 +2831,31 @@ export class EnvoyMesh {
    * via DHT `put`, so queriers can retrieve and verify it. The signed record is also returned
    * to the caller.
    */
+  /**
+   * PEM for signing capability records with this node's own libp2p identity.
+   * Deliberately NOT cached: an in-process restart with an ephemeral key
+   * changes the node identity, and a stale cached PEM would sign records the
+   * peerId can no longer verify. The derive is microseconds per advertise.
+   */
+  private selfCapabilityRecordSigningKeyPem(): string | undefined {
+    // libp2p does not expose the private key on the Libp2p interface — it
+    // lives on the internal components object (verified: Ed25519, 64-byte
+    // libsodium raw). The explicit option wins when the caller supplied one.
+    const key =
+      this.options.libp2pPrivateKey ??
+      (this.node as { components?: { privateKey?: { type: string; raw: Uint8Array } } } | undefined)
+        ?.components?.privateKey;
+    return (key && privateKeyPemFromLibp2pKey(key)) || undefined;
+  }
+
   async provideCapabilityTopic(
     topic: string,
     options?: RoutingOptions & {
       /** PEM-encoded Ed25519 private key for signing the capability record. */
       signingKey?: string;
+      /** Sign the record with this node's own libp2p identity. Searchers verify
+       * it against the public key embedded in the provider peerId. */
+      sign?: "self";
       /** TTL in seconds for the signed record's freshness. Default: 3600 (1 hour). */
       ttlSeconds?: number;
       /** Optional org scope tag. */
@@ -2855,7 +2929,9 @@ export class EnvoyMesh {
     }
 
     let signedRecord: import("@envoymesh/protocol").SignedCapabilityTopicRecord | undefined;
-    if (options?.signingKey) {
+    const signingKeyPem =
+      options?.signingKey ?? (options?.sign === "self" ? this.selfCapabilityRecordSigningKeyPem() : undefined);
+    if (signingKeyPem) {
       const selfPeerId = this.requireNode().peerId.toString();
       const addrs = this.requireNode().getMultiaddrs();
       const primaryAddr = addrs.length > 0 ? addrs[0].toString() : `/p2p/${selfPeerId}`;
@@ -2863,19 +2939,22 @@ export class EnvoyMesh {
         topic,
         peerId: selfPeerId,
         multiaddr: primaryAddr,
-        ttlSeconds: options.ttlSeconds ?? 3600,
-        org: options.org,
-        net: options.net,
-        ver: options.ver,
-        privateKey: options.signingKey,
+        ttlSeconds: options?.ttlSeconds ?? 3600,
+        org: options?.org,
+        net: options?.net,
+        ver: options?.ver,
+        privateKey: signingKeyPem,
       });
 
-      // Also store the signed record in the DHT so queriers can retrieve it.
+      // Store the signed record in the DHT at a per-(topic, peerId) key so each
+      // provider's record is independently fetchable — a single record at the
+      // topic CID could only ever validate one publisher.
       // Use Promise.race with a hard timeout so this doesn't block indefinitely when no DHT peers are available.
+      const recordCid = await cidForSignedCapabilityRecord(topic, selfPeerId);
       const recordBytes = Buffer.from(JSON.stringify(signedRecord), "utf8");
       try {
         await Promise.race([
-          this.requireNode().contentRouting.put(cid.bytes, recordBytes, options),
+          this.requireNode().contentRouting.put(recordCid.bytes, recordBytes, options),
           new Promise((_, reject) => setTimeout(() => reject(new Error("put timeout")), 5000)),
         ]);
       } catch (err) {
@@ -2903,26 +2982,29 @@ export class EnvoyMesh {
    * libp2p {@link ContentRouting.findProviders} streams until aborted; unless `signal` is passed, this
    * method uses {@link AbortSignal.timeout} (`queryTimeoutMs`, default 20s) so the promise always settles.
    *
-   * For each provider that has a signed capability topic record in the DHT, this method
-   * fetches the record, verifies the signature using `signingPublicKey`, and sets
-   * `signedRecord` on the result if valid. If verification fails, `signedRecordInvalid` is set.
-   *
-   * If `signingPublicKey` is not provided, no verification is attempted but signed records
-   * are still included in results (unverified).
+   * When `signingPublicKey` or `verifySignedRecords` is set, a bounded post-search
+   * verification phase fetches each provider's per-(topic, peerId) record from the DHT,
+   * verifies the signature (against the override key or the key embedded in the
+   * provider's Ed25519 peerId), and sets `signedRecord` (valid) or `signedRecordInvalid`.
+   * Without either option, no record fetches are made.
    */
   async findCapabilityTopicProviders(
     topic: string,
     options?: RoutingOptions & {
       limit?: number;
       queryTimeoutMs?: number;
-      /** PEM-encoded Ed25519 public key for verifying signed capability records. */
+      /** PEM-encoded Ed25519 public key for verifying signed capability records (applies to every provider). */
       signingPublicKey?: string;
+      /** Verify each provider's signed record against the public key embedded in its Ed25519 peerId. */
+      verifySignedRecords?: boolean;
+      /** Budget for the post-search verification phase (ms). Default 5000. */
+      verifyTimeoutMs?: number;
     },
   ): Promise<CapabilityTopicProviderRecord[]> {
     this.requireDhtForCapabilityTopics();
     const cid = await cidForCapabilityTopic(topic);
-    const merged = { limit: 32, queryTimeoutMs: 20_000, ...options };
-    const { limit, queryTimeoutMs, signingPublicKey, ...routingOpts } = merged;
+    const merged = { limit: 32, queryTimeoutMs: 20_000, verifyTimeoutMs: 5_000, ...options };
+    const { limit, queryTimeoutMs, signingPublicKey, verifySignedRecords, verifyTimeoutMs, ...routingOpts } = merged;
     const signal = routingOpts.signal ?? AbortSignal.timeout(queryTimeoutMs);
     const out: CapabilityTopicProviderRecord[] = [];
     try {
@@ -2930,42 +3012,10 @@ export class EnvoyMesh {
         ...routingOpts,
         signal,
       })) {
-        const peerId = provider.id.toString();
-        const multiaddrs = provider.multiaddrs.map((ma) => ma.toString());
-
-        let signedRecord: import("@envoymesh/protocol").SignedCapabilityTopicRecord | undefined;
-        let signedRecordInvalid: true | undefined;
-
-        if (signingPublicKey) {
-          try {
-            const recordBytes = await this.requireNode().contentRouting.get(cid.bytes, {
-              ...routingOpts,
-              signal,
-            });
-            if (recordBytes) {
-              const record = JSON.parse(Buffer.from(recordBytes).toString("utf8")) as import("@envoymesh/protocol").SignedCapabilityTopicRecord;
-              // Only trust the record if the peerId matches the provider's peerId
-              if (record.peerId === peerId) {
-                const verification = verifySignedCapabilityTopicRecord(record, signingPublicKey);
-                if (verification.ok) {
-                  signedRecord = record;
-                } else {
-                  console.log(`[capability-topic] verification failed for ${peerId}: ${verification.reason}`);
-                  signedRecordInvalid = true;
-                }
-              }
-            }
-          } catch {
-            // No signed record in DHT for this provider — not an error
-          }
-        }
-
         out.push({
-          peerId,
-          multiaddrs,
+          peerId: provider.id.toString(),
+          multiaddrs: provider.multiaddrs.map((ma) => ma.toString()),
           routing: provider.routing,
-          signedRecord,
-          signedRecordInvalid,
         });
         if (out.length >= limit) {
           break;
@@ -2974,12 +3024,108 @@ export class EnvoyMesh {
     } catch (error) {
       const name = error instanceof Error ? error.name : "";
       const aborted = signal.aborted || name === "AbortError" || name === "TimeoutError";
-      if (aborted) {
-        return out;
+      if (!aborted) {
+        throw error;
+      }
+    }
+
+    // Verification runs as a bounded post-search phase: per-provider DHT GETs
+    // inside the provider loop serialize the whole search on record latency
+    // (and the findProviders signal may already be spent). Records live at
+    // per-(topic, peerId) keys so each provider's record is its own DHT entry.
+    if (signingPublicKey || verifySignedRecords) {
+      await this.verifyCapabilityTopicRecords(topic, out, {
+        signingPublicKey,
+        verifyTimeoutMs,
+      });
+    }
+    return out;
+  }
+
+  /**
+   * Post-search verification: fetch each provider's per-(topic, peerId) signed
+   * record and verify it against the peerId-embedded public key (or an explicit
+   * override key). Best-effort with bounded concurrency — failures leave the
+   * provider's signedRecord fields unset rather than failing the search.
+   */
+  private async verifyCapabilityTopicRecords(
+    topic: string,
+    providers: CapabilityTopicProviderRecord[],
+    options: { signingPublicKey?: string; verifyTimeoutMs: number },
+  ): Promise<void> {
+    if (providers.length === 0) {
+      return;
+    }
+    const node = this.requireNode();
+    const signal = AbortSignal.timeout(options.verifyTimeoutMs);
+    let next = 0;
+    const worker = async (): Promise<void> => {
+      while (next < providers.length && !signal.aborted) {
+        const provider = providers[next++]!;
+        try {
+          const publicKeyPem = options.signingPublicKey ?? publicKeyPemFromPeerId(provider.peerId);
+          if (!publicKeyPem) {
+            continue;
+          }
+          const recordCid = await cidForSignedCapabilityRecord(topic, provider.peerId);
+          const recordBytes = await node.contentRouting.get(recordCid.bytes, { signal });
+          if (!recordBytes) {
+            continue;
+          }
+          const record = JSON.parse(
+            Buffer.from(recordBytes).toString("utf8"),
+          ) as import("@envoymesh/protocol").SignedCapabilityTopicRecord;
+          // Defense in depth: the record must name this provider and topic.
+          if (record.peerId !== provider.peerId || record.topic !== topic) {
+            continue;
+          }
+          const verification = verifySignedCapabilityTopicRecord(record, publicKeyPem);
+          if (verification.ok) {
+            provider.signedRecord = record;
+          } else {
+            console.log(`[capability-topic] verification failed for ${provider.peerId}: ${verification.reason}`);
+            provider.signedRecordInvalid = true;
+          }
+        } catch {
+          // No usable record for this provider — not an error.
+        }
+      }
+    };
+    const workerCount = Math.min(4, providers.length);
+    await Promise.all(Array.from({ length: workerCount }, () => worker()));
+  }
+
+  /**
+   * Typed wrapper around libp2p `peerRouting.findPeer` so callers never
+   * reach into private node internals. Returns `undefined` when peer routing
+   * is unavailable (DHT disabled); rejects when routing exists but the peer
+   * cannot be found within `timeoutMs`.
+   */
+  async findPeer(
+    peerId: string,
+    options?: { timeoutMs?: number },
+  ): Promise<{ peerId: string; multiaddrs: string[] } | undefined> {
+    const node = this.node as { peerRouting?: { findPeer(id: unknown, opts?: unknown): Promise<any> } } | undefined;
+    if (!node?.peerRouting) {
+      return undefined;
+    }
+    let found: any;
+    try {
+      found = await node.peerRouting.findPeer(peerIdFromString(peerId), {
+        timeout: options?.timeoutMs ?? 10_000,
+      });
+    } catch (error) {
+      // No routers registered (DHT disabled) — "routing unavailable", not
+      // "peer not found"; callers fall back to direct dial / local seeds.
+      if (error instanceof Error && error.name === "NoPeerRoutersError") {
+        return undefined;
       }
       throw error;
     }
-    return out;
+    return {
+      peerId: found.id.toString(),
+      multiaddrs: (found.multiaddrs ?? []).map((addr: { toString(): string }) => addr.toString()),
+    };
   }
 
   get enabledFeatures(): string[] {
@@ -5299,7 +5445,13 @@ export {
   type EnvoyPeerKind,
   type EnvoyPeerProductId,
 } from "./peer-product.js";
-export { CAPABILITY_TOPIC_NAMESPACE, cidForCapabilityTopic } from "./capability-topic-cid.js";
+export {
+  CAPABILITY_TOPIC_NAMESPACE,
+  CAPABILITY_RECORD_NAMESPACE,
+  cidForCapabilityTopic,
+  cidForSignedCapabilityRecord,
+} from "./capability-topic-cid.js";
+export { privateKeyPemFromLibp2pKey, publicKeyPemFromPeerId } from "./libp2p-ed25519-pem.js";
 export { expandListenAddressesWithQuic, quicListenFromTcpListen } from "./quic-listen.js";
 export {
   buildSyntheticRelayCircuitHints,
@@ -5309,6 +5461,7 @@ export {
   preferPublicHopCircuitCandidates,
   prioritizeCircuitDialHints,
   relayCircuitToPeer,
+  relayPeerIdFromCircuitAddr,
 } from "./relay-circuit-hints.js";
 export {
   buildConfiguredRelayCircuitListenAddrs,
@@ -5320,6 +5473,7 @@ import {
   isPrivateRelayHopCircuitDialHint,
   preferPublicHopCircuitCandidates,
   prioritizeCircuitDialHints,
+  relayPeerIdFromCircuitAddr,
 } from "./relay-circuit-hints.js";
 export { CapabilityRegistry, type CapabilityRegistryOptions, type CapabilityRegistryVerbosity } from "./capability-registry.js";
 

@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { AgentNetworkSettingsModal } from "../../src/components/AgentNetworkSettingsModal.js";
 import {
+  AgentNetworkTestSection,
   FleetManifestSection,
   WorkersStatusSection,
 } from "../../src/components/views/settings/agent-network-sections.js";
@@ -31,6 +32,9 @@ const refreshAgentNetworkWorkers = vi.fn();
 const ensureFleetWorkersJoinAndLease = vi.fn();
 const requestAgentCard = vi.fn();
 const refreshNodeConfig = vi.fn();
+const agentNetworkDiagnosticsSnapshot = vi.fn();
+const agentNetworkSimulate = vi.fn();
+const agentNetworkExportDiagnostics = vi.fn();
 
 let nodeConfig: Record<string, unknown> = { modelProviders: { mode: "mock", modelName: "test-model" } };
 
@@ -49,6 +53,9 @@ const mockNodeService = partialNodeService({
   refreshAgentNetworkWorkers,
   ensureFleetWorkersJoinAndLease,
   requestAgentCard,
+  agentNetworkDiagnosticsSnapshot,
+  agentNetworkSimulate,
+  agentNetworkExportDiagnostics,
   on: vi.fn(() => () => {}),
 });
 
@@ -123,6 +130,23 @@ beforeEach(() => {
     peers: [],
   });
   requestAgentCard.mockResolvedValue({ ok: true });
+  agentNetworkDiagnosticsSnapshot.mockResolvedValue({
+    at: "2024-01-01T00:00:00.000Z",
+    joinEnabled: false,
+    localFeatures: [],
+    workers: [],
+    warnings: [],
+  });
+  agentNetworkSimulate.mockResolvedValue({
+    simulationId: "an_sim_test",
+    mode: "readiness",
+    at: "2024-01-01T00:00:00.000Z",
+    noSpend: true,
+    summary: "Readiness check complete.",
+    candidates: [],
+    warnings: [],
+  });
+  agentNetworkExportDiagnostics.mockResolvedValue({ json: "{}" });
 });
 
 afterEach(() => {
@@ -343,6 +367,63 @@ describe("WorkersStatusSection", () => {
     fireEvent.click(ensure);
     await waitFor(() => {
       expect(ensureFleetWorkersJoinAndLease).toHaveBeenCalled();
+    });
+  });
+});
+
+describe("AgentNetworkTestSection", () => {
+  it("shows the no-spend copy and runs a readiness simulation", async () => {
+    agentNetworkDiagnosticsSnapshot.mockResolvedValue({
+      at: "2024-01-01T00:00:00.000Z",
+      joinEnabled: true,
+      localFeatures: [],
+      workers: [
+        {
+          peerId: "peer_worker_1",
+          ownerId: "envoy:owner:worker",
+          membershipOk: true,
+          leaseReady: true,
+          runtimeReady: true,
+          exclusionReasons: [],
+        },
+      ],
+      warnings: [],
+    });
+    agentNetworkSimulate.mockResolvedValue({
+      simulationId: "an_sim_test",
+      mode: "readiness",
+      at: "2024-01-01T00:00:00.000Z",
+      noSpend: true,
+      summary: "Readiness: 1/1 workers ready.",
+      candidates: [{ peerId: "peer_worker_1", exclusionReasons: [] }],
+      warnings: [],
+    });
+    agentNetworkExportDiagnostics.mockResolvedValue({ json: "{\"ok\":true}" });
+
+    renderWithI18n(<AgentNetworkTestSection />);
+    expect(screen.getByText("Test Agent Network")).toBeDefined();
+    expect(screen.getByText(/no work sent, no model spend/)).toBeDefined();
+    fireEvent.click(screen.getByText("Run simulation"));
+    await waitFor(() => {
+      expect(agentNetworkSimulate).toHaveBeenCalledWith({ mode: "readiness" });
+    });
+    expect(
+      await screen.findByText(/Readiness: 1\/1 workers ready\. · workers=1 · join=on/),
+    ).toBeDefined();
+    expect(await screen.findByText(/"ok":true/)).toBeDefined();
+  });
+
+  it("passes a trimmed goal to dry-plan", async () => {
+    renderWithI18n(<AgentNetworkTestSection />);
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "dry-plan" } });
+    const goal = await screen.findByPlaceholderText("e.g. Summarize last week’s notes");
+    fireEvent.change(goal, { target: { value: "  map code owners  " } });
+    fireEvent.click(screen.getByText("Run simulation"));
+    await waitFor(() => {
+      expect(agentNetworkSimulate).toHaveBeenCalledWith({
+        mode: "dry-plan",
+        goal: "map code owners",
+      });
     });
   });
 });

@@ -10,6 +10,29 @@ export type VoiceNoteCapture = {
 
 const DEFAULT_MAX_SECONDS = 120;
 
+/**
+ * MIME candidates in preference order. Chromium records webm/opus;
+ * Safari/WKWebView (the Tauri shell on macOS) cannot record webm and uses
+ * audio/mp4 instead. Returns undefined when nothing matches so the
+ * MediaRecorder constructor can fall back to the browser default.
+ */
+const VOICE_MIME_CANDIDATES = [
+  "audio/webm;codecs=opus",
+  "audio/webm",
+  "audio/mp4",
+  "audio/aac",
+];
+
+export function pickSupportedVoiceMimeType(): string | undefined {
+  if (
+    typeof MediaRecorder === "undefined" ||
+    typeof MediaRecorder.isTypeSupported !== "function"
+  ) {
+    return undefined;
+  }
+  return VOICE_MIME_CANDIDATES.find((candidate) => MediaRecorder.isTypeSupported(candidate));
+}
+
 type BrowserSpeechRecognition = {
   continuous: boolean;
   interimResults: boolean;
@@ -144,13 +167,32 @@ export function useVoiceNoteRecorder(options?: {
       return;
     }
 
+    let stream: MediaStream;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      mediaStreamRef.current = stream;
-      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-        ? "audio/webm;codecs=opus"
-        : "audio/webm";
-      const recorder = new MediaRecorder(stream, { mimeType });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      // getUserMedia failed — permission denied or no input device.
+      onError?.("micDenied");
+      return;
+    }
+    mediaStreamRef.current = stream;
+
+    const mimeType = pickSupportedVoiceMimeType();
+    let recorder: MediaRecorder;
+    try {
+      recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
+    } catch {
+      // No supported container/codec (e.g. webm on Safari) — this is NOT a
+      // mic-permission problem; report it accurately.
+      stream.getTracks().forEach((track) => track.stop());
+      mediaStreamRef.current = null;
+      onError?.("recordingUnsupported");
+      return;
+    }
+
+    try {
       mediaRecorderRef.current = recorder;
       audioChunksRef.current = [];
       transcriptionRef.current = "";
@@ -184,7 +226,15 @@ export function useVoiceNoteRecorder(options?: {
             }
           }
           if (final) {
-            transcriptionRef.current = final;
+            // `final` holds only the segments finalized since the last event
+            // (results before event.resultIndex are unchanged) — append, do
+            // not overwrite, or multi-sentence notes keep only their tail.
+            const chunk = final.trim();
+            if (chunk) {
+              transcriptionRef.current = transcriptionRef.current
+                ? `${transcriptionRef.current} ${chunk}`
+                : chunk;
+            }
           }
         };
         recognition.start();
