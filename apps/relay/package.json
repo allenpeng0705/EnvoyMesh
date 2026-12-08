@@ -1,6 +1,6 @@
 {
   "name": "@envoymesh/relay",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "private": true,
   "scripts": {
@@ -10,10 +10,10 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
-    "@envoymesh/api": "1.0.0",
-    "@envoymesh/identity": "1.0.0",
-    "@envoymesh/network": "1.0.0",
-    "@envoymesh/protocol": "1.0.0",
+    "@envoymesh/api": "1.0.1",
+    "@envoymesh/identity": "1.0.1",
+    "@envoymesh/network": "1.0.1",
+    "@envoymesh/protocol": "1.0.1",
     "@libp2p/utils": "^7.0.0",
     "ws": "^8.20.0"
   },

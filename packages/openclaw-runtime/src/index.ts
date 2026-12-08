@@ -219,7 +219,7 @@ export class OpenClawRuntime {
       const handshake = JSON.stringify({
         type: "hello",
         protocol: "envoy-openclaw/1.0",
-        envoyVersion: "1.0.0",
+        envoyVersion: "1.0.1",
         tools: "ENVOY_TOOL_CATALOG",
         // Inherit EnvoyMesh's LLM config so user only configures once
         modelConfig: this.config.modelConfig ?? null,

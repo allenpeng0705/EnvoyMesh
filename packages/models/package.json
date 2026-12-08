@@ -1,6 +1,6 @@
 {
   "name": "@envoymesh/models",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "main": "./dist/src/index.js",
   "types": "./dist/src/index.d.ts",
@@ -11,8 +11,8 @@
     }
   },
   "dependencies": {
-    "@envoymesh/api": "1.0.0",
-    "@envoymesh/protocol": "1.0.0",
+    "@envoymesh/api": "1.0.1",
+    "@envoymesh/protocol": "1.0.1",
     "zod": "^4.3.6"
   }
 }

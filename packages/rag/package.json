@@ -1,6 +1,6 @@
 {
   "name": "@envoymesh/rag",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "main": "./dist/src/index.js",
   "types": "./dist/src/index.d.ts",
@@ -15,7 +15,7 @@
     }
   },
   "dependencies": {
-    "@envoymesh/api": "1.0.0",
+    "@envoymesh/api": "1.0.1",
     "hnswlib-node": "^3.0.0"
   }
 }

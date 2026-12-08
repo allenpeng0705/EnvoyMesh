@@ -1,6 +1,6 @@
 {
   "name": "@envoymesh/host-connect",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "main": "./dist/src/index.js",
   "types": "./dist/src/index.d.ts",
@@ -14,7 +14,7 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@envoymesh/protocol": "1.0.0",
+    "@envoymesh/protocol": "1.0.1",
     "ws": "^8.20.0"
   },
   "devDependencies": {

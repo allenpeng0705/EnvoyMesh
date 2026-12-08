@@ -1,6 +1,6 @@
 {
   "name": "@envoymesh/mobile-identity",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "main": "./dist/src/index.js",
   "types": "./dist/src/index.d.ts",
@@ -8,11 +8,11 @@
     ".": "./dist/src/index.js"
   },
   "dependencies": {
-    "@envoymesh/protocol": "1.0.0",
+    "@envoymesh/protocol": "1.0.1",
     "@noble/curves": "^1.9.0",
     "@noble/hashes": "^1.8.0"
   },
   "devDependencies": {
-    "@envoymesh/identity": "1.0.0"
+    "@envoymesh/identity": "1.0.1"
   }
 }
