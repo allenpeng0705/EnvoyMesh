@@ -2582,13 +2582,32 @@ Use this when adding or promoting a harness in `packages/api/src/coding-provider
 - `[x]` China CDN path: versionless `download.envoymesh.cn/EnvoyMesh/strata-control-*` first when region=cn (sha skipped for that host only); objects uploaded 2026-12-09
 - `[x]` Gated real-hardware e2e (`STRATA_E2E=1`) — file shipped; upstream v0.2.29 source review closed the live-probe questions that blocked ship (envelope top-level passthrough, `plan.download.gb`, JSON-mode progress = none → dir-size poll — design doc §16); hermetic install E2E + `npm run test:dev` green; mac/Windows engine paths reviewed (argv-only/`windowsHide`/`.exe`/zip-via-tar) — live archive download remains an ops checklist item when the network can pull ~44 MB, not a code gate; **full-flow hardware sign-off** stays on the release checklist (needs a Windows box + unthrottled CDN), not Phase 71 code
 - `[ ]` macOS CDN Install Strata smoke + Windows full-flow sign-off (release checklist)
-- `[ ]` Commit + desktop release so CDN / uninstall / update reach installed users
+- `[x]` Landed in git (`6501e2d2` + audit-type follow-up); desktop release / push still open
+
+---
+
+## Phase EA — EH as built-in Ext Agent; Pi optional (unbundled)
+
+**Status:** `[ ]` Design drafted — await product lock  
+**Design:** [eh-builtin-ext-agent-design.md](./eh-builtin-ext-agent-design.md)
+
+**Problem:** Pi was the OOTB Ext Agent (bundled ~170 MB). Envoy Harness already ships for Coding. Keeping both as built-ins is redundant for the “one built-in Ext Agent” goal.
+
+**Direction:** Wire EH as default Ext Agent (chat-safe / tools denied on that path); stop shipping `resources/pi`; keep Pi supported when CLI is user-installed.
+
+- `[ ]` EA-0 Product lock (§7 defaults) + permission auto-deny spike
+- `[ ]` EA-1 EH Ext backend + `DEFAULT_EXT_AGENTS` + bridge wire
+- `[ ]` EA-2 Unbundle Pi from full desktop builds
+- `[ ]` EA-3 Optional-Pi UX (Settings / Coding demote)
+- `[ ]` EA-4 EnvoyGo copy + AN second-doctor fallback
+- `[ ]` EA-5 Release notes / size check
 
 ---
 
 ## Changelog (this document)
 | Date | Change |
 |------|--------|
+| 2026-12-09 | **Phase EA designed.** [eh-builtin-ext-agent-design.md](./eh-builtin-ext-agent-design.md): evaluate EH vs Pi for Ext Agent; EH becomes built-in Ext Agent (chat-safe); Pi optional unbundled. |
 | 2026-12-09 | **Phase 71 designed.** [envoy-local-strata.md](./envoy-local-strata.md): Strata (MIT, llama.cpp-derived, OpenAI-compatible) as an opt-in Envoy Local engine tier — all download/install in EnvoyMesh code (pinned `strata-control` archives, no installer scripts, nothing vendored), borrowed-engine lifecycle over the `strata` CLI, provider auto-register but **manually selected only** (no automatic fallback), **manual per-model downloads** with a hardware-fit picker, all four upstream families, macOS/Linux/Windows; embeddings stay on llama.cpp. |
 | 2026-11-27 | **Phase 70 OV-DL** — managed OpenViking download-on-enable (Docker/venv under profileDir); Settings installing poll + Retry; BYO when endpoint set. |
 | 2026-11-27 | **Phase 70 OV** — session reuse + BYO fixes (no false installing; session survive re-apply); Wave OV-DL design expanded. |

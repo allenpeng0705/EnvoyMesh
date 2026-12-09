@@ -82,6 +82,7 @@ apps/envoygo/lib/l10n/untranslated.json
 !/docs/roadmap.md
 !/docs/implementation-plan.md
 !/docs/family-harness-alignment-design.md
+!/docs/eh-builtin-ext-agent-design.md
 !/docs/evidence
 /docs/evidence/*
 !/docs/evidence/social-rpc-defaults.md
