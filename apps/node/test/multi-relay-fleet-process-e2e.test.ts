@@ -71,6 +71,7 @@ describe("E2E Phase 46 multi-relay fleet (spawned apps/relay processes)", () => 
           { enabled: true, addr: b.addr },
         ],
         bootstrapPeers: [],
+        allowPrivateLanTargets: true,
       });
       expect(targets).toEqual(expect.arrayContaining([a.addr, b.addr]));
 
@@ -83,6 +84,7 @@ describe("E2E Phase 46 multi-relay fleet (spawned apps/relay processes)", () => 
             { enabled: true, addr: a.addr },
             { enabled: true, addr: b.addr },
           ],
+          allowPrivateLanTargets: true,
         },
         { healthIntervalMs: 15_000 },
       );
@@ -97,7 +99,10 @@ describe("E2E Phase 46 multi-relay fleet (spawned apps/relay processes)", () => 
 
       await warmAndWatchRelayReservations(
         home,
-        { configuredRelays: [{ enabled: true, addr: b.addr }] },
+        {
+          configuredRelays: [{ enabled: true, addr: b.addr }],
+          allowPrivateLanTargets: true,
+        },
         { healthIntervalMs: 15_000 },
       );
       await waitFor(() => home.hasLiveRelayReservation() === true, 60_000, "home on B");

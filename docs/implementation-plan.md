@@ -47,6 +47,7 @@ Maintenance: flip checkboxes when shipping; add one **Changelog** row; refresh *
 - [Phase 68 — Coding tab](#phase-68--coding-tab-social--envoygo)
 - [Phase 69 — Dual-mode EnvoyAI autonomy](#phase-69--dual-mode-envoyai-autonomy-chat--background)
 - [Phase 70 — Context Memory](#phase-70--context-memory-envoy-native--optional-openviking)
+- [Phase 71 — Envoy Local Strata tier](#phase-71--envoy-local-strata-engine-tier-big-local-models)
 - [Changelog](#changelog-this-document)
 
 ## Current direction
@@ -2522,9 +2523,73 @@ Use this when adding or promoting a harness in `packages/api/src/coding-provider
 
 ---
 
+## Phase 71 — Envoy Local Strata engine tier (big local models)
+
+**Status:** `[~]` Code complete (71A–71E + 71F hardening); release + 3-platform hardware sign-off open  
+**Design:** [envoy-local-strata.md](./envoy-local-strata.md)
+
+**Problem:** Envoy Local's llama.cpp tier tops out at small edge GGUFs (0.8–9B). Users with real GPUs who want a big local brain (12+ GB VRAM class MoE models) have no one-click path — and Strata (MIT, llama.cpp-derived, OpenAI-compatible) only runs its own model families, so it must be a *separate, opt-in* engine tier, not a swap of the existing sidecar.
+
+**Hard rules:**
+- **Never package** any Strata binary/engine/model; **all download/install happens in EnvoyMesh code** — CLI bootstrapped post-install by our own downloader. **GitHub/proxy** path: pinned SHA256, fail-closed. **China operator CDN** (`download.envoymesh.cn/EnvoyMesh/strata-control-<platform>.*`, versionless): HTTPS allowlist + size/binary checks only so ops can overwrite the site without an app release. Upstream `install.sh`/`install.ps1` is never executed.
+- **Orchestrate `strata` CLI** — per-GPU engine resolution, signed engines, and model preparation stay upstream; lifecycle is borrowed-engine (health probes only, never kill pids; stop/restart via CLI).
+- **Auto-register, manually selected only** — provider entry appears on serve; inference uses Strata *only* when the user selects it (no automatic fallback participation, unlike the llama.cpp tier; cloud/Ollama always win).
+- **Nothing downloads itself** — CLI install brings no model; model downloads are explicit per-model user actions (no default-GGUF auto-download); picker defaults to models that fit the current hardware.
+- **Embeddings stay on llama.cpp** (Strata has no `/v1/embeddings`); embed sidecar untouched.
+- **Localization is all-or-nothing**: node emits error **kinds + params only** (never English copy); every user-facing string — card states, buttons, confirms, error mapper (`friendlyStrataError` in `display.ts`) — lands in all **7 locales** (`*-settings-ai.ts`); gap-audit enforces.
+- **Platform parity**: macOS **and** Windows run *every* step (install → download → serve → select → update → uninstall), verified per milestone; a degraded flow on either OS is a ship blocker.
+- Locked (2026-12-09): all four upstream families; macOS + Linux + Windows at once; port base **18792**; EnvoyGo optional UI may land but ships in a future mobile release.
+
+### 71A — CLI adapter + catalog + status `[x]` (2026-12-09)
+
+- `[x]` Port `18792` in `service-ports.ts` (+ offset/env)
+- `[x]` `envoy-local-strata-cli.ts` (absolute-path resolution, argv-array spawn, JSON `error.code` parsing, exit-0 error parsing, env allowlist `HF_ENDPOINT`/`STRATA_SOURCE`/`MODELSCOPE_ENDPOINT`/`STRATA_UPDATE_FEED`) + `envoy-local-strata-manifest.ts` (pinned tag + per-platform archive SHA256)
+- `[x]` `envoy-local-strata-catalog.ts` (families + platform exclusions + `envoy-local-hw` fit)
+- `[x]` API types (`packages/api/envoy-local-strata.ts`) + `envoyLocal.strata` config subtree + `normalizeEnvoyLocalStrataConfig`; `getEnvoyLocalStrataStatus` wired through node-service + ws-protocol + useNodeService; fake-CLI unit tests
+- `[ ]` Run the §16 live CLI probe on macOS + Windows dev machines (idle-unload defaults, download-progress JSON fields, `update --check --output json` schema) and record results in the design doc — **ops / release checklist** (gated `STRATA_E2E=1`)
+
+### 71B — CLI bootstrap `[x]` (2026-12-09)
+
+- `[x]` `envoy-local-strata-install.ts`: `strata-control` archive download (CDN-first when region=cn; GitHub/proxy SHA256 fail-closed) → atomic unpack into runtime root → absolute-path registration → version probe (no installer-script execution)
+- `[x]` `installEnvoyLocalStrata` / `cancelEnvoyLocalStrataInstall`; hash-mismatch refusal test; macOS + Windows manual smoke (parity rule), Linux optional early — hermetic E2E tests (real tar.gz over local HTTP, mocked pin); manual smoke deferred to 71F sign-off
+
+### 71C — Model lifecycle `[x]` (2026-12-09)
+
+- `[x]` download/start/stop/set-active via `strata launch` (`--data-dir` under shared runtime root; `--port 18792`; `--access local`; `--vision off`) — download **only** on explicit user pick; no implicit download on install/enable/boot; engine updates via `strata update --check` / `--no-control` (CLI stays manifest-pinned) — restart = stop+start (UI composes); engine update RPCs deferred to 71F live-CLI probe
+- `[x]` Disk pre-flight gate (`--plan` size + headroom ×1.15, skips when the plan shape is unknown) before Download arms; `disk-insufficient` kind with `requiredBytes`/`freeBytes` params (friendly copy lands in 71E)
+- `[x]` Key generated once (random 48-hex, persisted), then pinned via `--api-key <stored>` on every launch (never `--new-key` rotation); readiness probe `GET /v1/models` with Bearer (sleeping = models list empty; 401 = borrowed engine under another product's key); 503 + `Retry-After` wait-and-retry up to a 600 s deadline
+- `[x]` Cancel (SIGTERM the child, partial pack stays for upstream resume) + error taxonomy (exit-0 `no-engine` → platform-unsupported, cli-error code passthrough, timeout, disk-insufficient, engine-busy)
+- `[x]` `uninstallEnvoyLocalStrataModel` node-side (stop-if-serving → `strata models remove --family` → clear selection); RPCs (`download/start/stop/uninstall/set-active/cancel-download`) wired through node-service + ws-protocol + useNodeService + direct-call-client, all owner-only
+
+### 71D — Provider auto-register + manual-select `[x]` (2026-12-09)
+
+- `[x]` `envoy-local-strata` preset in `model-provider-presets.ts` (openai-compatible, :18792, hidden from the generic picker like `envoy-local`); **never** set active by the node, **no** automatic fallback participation (cloud-first resolver treats it as an explicit external selection); "Use Strata now" = `registerEnvoyLocalStrataProvider` (owner-only; persists preset + endpoint + pinned key + served model id; `updateNodeConfig` fires the OpenClaw reload)
+- `[x]` Selected-but-stopped → **fast failure**: no on-demand auto-start exists for Strata (loopback refusal is instant; friendly copy lands in 71E); boot start only when `enabled && packReady && activeFamilyId` (`packReady` set on first successful download+serve, cleared on selection change / active-pack removal — boot never downloads); stop-on-quit via `haltEnvoyLocalStrataChild` when we started it; upstream 503+`Retry-After` → one wait-and-retry in `createOpenAiProvider`, **loopback endpoints only** (cloud fail-fast unchanged)
+- `[x]` Entry-deletion detection on status tick: `providerSelected` flag (serving + false → `Not registered` in 71E UI); `registerEnvoyLocalStrataProvider` manual restore (never auto-recreated)
+
+### 71E — Settings UI + i18n `[x]` (2026-12-09)
+
+- `[x]` "Strata — big local models" card in SettingsAITab (install/progress/picker/serve/errors/uninstall) — own component `StrataSettingsCard.tsx` (SettingsAITab is at the module-size ceiling); 1s status poll while `operationInProgress`; 12 component tests
+- `[x]` `friendlyStrataError` kind→copy mapper in `display.ts` (node sends kinds + params only) + shared `formatBytes`; machine params stay in a verbose line under the headline
+- `[x]` Download-region selector mirroring the llama tier (`auto` / `cn` / `global`) via dedicated `setEnvoyLocalStrataDownloadRegion` RPC (owner-only; merge-safe config patch — generic updateNodeConfig would clobber the nested subtree)
+- `[x]` **Every** new string in all 7 locales in `*-settings-ai.ts` (states, buttons, confirms, sleeping/borrowed badges as text); i18n-gap-audit green after de/fr/it cognate fixes (`ca. {size}`, `Automatisch`, …)
+
+### 71F — Hardening `[~]`
+
+- `[x]` Audit events (install/download/start/stop/register/uninstall/update/error; no key, no payloads)
+- `[x]` Borrowed-engine edges (own-Strata adopt vs confirm-restart; second-product adopt)
+- `[x]` Full CLI uninstall (`uninstallEnvoyLocalStrata({deleteModels})`) + engine update lane (`checkEnvoyLocalStrataUpdate` / `updateEnvoyLocalStrata` with `--no-control`)
+- `[x]` China CDN path: versionless `download.envoymesh.cn/EnvoyMesh/strata-control-*` first when region=cn (sha skipped for that host only); objects uploaded 2026-12-09
+- `[x]` Gated real-hardware e2e (`STRATA_E2E=1`) — file shipped; upstream v0.2.29 source review closed the live-probe questions that blocked ship (envelope top-level passthrough, `plan.download.gb`, JSON-mode progress = none → dir-size poll — design doc §16); hermetic install E2E + `npm run test:dev` green; mac/Windows engine paths reviewed (argv-only/`windowsHide`/`.exe`/zip-via-tar) — live archive download remains an ops checklist item when the network can pull ~44 MB, not a code gate; **full-flow hardware sign-off** stays on the release checklist (needs a Windows box + unthrottled CDN), not Phase 71 code
+- `[ ]` macOS CDN Install Strata smoke + Windows full-flow sign-off (release checklist)
+- `[ ]` Commit + desktop release so CDN / uninstall / update reach installed users
+
+---
+
 ## Changelog (this document)
 | Date | Change |
 |------|--------|
+| 2026-12-09 | **Phase 71 designed.** [envoy-local-strata.md](./envoy-local-strata.md): Strata (MIT, llama.cpp-derived, OpenAI-compatible) as an opt-in Envoy Local engine tier — all download/install in EnvoyMesh code (pinned `strata-control` archives, no installer scripts, nothing vendored), borrowed-engine lifecycle over the `strata` CLI, provider auto-register but **manually selected only** (no automatic fallback), **manual per-model downloads** with a hardware-fit picker, all four upstream families, macOS/Linux/Windows; embeddings stay on llama.cpp. |
 | 2026-11-27 | **Phase 70 OV-DL** — managed OpenViking download-on-enable (Docker/venv under profileDir); Settings installing poll + Retry; BYO when endpoint set. |
 | 2026-11-27 | **Phase 70 OV** — session reuse + BYO fixes (no false installing; session survive re-apply); Wave OV-DL design expanded. |
 | 2026-11-27 | **Phase 70 opened** — Context Memory design (`context-memory-design.md`); native-first + optional OV. |

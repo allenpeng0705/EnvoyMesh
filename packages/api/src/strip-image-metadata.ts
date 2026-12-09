@@ -67,7 +67,11 @@ export function stripPngMetadata(bytes: Uint8Array): Uint8Array {
       bytes[offset + 6]!,
       bytes[offset + 7]!,
     );
-    const chunkTotal = 12 + length + 4;
+    // Chunk layout: length(4) + type(4) + data(length) + CRC(4) = length + 12.
+    // (Was `12 + length + 4`, double-counting the CRC — every real PNG lost
+    // IDAT/IEND and corrupted. The old unit fixtures encoded the same wrong
+    // layout, which is why only the e2e's real PNG caught it.)
+    const chunkTotal = 12 + length;
     if (chunkTotal <= 0 || offset + chunkTotal > bytes.length) break;
     if (!drop.has(type)) {
       chunks.push(bytes.subarray(offset, offset + chunkTotal));

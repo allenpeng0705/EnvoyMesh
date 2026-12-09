@@ -1,6 +1,6 @@
 {
   "name": "@envoymesh/agent-adapter",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -14,7 +14,7 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@envoymesh/protocol": "1.0.1"
+    "@envoymesh/protocol": "1.0.2"
   },
   "devDependencies": {}
 }

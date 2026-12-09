@@ -95,6 +95,7 @@ import {
 } from "@envoymesh/api";
 import { resolveEmbeddingConfig } from "@envoymesh/rag/embedding-resolver";
 import { useEnvoyLocalEmbedReadiness } from "../../hooks/useEnvoyLocalEmbedReadiness.js";
+import { StrataSettingsCard } from "./settings/StrataSettingsCard.js";
 import { waitForEnvoyLocalIdle } from "../../lib/envoy-local-wait.js";
 import { friendlyEmbedError, friendlyKbError } from "../../lib/display.js";
 import { localizeEnvoyLocalDownloadProgress } from "../../lib/localize-envoy-local-progress.js";
@@ -4599,6 +4600,10 @@ export function SettingsAITab() {
       <section className="settings-section">
         <EnvoyLocalSettings refreshNodeConfig={refreshNodeConfig} />
       </section>
+
+      {/* Phase 71 — Strata engine for big local models (own card; the Envoy
+          Local section above is already near the module-size ceiling). */}
+      <StrataSettingsCard />
 
       <section className="settings-section" data-testid="settings-coding-agents">
         <h4>{t("settings.ai.codingAgents.heading", "Coding tools")}</h4>

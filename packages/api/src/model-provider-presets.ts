@@ -308,6 +308,21 @@ export const MODEL_PROVIDER_PRESETS: readonly ModelProviderPreset[] = [
     localOnly: true,
   },
   {
+    // Phase 71 — Strata engine tier (strata-control CLI + model packs).
+    // Default port matches service-ports ENVOY_LOCAL_STRATA_PORT_BASE (18792).
+    // Manually selected only ("Use Strata now") — never an inference fallback.
+    id: "envoy-local-strata",
+    label: "Envoy Local Strata",
+    mode: "openai-compatible",
+    defaultEndpoint: "http://127.0.0.1:18792/v1",
+    models: [],
+    openclawProviderId: "openai-compatible",
+    openclawApi: "openai-completions",
+    endpointEditable: true,
+    endpointPlaceholder: "http://127.0.0.1:18792/v1",
+    localOnly: true,
+  },
+  {
     id: "litellm",
     label: "LiteLLM",
     mode: "litellm",
@@ -541,6 +556,8 @@ export function listModelProviderPresets(opts?: {
   return MODEL_PROVIDER_PRESETS.filter((p) => {
     // Envoy Local is managed in Settings → AI → Envoy Local, not this picker.
     if (p.id === "envoy-local") return false
+    // Strata is managed in Settings → AI → Strata ("Use Strata now"), not here.
+    if (p.id === "envoy-local-strata") return false
     return includeLocal || !p.localOnly
   })
 }

@@ -204,4 +204,50 @@ describe("model-provider-presets", () => {
       "envoy-local",
     )
   })
+
+  it("keeps envoy-local-strata defined but hidden from the picker", () => {
+    const preset = getModelProviderPreset("envoy-local-strata")
+    expect(preset?.localOnly).toBe(true)
+    expect(preset?.mode).toBe("openai-compatible")
+    expect(preset?.defaultEndpoint).toBe("http://127.0.0.1:18792/v1")
+    expect(listModelProviderPresets().map((p) => p.id)).not.toContain("envoy-local-strata")
+    expect(listModelProviderPresets({ includeLocal: true }).map((p) => p.id)).not.toContain(
+      "envoy-local-strata",
+    )
+  })
+
+  it("infers the envoy-local-strata preset from presetId", () => {
+    expect(
+      inferModelProviderPreset({
+        mode: "openai-compatible",
+        presetId: "envoy-local-strata",
+        endpoint: "http://127.0.0.1:18792/v1",
+      }).id,
+    ).toBe("envoy-local-strata")
+  })
+
+  it("a manually selected Strata is usable but never the local fallback", () => {
+    // Usable as an explicit selection…
+    expect(
+      hasUsableModelProvider({
+        mode: "openai-compatible",
+        presetId: "envoy-local-strata",
+        modelName: "Inkling-2-Mini",
+        endpoint: "http://127.0.0.1:18792/v1",
+        apiKey: "k",
+      }),
+    ).toBe(true)
+    // …and resolveEffectiveModelProviders must not substitute Strata for the
+    // llama local fallback — only envoy-local wins via preferLocal.
+    const effective = resolveEffectiveModelProviders(
+      {
+        mode: "openai-compatible",
+        presetId: "envoy-local-strata",
+        modelName: "Inkling-2-Mini",
+        endpoint: "http://127.0.0.1:18792/v1",
+      },
+      { preferLocal: true, endpoint: "http://127.0.0.1:18790/v1", modelName: "m.gguf" },
+    )
+    expect(effective?.presetId).toBe("envoy-local-strata")
+  })
 })

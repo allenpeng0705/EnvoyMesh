@@ -70,8 +70,23 @@ describe("stripImageMetadata", () => {
     ]);
     const input = new Uint8Array([...sig, ...ihdr, ...textChunk]);
     const out = stripPngMetadata(input);
-    expect(out.length).toBeLessThan(input.length);
+    // IHDR kept intact (13 + 12 bytes), tEXt dropped, nothing else lost.
+    expect(out).toEqual(new Uint8Array([...sig, ...ihdr]));
     expect(stripImageMetadata(input, "image/png")).toEqual(out);
+  });
+
+  it("keeps a real 1×1 PNG byte-identical (no droppable chunks)", () => {
+    // The standard minimal PNG — IHDR + IDAT + IEND, real chunk layout.
+    // Regression: a +4 chunk-size error used to eat 4 bytes into IDAT and
+    // drop IDAT/IEND entirely, corrupting every real PNG (sharp: "Input
+    // buffer has corrupt header").
+    const png = new Uint8Array(
+      Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+        "base64",
+      ),
+    );
+    expect(stripPngMetadata(png)).toEqual(png);
   });
 
   it("does not blow the call stack on large JPEG scan data (regression)", () => {
@@ -96,7 +111,8 @@ describe("stripImageMetadata", () => {
   it("does not blow the call stack on large PNG IDAT (regression)", () => {
     const sig = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
     const ihdrData = new Uint8Array(13);
-    const ihdr = new Uint8Array(12 + 13 + 4);
+    // Real chunk layout: length(4) + type(4) + data + CRC(4) = data + 12.
+    const ihdr = new Uint8Array(12 + 13);
     ihdr[0] = 0;
     ihdr[1] = 0;
     ihdr[2] = 0;
@@ -107,7 +123,7 @@ describe("stripImageMetadata", () => {
     ihdr[7] = 0x52;
     ihdr.set(ihdrData, 8);
     const idatLen = 300_000;
-    const idat = new Uint8Array(12 + idatLen + 4);
+    const idat = new Uint8Array(12 + idatLen);
     idat[0] = (idatLen >>> 24) & 0xff;
     idat[1] = (idatLen >>> 16) & 0xff;
     idat[2] = (idatLen >>> 8) & 0xff;

@@ -623,4 +623,89 @@ export const itAiSettingsMessages = {
     modeDescExtOnly: "Solo il bridge agente esterno è attivo.",
     modeDescOff: "Entrambi i motori sono spenti — l'assistenza chat è disabilitata.",
   },
+  strata: {
+    heading: "Strata — grandi modelli locali",
+    desc:
+      "Esegui modelli aperti più grandi (Qwen, GLM, …) tramite il motore Strata su questo computer. Download su richiesta — nulla è incluso.",
+    install: "Installa motore Strata",
+    installing: "Installazione motore…",
+    installOk: "Motore Strata installato",
+    installFailed: "Impossibile installare il motore Strata",
+    platformUnsupported:
+      "Strata non è ancora disponibile per questo computer (richiede Mac Apple Silicon, Windows x64 o Linux).",
+    statusReady: "Pronto",
+    statusSleeping: "In pausa",
+    statusIdle: "Spento",
+    statusError: "Errore",
+    statusInstalling: "Installazione motore…",
+    statusDownloading: "Download modello…",
+    statusStarting: "Avvio…",
+    borrowedBadge: "Motore condiviso",
+    borrowedHint:
+      "Strata è già in esecuzione (avviato fuori da EnvoyMesh). Envoy lo usa ma non lo arresta mai.",
+    providerInUse: "In uso",
+    providerNotInUse: "Non registrato",
+    useNow: "Usa Strata ora",
+    useNowOk: "Strata è ora il modello di chat",
+    useNowFailed: "Impossibile passare a Strata",
+    start: "Avvia",
+    stop: "Arresta",
+    downloadModel: "Scarica",
+    cancelDownload: "Annulla",
+    uninstallModel: "Rimuovi",
+    uninstallConfirm:
+      "Rimuovere {model}? Il pacchetto scaricato ({size}) verrà eliminato da questo computer.",
+    uninstallCli: "Disinstalla Strata",
+    uninstallCliConfirm:
+      "Rimuovere il motore Strata da questo computer? Potrai reinstallarlo in seguito.",
+    uninstallCliDeleteModels:
+      "Eliminare anche i pacchetti modello scaricati? (Annulla li conserva per dopo.)",
+    uninstallCliOk: "Motore Strata rimosso",
+    checkUpdate: "Controlla aggiornamento motore",
+    applyUpdate: "Aggiorna motore",
+    updateConfirm:
+      "Scaricare e installare il nuovo motore Strata? I modelli in esecuzione si fermeranno un attimo.",
+    updateOk: "Motore Strata aggiornato",
+    updateAvailable: "Aggiornamento motore disponibile ({version})",
+    updateCurrent: "Il motore Strata è aggiornato",
+    activeBadge: "Attivo",
+    fitFits: "Compatibile",
+    fitTight: "Al limite",
+    fitNoFit: "Troppo grande",
+    approxSize: "ca. {size}",
+    hardware: "Questo computer",
+    modelsHeading: "Modelli",
+    progress: "{label}",
+    progressBytes: "{received} / {total}",
+    lastError: "Ultimo errore: {error}",
+    actionError: "Errore: {error}",
+    downloadRegion: "Regione di download",
+    downloadRegionCn: "Cina (mirror)",
+    downloadRegionGlobal: "Globale",
+    downloadRegionAuto: "Automatico",
+    downloadRegionHint:
+      "Riguarda i download di motore e modelli. Se i download falliscono, cambia regione o usa una VPN.",
+    downloadRegionEffective: "In uso: {region}",
+    tooBigShow: "Mostra i modelli troppo grandi per questo computer",
+    error: {
+      cliNotInstalled: "Il motore Strata non è ancora installato — installalo prima.",
+      platformUnsupported: "Strata non è disponibile per questo computer.",
+      downloadFailedCli:
+        "Download del motore non riuscito. Controlla la rete e riprova.",
+      downloadFailedModel:
+        "Download del modello non riuscito. Controlla la rete e riprova.",
+      checksumMismatch:
+        "Il download non ha superato il controllo di sicurezza ed è stato eliminato. Riprova.",
+      diskInsufficient:
+        "Spazio su disco insufficiente — servono {required}, disponibili {free}.",
+      engineBusy: "Strata sta caricando un altro modello. Riprova tra poco.",
+      engineBusyBorrowed:
+        "Strata è gestito fuori da EnvoyMesh — arrestalo prima lì.",
+      networkUnreachable:
+        "Impossibile raggiungere il server di download — la connessione continuava a cadere. Riprova o cambia regione di download.",
+      cliError: "Strata ha segnalato un errore. Dettagli qui sotto.",
+      timeout: "Strata ha impiegato troppo a rispondere. Riprova.",
+      unknown: "Qualcosa è andato storto con Strata. Riprova.",
+    },
+  },
 } as const;

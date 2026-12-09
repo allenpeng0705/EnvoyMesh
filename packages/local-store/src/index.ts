@@ -334,7 +334,16 @@ export type AuditEventType =
   // Phase 70 — Context Memory.
   | "context_memory.seed"
   | "context_memory.forget"
-  | "context_memory.pin";
+  | "context_memory.pin"
+  // Phase 71 — Envoy Local Strata engine lifecycle. Summaries only:
+  // never the API key, never payloads, never the raw CLI output.
+  | "envoy_local.strata.install"
+  | "envoy_local.strata.download"
+  | "envoy_local.strata.start"
+  | "envoy_local.strata.stop"
+  | "envoy_local.strata.register"
+  | "envoy_local.strata.uninstall"
+  | "envoy_local.strata.error";
 
 export type AuditDirection = "inbound" | "outbound" | "local";
 
@@ -1712,6 +1721,11 @@ export function createLocalTrustStore(profileDir: string): LocalTrustStore {
   async function loadCached(): Promise<TrustStoreFile> {
     if (_cache) return _cache;
     const data = await readTrustStoreFile(trustStorePath);
+    // A writer may have landed (and updated `_cache`) while we were reading.
+    // Prefer that newer in-memory snapshot over the stale disk view — otherwise
+    // concurrent listTrustRecords/getBonds during setTrustRecord wipe the
+    // just-written record (cache stampede; see local-store trust-store tests).
+    if (_cache) return _cache;
     _cache = data;
     return _cache;
   }

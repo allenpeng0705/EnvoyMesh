@@ -14,8 +14,8 @@
  * any part of it was tainted.
  *
  * This entry point is the alternative. It re-exports **only** the modules the
- * Axis-1 manifest calls `reusable` (109 of the barrel's 140 re-export
- * statements; 31 product-bound modules are deliberately absent — `NodeService`
+ * Axis-1 manifest calls `reusable` (109 of the barrel's 141 re-export
+ * statements; 32 product-bound modules are deliberately absent — `NodeService`
  * itself among them). A reusable module can therefore import the contract it
  * needs from `@envoymesh/api/core`, while importing `@envoymesh/api` still
  * means "the whole product surface" and still taints.

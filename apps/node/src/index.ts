@@ -4811,6 +4811,21 @@ if (typeof envoyLocalEmbedCapable.maybeStartEnvoyLocalEmbedOnBoot === "function"
   });
 }
 
+// Phase 71D — Envoy Local Strata engine (:18792): start on boot only when the
+// user opted in AND the active pack is already on disk (packReady) — boot
+// never triggers a model download. Detached; failures show in status.
+const envoyLocalStrataCapable = nodeService as unknown as {
+  maybeStartEnvoyLocalStrataOnBoot?: () => Promise<void>;
+};
+if (typeof envoyLocalStrataCapable.maybeStartEnvoyLocalStrataOnBoot === "function") {
+  void envoyLocalStrataCapable.maybeStartEnvoyLocalStrataOnBoot().catch((err) => {
+    console.warn(
+      "[envoy-local-strata] Boot start skipped/failed:",
+      err instanceof Error ? err.message : String(err),
+    );
+  });
+}
+
 // Pi Ext Agent RPC: lazy-start on first Ext Agent message (askPi → ensurePiReady).
 // Pi TUI: never auto-start — user picks a project folder, then starts.
 console.log("[pi] Ext Agent Pi RPC will lazy-start on first message");
@@ -5350,6 +5365,12 @@ async function shutdown(): Promise<void> {
       }
       try {
         await (nodeService as { haltEnvoyLocalEmbedChild?: () => Promise<void> }).haltEnvoyLocalEmbedChild?.();
+      } catch {
+        /* ok */
+      }
+      try {
+        // Phase 71D — stop the Strata engine only when this process started it.
+        await (nodeService as { haltEnvoyLocalStrataChild?: () => Promise<void> }).haltEnvoyLocalStrataChild?.();
       } catch {
         /* ok */
       }

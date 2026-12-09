@@ -82,26 +82,17 @@ describe("discovery probe E2E", () => {
       });
     });
 
-    // Trigger discovery via the public method on the service — this calls
-    // handleMeshPeerDiscoveredViaRuntime internally, which emits a
-    // placeholder immediately and fires a background probe.
+    // Force-refresh: placeholder emission is mdns-only and skipped under
+    // force (product deliberately avoids flicker on Discover refresh). The
+    // probe itself is what this e2e asserts — Bob's signed profile.
+    const lanAddrs = bob.mesh.multiaddrs
+      .map(String)
+      .filter((a) => a.includes("/ip4/127.") || a.includes("/ip4/192.168.") || a.includes("/ip4/10."));
     await alice.service.handleMeshPeerDiscovered(
       bob.mesh.peerId,
-      bob.mesh.multiaddrs.map(String),
+      lanAddrs.length > 0 ? lanAddrs : bob.mesh.multiaddrs.map(String),
+      { force: true },
     );
-
-    // Wait for the placeholder to appear (should be near-instant).
-    await waitForPhase13(
-      () =>
-        discoveredEvents.some((e) => e.nodeId === bob.mesh.peerId),
-      10_000,
-    );
-
-    // There should be at least a placeholder (empty displayName).
-    const placeholder = discoveredEvents.find(
-      (e) => e.nodeId === bob.mesh.peerId && e.displayName === "",
-    );
-    expect(placeholder).toBeDefined();
 
     // Wait for the enriched event (probe succeeds because Bob is a real
     // EnvoyMesh node with a saved, signed human profile).

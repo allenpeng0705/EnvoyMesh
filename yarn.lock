@@ -476,33 +476,33 @@
   dependencies:
     tslib "^2.4.0"
 
-"@envoymesh/agent-adapter@1.0.1", "@envoymesh/agent-adapter@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/agent-adapter":
-  version "1.0.1"
+"@envoymesh/agent-adapter@1.0.2", "@envoymesh/agent-adapter@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/agent-adapter":
+  version "1.0.2"
   resolved "file:packages/agent-adapter"
   dependencies:
-    "@envoymesh/protocol" "1.0.1"
+    "@envoymesh/protocol" "1.0.2"
 
 "@envoymesh/agent-catalog@file:../../../envoy-harness/packages/agent-catalog":
   version "0.3.0"
   resolved "file:../envoy-harness/packages/agent-catalog"
 
-"@envoymesh/api@1.0.1", "@envoymesh/api@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/api":
-  version "1.0.1"
+"@envoymesh/api@1.0.2", "@envoymesh/api@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/api":
+  version "1.0.2"
   resolved "file:packages/api"
   dependencies:
-    "@envoymesh/identity" "1.0.1"
-    "@envoymesh/protocol" "1.0.1"
+    "@envoymesh/identity" "1.0.2"
+    "@envoymesh/protocol" "1.0.2"
     "@noble/hashes" "^1.8.0"
     zod "^4.3.6"
 
-"@envoymesh/bonds@1.0.1", "@envoymesh/bonds@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/bonds":
-  version "1.0.1"
+"@envoymesh/bonds@1.0.2", "@envoymesh/bonds@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/bonds":
+  version "1.0.2"
   resolved "file:packages/bonds"
   dependencies:
-    "@envoymesh/protocol" "1.0.1"
+    "@envoymesh/protocol" "1.0.2"
 
 "@envoymesh/cli@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/apps/cli":
-  version "1.0.1"
+  version "1.0.2"
   resolved "file:apps/cli"
 
 "@envoymesh/envoy-harness-adapter@file:../../../envoy-harness/packages/envoy-harness-adapter":
@@ -554,74 +554,74 @@
     node-pty "^1.0.0"
     playwright ">=1.49.0"
 
-"@envoymesh/harness@1.0.1", "@envoymesh/harness@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/harness":
-  version "1.0.1"
+"@envoymesh/harness@1.0.2", "@envoymesh/harness@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/harness":
+  version "1.0.2"
   resolved "file:packages/harness"
   dependencies:
     "@anthropic-ai/claude-agent-sdk" "^0.3.156"
-    "@envoymesh/api" "1.0.1"
-    "@envoymesh/node-core" "1.0.1"
-    "@envoymesh/protocol" "1.0.1"
+    "@envoymesh/api" "1.0.2"
+    "@envoymesh/node-core" "1.0.2"
+    "@envoymesh/protocol" "1.0.2"
 
-"@envoymesh/host-connect@1.0.1", "@envoymesh/host-connect@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/host-connect":
-  version "1.0.1"
+"@envoymesh/host-connect@1.0.2", "@envoymesh/host-connect@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/host-connect":
+  version "1.0.2"
   resolved "file:packages/host-connect"
   dependencies:
-    "@envoymesh/protocol" "1.0.1"
+    "@envoymesh/protocol" "1.0.2"
     ws "^8.20.0"
 
-"@envoymesh/identity@1.0.1", "@envoymesh/identity@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/identity":
-  version "1.0.1"
+"@envoymesh/identity@1.0.2", "@envoymesh/identity@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/identity":
+  version "1.0.2"
   resolved "file:packages/identity"
   dependencies:
-    "@envoymesh/protocol" "1.0.1"
+    "@envoymesh/protocol" "1.0.2"
 
-"@envoymesh/ipfs-helia@1.0.1", "@envoymesh/ipfs-helia@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/ipfs-helia":
-  version "1.0.1"
+"@envoymesh/ipfs-helia@1.0.2", "@envoymesh/ipfs-helia@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/ipfs-helia":
+  version "1.0.2"
   resolved "file:packages/ipfs-helia"
   dependencies:
     "@helia/unixfs" "^7.2.1"
     blockstore-core "^7.0.1"
     helia "^6.1.4"
 
-"@envoymesh/kb-obsidian@1.0.1", "@envoymesh/kb-obsidian@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/kb-obsidian":
-  version "1.0.1"
+"@envoymesh/kb-obsidian@1.0.2", "@envoymesh/kb-obsidian@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/kb-obsidian":
+  version "1.0.2"
   resolved "file:packages/kb-obsidian"
   dependencies:
-    "@envoymesh/api" "1.0.1"
+    "@envoymesh/api" "1.0.2"
 
-"@envoymesh/local-store@1.0.1", "@envoymesh/local-store@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/local-store":
-  version "1.0.1"
+"@envoymesh/local-store@1.0.2", "@envoymesh/local-store@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/local-store":
+  version "1.0.2"
   resolved "file:packages/local-store"
   dependencies:
-    "@envoymesh/bonds" "1.0.1"
-    "@envoymesh/identity" "1.0.1"
-    "@envoymesh/protocol" "1.0.1"
+    "@envoymesh/bonds" "1.0.2"
+    "@envoymesh/identity" "1.0.2"
+    "@envoymesh/protocol" "1.0.2"
 
 "@envoymesh/mobile-identity@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/mobile-identity":
-  version "1.0.1"
+  version "1.0.2"
   resolved "file:packages/mobile-identity"
   dependencies:
-    "@envoymesh/protocol" "1.0.1"
+    "@envoymesh/protocol" "1.0.2"
     "@noble/curves" "^1.9.0"
     "@noble/hashes" "^1.8.0"
 
-"@envoymesh/models@1.0.1", "@envoymesh/models@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/models":
-  version "1.0.1"
+"@envoymesh/models@1.0.2", "@envoymesh/models@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/models":
+  version "1.0.2"
   resolved "file:packages/models"
   dependencies:
-    "@envoymesh/api" "1.0.1"
-    "@envoymesh/protocol" "1.0.1"
+    "@envoymesh/api" "1.0.2"
+    "@envoymesh/protocol" "1.0.2"
     zod "^4.3.6"
 
-"@envoymesh/network@1.0.1", "@envoymesh/network@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/network":
-  version "1.0.1"
+"@envoymesh/network@1.0.2", "@envoymesh/network@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/network":
+  version "1.0.2"
   resolved "file:packages/network"
   dependencies:
     "@chainsafe/libp2p-noise" "^17.0.0"
     "@chainsafe/libp2p-quic" "^2.0.1"
     "@chainsafe/libp2p-yamux" "^8.0.0"
-    "@envoymesh/protocol" "1.0.1"
+    "@envoymesh/protocol" "1.0.2"
     "@libp2p/autonat" "^3.0.18"
     "@libp2p/bootstrap" "^12.0.19"
     "@libp2p/circuit-relay-v2" "^4.2.3"
@@ -643,40 +643,40 @@
     uint8arraylist "^2.4.9"
     uint8arrays "^5.1.0"
 
-"@envoymesh/node-core@1.0.1", "@envoymesh/node-core@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/node-core":
-  version "1.0.1"
+"@envoymesh/node-core@1.0.2", "@envoymesh/node-core@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/node-core":
+  version "1.0.2"
   resolved "file:packages/node-core"
   dependencies:
-    "@envoymesh/protocol" "1.0.1"
-    "@envoymesh/vault" "1.0.1"
+    "@envoymesh/protocol" "1.0.2"
+    "@envoymesh/vault" "1.0.2"
     mammoth "^1.12.0"
     xlsx "^0.18.5"
 
 "@envoymesh/node@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/apps/node":
-  version "1.0.1"
+  version "1.0.2"
   resolved "file:apps/node"
   dependencies:
     "@anthropic-ai/claude-agent-sdk" "^0.3.156"
-    "@envoymesh/agent-adapter" "1.0.1"
-    "@envoymesh/api" "1.0.1"
-    "@envoymesh/bonds" "1.0.1"
+    "@envoymesh/agent-adapter" "1.0.2"
+    "@envoymesh/api" "1.0.2"
+    "@envoymesh/bonds" "1.0.2"
     "@envoymesh/envoy-harness" "file:../../../envoy-harness/packages/envoy-harness"
     "@envoymesh/envoy-harness-adapter" "file:../../../envoy-harness/packages/envoy-harness-adapter"
     "@envoymesh/envoy-harness-client" "file:../../../envoy-harness/packages/envoy-harness-client"
     "@envoymesh/envoy-harness-peer" "file:../../../envoy-harness/packages/envoy-harness-peer"
-    "@envoymesh/harness" "1.0.1"
-    "@envoymesh/host-connect" "1.0.1"
-    "@envoymesh/identity" "1.0.1"
-    "@envoymesh/ipfs-helia" "1.0.1"
-    "@envoymesh/kb-obsidian" "1.0.1"
-    "@envoymesh/local-store" "1.0.1"
-    "@envoymesh/models" "1.0.1"
-    "@envoymesh/network" "1.0.1"
-    "@envoymesh/node-core" "1.0.1"
-    "@envoymesh/openclaw-runtime" "1.0.1"
-    "@envoymesh/protocol" "1.0.1"
-    "@envoymesh/rag" "1.0.1"
-    "@envoymesh/vault" "1.0.1"
+    "@envoymesh/harness" "1.0.2"
+    "@envoymesh/host-connect" "1.0.2"
+    "@envoymesh/identity" "1.0.2"
+    "@envoymesh/ipfs-helia" "1.0.2"
+    "@envoymesh/kb-obsidian" "1.0.2"
+    "@envoymesh/local-store" "1.0.2"
+    "@envoymesh/models" "1.0.2"
+    "@envoymesh/network" "1.0.2"
+    "@envoymesh/node-core" "1.0.2"
+    "@envoymesh/openclaw-runtime" "1.0.2"
+    "@envoymesh/protocol" "1.0.2"
+    "@envoymesh/rag" "1.0.2"
+    "@envoymesh/vault" "1.0.2"
     "@libp2p/utils" "^7.0.0"
     "@modelcontextprotocol/sdk" "^1.29.0"
     nat-upnp "^1.1.1"
@@ -685,55 +685,55 @@
     ws "^8.20.0"
     yaml "^2.8.1"
 
-"@envoymesh/openclaw-runtime@1.0.1", "@envoymesh/openclaw-runtime@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/openclaw-runtime":
-  version "1.0.1"
+"@envoymesh/openclaw-runtime@1.0.2", "@envoymesh/openclaw-runtime@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/openclaw-runtime":
+  version "1.0.2"
   resolved "file:packages/openclaw-runtime"
 
-"@envoymesh/protocol@1.0.1", "@envoymesh/protocol@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/protocol":
-  version "1.0.1"
+"@envoymesh/protocol@1.0.2", "@envoymesh/protocol@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/protocol":
+  version "1.0.2"
   resolved "file:packages/protocol"
   dependencies:
     zod "^4.3.6"
 
-"@envoymesh/rag@1.0.1", "@envoymesh/rag@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/rag":
-  version "1.0.1"
+"@envoymesh/rag@1.0.2", "@envoymesh/rag@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/rag":
+  version "1.0.2"
   resolved "file:packages/rag"
   dependencies:
-    "@envoymesh/api" "1.0.1"
+    "@envoymesh/api" "1.0.2"
     hnswlib-node "^3.0.0"
 
 "@envoymesh/relay@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/apps/relay":
-  version "1.0.1"
+  version "1.0.2"
   resolved "file:apps/relay"
   dependencies:
-    "@envoymesh/api" "1.0.1"
-    "@envoymesh/identity" "1.0.1"
-    "@envoymesh/network" "1.0.1"
-    "@envoymesh/protocol" "1.0.1"
+    "@envoymesh/api" "1.0.2"
+    "@envoymesh/identity" "1.0.2"
+    "@envoymesh/network" "1.0.2"
+    "@envoymesh/protocol" "1.0.2"
     "@libp2p/utils" "^7.0.0"
     ws "^8.20.0"
 
 "@envoymesh/reuse-host@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/reuse-host":
-  version "1.0.1"
+  version "1.0.2"
   resolved "file:packages/reuse-host"
   dependencies:
-    "@envoymesh/api" "1.0.1"
-    "@envoymesh/harness" "1.0.1"
-    "@envoymesh/host-connect" "1.0.1"
-    "@envoymesh/node-core" "1.0.1"
-    "@envoymesh/protocol" "1.0.1"
+    "@envoymesh/api" "1.0.2"
+    "@envoymesh/harness" "1.0.2"
+    "@envoymesh/host-connect" "1.0.2"
+    "@envoymesh/node-core" "1.0.2"
+    "@envoymesh/protocol" "1.0.2"
     ws "^8.20.0"
 
 "@envoymesh/social@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/apps/social":
-  version "1.0.1"
+  version "1.0.2"
   resolved "file:apps/social"
   dependencies:
     "@envoymesh/agent-catalog" "file:../../../envoy-harness/packages/agent-catalog"
-    "@envoymesh/api" "1.0.1"
+    "@envoymesh/api" "1.0.2"
     "@envoymesh/envoy-harness-client" "file:../../../envoy-harness/packages/envoy-harness-client"
     "@envoymesh/envoy-harness-ehui" "file:../../../envoy-harness/packages/envoy-harness-ehui"
-    "@envoymesh/protocol" "1.0.1"
-    "@envoymesh/rag" "1.0.1"
+    "@envoymesh/protocol" "1.0.2"
+    "@envoymesh/rag" "1.0.2"
     "@tauri-apps/plugin-process" "^2.3.1"
     "@tauri-apps/plugin-updater" "^2.10.1"
     "@xterm/addon-fit" "^0.11.0"
@@ -748,20 +748,20 @@
     yjs "^13.6.30"
 
 "@envoymesh/tauri@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/apps/tauri":
-  version "1.0.1"
+  version "1.0.2"
   resolved "file:apps/tauri"
   dependencies:
     "@tauri-apps/cli" "^2.11.0"
 
-"@envoymesh/vault@1.0.1", "@envoymesh/vault@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/vault":
-  version "1.0.1"
+"@envoymesh/vault@1.0.2", "@envoymesh/vault@file:/Users/shileipeng/Documents/mygithub/EnvoyMesh/packages/vault":
+  version "1.0.2"
   resolved "file:packages/vault"
   dependencies:
     "@firecrawl/anydoc" "^0.1.8"
     jszip "^3.10.1"
     mammoth "^1.12.0"
     pdf-parse "^2.4.5"
-    ppt-to-text "^1.0.1"
+    ppt-to-text "^1.0.2"
     word-extractor "^1.0.4"
     xlsx "^0.18.5"
 

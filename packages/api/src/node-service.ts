@@ -2370,6 +2370,82 @@ export interface NodeService extends CoreNodeService {
     params: import("./envoy-local.js").SetEnvoyLocalEmbedActiveModelParams,
   ): Promise<import("./envoy-local.js").EnvoyLocalEmbedStatus>;
 
+  // --- Phase 71: Envoy Local Strata (downloadable Strata engine; never packaged) ---
+  getEnvoyLocalStrataStatus(): Promise<
+    import("./envoy-local-strata.js").EnvoyLocalStrataStatus
+  >;
+  /** Curated Strata families with per-hardware fit classification. */
+  listEnvoyLocalStrataCatalog(): Promise<
+    import("./envoy-local-strata.js").ListEnvoyLocalStrataCatalogResult
+  >;
+  /**
+   * Download + verify + unpack the pinned strata-control CLI (detached —
+   * poll `getEnvoyLocalStrataStatus` until `operationInProgress` clears).
+   * Idempotent: already-installed or in-flight is a no-op.
+   */
+  installEnvoyLocalStrata(): Promise<
+    import("./envoy-local-strata.js").EnvoyLocalStrataStatus
+  >;
+  /** Abort an in-flight CLI install (keeps `.part` for resume). */
+  cancelEnvoyLocalStrataInstall(): Promise<
+    import("./envoy-local-strata.js").EnvoyLocalStrataStatus
+  >;
+  /**
+   * Phase 71C — download (and start serving) a catalog family. Detached job:
+   * poll status until `operationInProgress` clears. Idempotent while in
+   * flight. Throws on an unknown family id.
+   */
+  downloadEnvoyLocalStrataModel(
+    params: import("./envoy-local-strata.js").DownloadEnvoyLocalStrataModelParams,
+  ): Promise<import("./envoy-local-strata.js").EnvoyLocalStrataStatus>;
+  /** Start serving the persisted active family (throws when none selected). */
+  startEnvoyLocalStrata(): Promise<
+    import("./envoy-local-strata.js").EnvoyLocalStrataStatus
+  >;
+  /** Stop the engine we started; refuses (engine-busy) on a borrowed engine. */
+  stopEnvoyLocalStrata(): Promise<
+    import("./envoy-local-strata.js").EnvoyLocalStrataStatus
+  >;
+  /** Remove a family's model pack via `strata models remove`. */
+  uninstallEnvoyLocalStrataModel(
+    params: import("./envoy-local-strata.js").UninstallEnvoyLocalStrataModelParams,
+  ): Promise<import("./envoy-local-strata.js").EnvoyLocalStrataStatus>;
+  /** Persist the active family/variant selection (no relaunch). */
+  setEnvoyLocalStrataActiveModel(
+    params: import("./envoy-local-strata.js").SetEnvoyLocalStrataActiveModelParams,
+  ): Promise<import("./envoy-local-strata.js").EnvoyLocalStrataStatus>;
+  /** Abort an in-flight model download (partial pack stays on disk). */
+  cancelEnvoyLocalStrataDownload(): Promise<
+    import("./envoy-local-strata.js").EnvoyLocalStrataStatus
+  >;
+  /**
+   * Phase 71D — "Use Strata now": point Settings → AI at the serving Strata
+   * engine (openai-compatible preset + pinned key). Manual only — the node
+   * never selects Strata automatically. Throws when the engine is stopped.
+   */
+  registerEnvoyLocalStrataProvider(): Promise<
+    import("./envoy-local-strata.js").EnvoyLocalStrataStatus
+  >;
+  /** Persist the CLI + model download mirror preference (auto/cn/global). */
+  setEnvoyLocalStrataDownloadRegion(
+    params: import("./envoy-local-strata.js").SetEnvoyLocalStrataDownloadRegionParams,
+  ): Promise<import("./envoy-local-strata.js").EnvoyLocalStrataStatus>;
+  /**
+   * Full uninstall: stop → clear provider if selected → remove CLI install
+   * dir → optionally wipe model packs (`deleteModels`).
+   */
+  uninstallEnvoyLocalStrata(
+    params?: import("./envoy-local-strata.js").UninstallEnvoyLocalStrataParams,
+  ): Promise<import("./envoy-local-strata.js").EnvoyLocalStrataStatus>;
+  /** Probe the signed feed for an engine update (`strata update --check --no-control`). */
+  checkEnvoyLocalStrataUpdate(): Promise<
+    import("./envoy-local-strata.js").EnvoyLocalStrataUpdateInfo
+  >;
+  /** Apply the engine-only update (`strata update --no-control`). */
+  updateEnvoyLocalStrata(): Promise<
+    import("./envoy-local-strata.js").EnvoyLocalStrataStatus
+  >;
+
   /** One-shot prompt — used by the sendToPi JSON-RPC method. Returns the text. */
   sendToPi(
     text: string,

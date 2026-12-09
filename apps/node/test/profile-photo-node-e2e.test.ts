@@ -38,7 +38,11 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await rm(profileDir, { recursive: true, force: true });
+  // The profile-portal republish is fire-and-forget (`void`) — it can still
+  // be writing web/web-content.json.tmp when teardown runs, so plain rm
+  // races it into ENOTEMPTY (worse on Windows, where deletes under an open
+  // handle also EBUSY). Retries let the in-flight write land first.
+  await rm(profileDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 function nodeProfile() {

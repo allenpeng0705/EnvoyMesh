@@ -312,6 +312,22 @@ export type ProductRpcMethods =
    | "disableEnvoyLocalEmbed"
    | "listEnvoyLocalInstalledEmbedModels"
    | "setEnvoyLocalEmbedActiveModel"
+   // Phase 71 — Envoy Local Strata
+   | "getEnvoyLocalStrataStatus"
+   | "listEnvoyLocalStrataCatalog"
+   | "installEnvoyLocalStrata"
+   | "cancelEnvoyLocalStrataInstall"
+   | "downloadEnvoyLocalStrataModel"
+   | "startEnvoyLocalStrata"
+   | "stopEnvoyLocalStrata"
+   | "uninstallEnvoyLocalStrataModel"
+   | "setEnvoyLocalStrataActiveModel"
+   | "cancelEnvoyLocalStrataDownload"
+   | "registerEnvoyLocalStrataProvider"
+   | "setEnvoyLocalStrataDownloadRegion"
+   | "uninstallEnvoyLocalStrata"
+   | "checkEnvoyLocalStrataUpdate"
+   | "updateEnvoyLocalStrata"
    // ClawHub skills
    | "getOpenClawPlugins"
     | "searchOpenClawPlugins"
@@ -760,6 +776,11 @@ export interface NodeConfig {
   envoyLocal?: import("./envoy-local.js").EnvoyLocalConfig;
   /** Phase 57E — dedicated embed llama-server (independent of chat). */
   envoyLocalEmbed?: import("./envoy-local.js").EnvoyLocalEmbedConfig;
+  /**
+   * Phase 71 — Envoy Local Strata engine. Never packaged;
+   * the strata-control CLI installs into the shared runtime root when enabled.
+   */
+  envoyLocalStrata?: import("./envoy-local-strata.js").EnvoyLocalStrataConfig;
   /**
    * Phase 49 — whether the built-in Pi local coding agent is enabled.
    * Default: true on full builds; false on Windows slim builds (where the

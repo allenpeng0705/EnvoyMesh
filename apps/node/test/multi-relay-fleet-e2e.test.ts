@@ -193,6 +193,8 @@ describe("E2E Phase 46 multi-relay fleet (in-process)", () => {
           { enabled: true, addr: b.addr },
         ],
         bootstrapPeers: [],
+        // In-process relays listen on 127.0.0.1 — production drops LAN hops.
+        allowPrivateLanTargets: true,
       });
       expect(targets).toEqual(expect.arrayContaining([a.addr, b.addr]));
       expect(targets.length).toBe(2);
@@ -205,6 +207,7 @@ describe("E2E Phase 46 multi-relay fleet (in-process)", () => {
             { enabled: true, addr: a.addr },
             { enabled: true, addr: b.addr },
           ],
+          allowPrivateLanTargets: true,
         },
         { healthIntervalMs: 15_000 },
       );
@@ -258,7 +261,10 @@ describe("E2E Phase 46 multi-relay fleet (in-process)", () => {
       // Home reserves + checkins only on B.
       await warmAndWatchRelayReservations(
         home,
-        { configuredRelays: [{ enabled: true, addr: b.addr }] },
+        {
+          configuredRelays: [{ enabled: true, addr: b.addr }],
+          allowPrivateLanTargets: true,
+        },
         { healthIntervalMs: 15_000 },
       );
       await waitFor(() => home.hasLiveRelayReservation() === true, 45_000, "home on B");

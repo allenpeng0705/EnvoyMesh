@@ -623,4 +623,89 @@ export const frAiSettingsMessages = {
     modeDescExtOnly: "Seul le pont d'agent externe est actif.",
     modeDescOff: "Les deux moteurs sont désactivés — l'assistance chat est désactivée.",
   },
+  strata: {
+    heading: "Strata — grands modèles locaux",
+    desc:
+      "Exécutez de plus grands modèles ouverts (Qwen, GLM, …) via le moteur Strata sur cette machine. Téléchargement à la demande — rien n'est inclus.",
+    install: "Installer le moteur Strata",
+    installing: "Installation du moteur…",
+    installOk: "Moteur Strata installé",
+    installFailed: "Impossible d'installer le moteur Strata",
+    platformUnsupported:
+      "Strata n'est pas encore disponible pour cet ordinateur (Mac Apple Silicon, Windows x64 ou Linux requis).",
+    statusReady: "Prêt",
+    statusSleeping: "En veille",
+    statusIdle: "Arrêté",
+    statusError: "Erreur",
+    statusInstalling: "Installation du moteur…",
+    statusDownloading: "Téléchargement du modèle…",
+    statusStarting: "Démarrage…",
+    borrowedBadge: "Moteur partagé",
+    borrowedHint:
+      "Strata est déjà en cours d'exécution (démarré hors d'EnvoyMesh). Envoy l'utilise mais ne l'arrête jamais.",
+    providerInUse: "Utilisé",
+    providerNotInUse: "Non enregistré",
+    useNow: "Utiliser Strata maintenant",
+    useNowOk: "Strata est maintenant le modèle de chat",
+    useNowFailed: "Impossible de passer à Strata",
+    start: "Démarrer",
+    stop: "Arrêter",
+    downloadModel: "Télécharger",
+    cancelDownload: "Annuler",
+    uninstallModel: "Supprimer",
+    uninstallConfirm:
+      "Supprimer {model} ? Le pack téléchargé ({size}) sera effacé de cet ordinateur.",
+    uninstallCli: "Désinstaller Strata",
+    uninstallCliConfirm:
+      "Retirer le moteur Strata de cet ordinateur ? Vous pourrez le réinstaller plus tard.",
+    uninstallCliDeleteModels:
+      "Supprimer aussi les packs de modèles téléchargés ? (Annuler les conserve pour plus tard.)",
+    uninstallCliOk: "Moteur Strata retiré",
+    checkUpdate: "Vérifier les mises à jour du moteur",
+    applyUpdate: "Mettre à jour le moteur",
+    updateConfirm:
+      "Télécharger et installer le nouveau moteur Strata ? Les modèles en service s’arrêteront un moment.",
+    updateOk: "Moteur Strata mis à jour",
+    updateAvailable: "Mise à jour du moteur disponible ({version})",
+    updateCurrent: "Le moteur Strata est à jour",
+    activeBadge: "Actif",
+    fitFits: "Adapté",
+    fitTight: "Limite",
+    fitNoFit: "Trop gros",
+    approxSize: "env. {size}",
+    hardware: "Cette machine",
+    modelsHeading: "Modèles",
+    progress: "{label}",
+    progressBytes: "{received} / {total}",
+    lastError: "Dernière erreur : {error}",
+    actionError: "Erreur : {error}",
+    downloadRegion: "Région de téléchargement",
+    downloadRegionCn: "Chine (miroirs)",
+    downloadRegionGlobal: "Monde",
+    downloadRegionAuto: "Automatique",
+    downloadRegionHint:
+      "Concerne les téléchargements du moteur et des modèles. En cas d'échec, changez de région ou utilisez un VPN.",
+    downloadRegionEffective: "Utilisation : {region}",
+    tooBigShow: "Afficher les modèles trop gros pour cette machine",
+    error: {
+      cliNotInstalled: "Le moteur Strata n'est pas encore installé — installez-le d'abord.",
+      platformUnsupported: "Strata n'est pas disponible pour cet ordinateur.",
+      downloadFailedCli:
+        "Le téléchargement du moteur a échoué. Vérifiez votre réseau, puis réessayez.",
+      downloadFailedModel:
+        "Le téléchargement du modèle a échoué. Vérifiez votre réseau, puis réessayez.",
+      checksumMismatch:
+        "Le téléchargement n'a pas passé le contrôle de sécurité et a été supprimé. Réessayez.",
+      diskInsufficient:
+        "Espace disque insuffisant — {required} requis, {free} disponible.",
+      engineBusy: "Strata charge un autre modèle. Réessayez dans un instant.",
+      engineBusyBorrowed:
+        "Strata est géré hors d'EnvoyMesh — arrêtez-le d'abord là-bas.",
+      networkUnreachable:
+        "Impossible de joindre le serveur de téléchargement — la connexion n'arrêtait pas de couper. Réessayez ou changez de région de téléchargement.",
+      cliError: "Strata a signalé une erreur. Détails ci-dessous.",
+      timeout: "Strata a mis trop de temps à répondre. Réessayez.",
+      unknown: "Un problème est survenu avec Strata. Réessayez.",
+    },
+  },
 } as const;

@@ -234,7 +234,7 @@ describe("library.read — two-node E2E", () => {
 
     expect(result.status).toBe("ok");
     expect(result.body).toBe(body);
-    expect(result.contentType).toBe("text/markdown");
+    expect(result.contentType).toMatch(/^text\/markdown\b/);
     expect(result.byteLength).toBe(Buffer.byteLength(body, "utf8"));
     expect(result.contentHash).toBeTruthy();
     expect(result.peerOwnerId).toBe(alice.profile.owner.ownerId);

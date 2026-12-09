@@ -419,6 +419,91 @@ export const aiSettingsMessages = {
     updateEngine: "Update engine",
     updatingEngine: "Updating engine…",
   },
+  strata: {
+    heading: "Strata — big local models",
+    desc:
+      "Run larger open models (Qwen, GLM, …) through the Strata engine on this machine. Downloaded on demand — nothing is bundled.",
+    install: "Install Strata engine",
+    installing: "Installing engine…",
+    installOk: "Strata engine installed",
+    installFailed: "Could not install the Strata engine",
+    platformUnsupported:
+      "Strata isn't available for this computer yet (Apple Silicon Mac, Windows x64, or Linux required).",
+    statusReady: "Ready",
+    statusSleeping: "Sleeping",
+    statusIdle: "Off",
+    statusError: "Error",
+    statusInstalling: "Installing engine…",
+    statusDownloading: "Downloading model…",
+    statusStarting: "Starting…",
+    borrowedBadge: "Shared engine",
+    borrowedHint:
+      "Strata is already running (started outside EnvoyMesh). Envoy will use it but never stop it.",
+    providerInUse: "In use",
+    providerNotInUse: "Not registered",
+    useNow: "Use Strata now",
+    useNowOk: "Strata is now the chat model",
+    useNowFailed: "Could not switch to Strata",
+    start: "Start",
+    stop: "Stop",
+    downloadModel: "Download",
+    cancelDownload: "Cancel",
+    uninstallModel: "Remove",
+    uninstallConfirm:
+      "Remove {model}? This deletes the downloaded pack ({size}) from this computer.",
+    uninstallCli: "Uninstall Strata",
+    uninstallCliConfirm:
+      "Remove the Strata engine from this computer? You can install it again later.",
+    uninstallCliDeleteModels:
+      "Also delete downloaded model packs? (Cancel keeps the packs for next time.)",
+    uninstallCliOk: "Strata engine removed",
+    checkUpdate: "Check for engine update",
+    applyUpdate: "Update engine",
+    updateConfirm:
+      "Download and install the newer Strata engine for this computer? Serving models will stop briefly.",
+    updateOk: "Strata engine updated",
+    updateAvailable: "Engine update available ({version})",
+    updateCurrent: "Strata engine is up to date",
+    activeBadge: "Active",
+    fitFits: "Fits",
+    fitTight: "Tight",
+    fitNoFit: "Too big",
+    approxSize: "~{size}",
+    hardware: "This machine",
+    modelsHeading: "Models",
+    progress: "{label}",
+    progressBytes: "{received} / {total}",
+    lastError: "Last error: {error}",
+    actionError: "Error: {error}",
+    downloadRegion: "Download region",
+    downloadRegionCn: "China (mirrors)",
+    downloadRegionGlobal: "Global",
+    downloadRegionAuto: "Auto",
+    downloadRegionHint:
+      "Affects engine and model downloads. If downloads fail, switch the region or use a VPN.",
+    downloadRegionEffective: "Using: {region}",
+    tooBigShow: "Show models too big for this machine",
+    error: {
+      cliNotInstalled: "The Strata engine isn't installed yet — install it first.",
+      platformUnsupported: "Strata isn't available for this computer.",
+      downloadFailedCli:
+        "The engine download failed. Check your network, then try again.",
+      downloadFailedModel:
+        "The model download failed. Check your network, then try again.",
+      checksumMismatch:
+        "The download didn't pass its safety check, so it was deleted. Try again.",
+      diskInsufficient:
+        "Not enough free disk space — need {required}, have {free}.",
+      engineBusy: "Strata is busy loading another model. Try again in a moment.",
+      engineBusyBorrowed:
+        "Strata is managed outside EnvoyMesh — stop it there first.",
+      networkUnreachable:
+        "Couldn't reach the download server — the network kept dropping. Try again, or switch the download region.",
+      cliError: "Strata reported an error. Details are shown below.",
+      timeout: "Strata took too long to answer. Try again.",
+      unknown: "Something went wrong with Strata. Try again.",
+    },
+  },
   model: {
     heading: "Model provider",
     sectionDescCloud: "Configure a cloud API for chat assist and knowledge answers on this device.",

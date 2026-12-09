@@ -622,4 +622,89 @@ export const deAiSettingsMessages = {
     modeDescExtOnly: "Nur die External Agent Bridge ist aktiv.",
     modeDescOff: "Beide Engines sind aus — Chat-Unterstützung ist deaktiviert.",
   },
+  strata: {
+    heading: "Strata — große lokale Modelle",
+    desc:
+      "Größere offene Modelle (Qwen, GLM, …) über die Strata-Engine auf diesem Gerät ausführen. Download bei Bedarf — nichts wird mitgeliefert.",
+    install: "Strata-Engine installieren",
+    installing: "Engine wird installiert…",
+    installOk: "Strata-Engine installiert",
+    installFailed: "Strata-Engine konnte nicht installiert werden",
+    platformUnsupported:
+      "Strata ist für diesen Computer noch nicht verfügbar (Apple-Silicon-Mac, Windows x64 oder Linux erforderlich).",
+    statusReady: "Bereit",
+    statusSleeping: "Ruht",
+    statusIdle: "Aus",
+    statusError: "Fehler",
+    statusInstalling: "Engine wird installiert…",
+    statusDownloading: "Modell wird geladen…",
+    statusStarting: "Startet…",
+    borrowedBadge: "Geteilte Engine",
+    borrowedHint:
+      "Strata läuft bereits (außerhalb von EnvoyMesh gestartet). Envoy nutzt es, beendet es aber nie.",
+    providerInUse: "In Verwendung",
+    providerNotInUse: "Nicht registriert",
+    useNow: "Strata jetzt verwenden",
+    useNowOk: "Strata ist jetzt das Chat-Modell",
+    useNowFailed: "Wechsel zu Strata fehlgeschlagen",
+    start: "Starten",
+    stop: "Stoppen",
+    downloadModel: "Herunterladen",
+    cancelDownload: "Abbrechen",
+    uninstallModel: "Entfernen",
+    uninstallConfirm:
+      "{model} entfernen? Das heruntergeladene Paket ({size}) wird von diesem Computer gelöscht.",
+    uninstallCli: "Strata deinstallieren",
+    uninstallCliConfirm:
+      "Strata-Engine von diesem Computer entfernen? Sie können sie später erneut installieren.",
+    uninstallCliDeleteModels:
+      "Auch heruntergeladene Modellpakete löschen? (Abbrechen behält sie für später.)",
+    uninstallCliOk: "Strata-Engine entfernt",
+    checkUpdate: "Auf Engine-Update prüfen",
+    applyUpdate: "Engine aktualisieren",
+    updateConfirm:
+      "Neuere Strata-Engine herunterladen und installieren? Laufende Modelle stoppen kurz.",
+    updateOk: "Strata-Engine aktualisiert",
+    updateAvailable: "Engine-Update verfügbar ({version})",
+    updateCurrent: "Strata-Engine ist aktuell",
+    activeBadge: "Aktiv",
+    fitFits: "Passt",
+    fitTight: "Knapp",
+    fitNoFit: "Zu groß",
+    approxSize: "ca. {size}",
+    hardware: "Dieses Gerät",
+    modelsHeading: "Modelle",
+    progress: "{label}",
+    progressBytes: "{received} / {total}",
+    lastError: "Letzter Fehler: {error}",
+    actionError: "Fehler: {error}",
+    downloadRegion: "Download-Region",
+    downloadRegionCn: "China (Spiegelserver)",
+    downloadRegionGlobal: "Global (direkt)",
+    downloadRegionAuto: "Automatisch",
+    downloadRegionHint:
+      "Betrifft Engine- und Modell-Downloads. Bei Downloadfehlern Region wechseln oder VPN nutzen.",
+    downloadRegionEffective: "Aktiv: {region}",
+    tooBigShow: "Modelle anzeigen, die zu groß für dieses Gerät sind",
+    error: {
+      cliNotInstalled: "Die Strata-Engine ist noch nicht installiert — bitte zuerst installieren.",
+      platformUnsupported: "Strata ist für diesen Computer nicht verfügbar.",
+      downloadFailedCli:
+        "Der Engine-Download ist fehlgeschlagen. Netzwerk prüfen und erneut versuchen.",
+      downloadFailedModel:
+        "Der Modell-Download ist fehlgeschlagen. Netzwerk prüfen und erneut versuchen.",
+      checksumMismatch:
+        "Der Download hat die Sicherheitsprüfung nicht bestanden und wurde gelöscht. Bitte erneut versuchen.",
+      diskInsufficient:
+        "Nicht genug freier Speicherplatz — {required} benötigt, {free} verfügbar.",
+      engineBusy: "Strata lädt gerade ein anderes Modell. Bitte gleich erneut versuchen.",
+      engineBusyBorrowed:
+        "Strata wird außerhalb von EnvoyMesh verwaltet — bitte dort zuerst beenden.",
+      networkUnreachable:
+        "Der Download-Server war nicht erreichbar — die Verbindung brach immer wieder ab. Erneut versuchen oder die Download-Region wechseln.",
+      cliError: "Strata hat einen Fehler gemeldet. Details siehe unten.",
+      timeout: "Strata hat zu lange nicht geantwortet. Bitte erneut versuchen.",
+      unknown: "Mit Strata ist etwas schiefgelaufen. Bitte erneut versuchen.",
+    },
+  },
 } as const;

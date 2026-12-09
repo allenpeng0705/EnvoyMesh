@@ -292,7 +292,8 @@ describe("E2E library publish / export / discovery (two-node)", () => {
       bob,
     );
     expect(hits).toHaveLength(1);
-    expect(hits[0]?.title).toContain("public-paper");
+    // Title comes from the markdown H1 ("Public paper"), not the filename.
+    expect(hits[0]?.title.toLowerCase()).toContain("public paper");
     expect(hits[0]?.cid).toBe("bafybeigdyrzt5sfp7ud17ehd8yfg4dpfyfm5dqn7q");
     expect(hits[0]?.contentHash).toBe(doc.contentHash);
   }, 30_000);

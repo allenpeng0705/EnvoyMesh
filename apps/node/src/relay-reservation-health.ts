@@ -18,6 +18,15 @@ export interface RelayControlTargetConfig {
   activeRelayAddrs?: readonly string[];
   /** Cap after dedupe. Default 4. */
   maxTargets?: number;
+  /**
+   * Keep explicitly configured / activeRelayAddrs that are RFC1918 or
+   * loopback. Production WAN reservation must never use LAN hops (remote
+   * joiners cannot reach them), so the default drops them — which then
+   * falls through to the community-relay last resort. In-process multi-relay
+   * e2e (and local-dev fleets that deliberately listen on 127.0.0.1) must
+   * opt in. Bootstrap peers are still LAN-filtered either way.
+   */
+  allowPrivateLanTargets?: boolean;
 }
 
 export interface RelayReservationWarmupConfig extends RelayControlTargetConfig {
@@ -39,13 +48,14 @@ const DEFAULT_MAX_RELAY_CONTROL_TARGETS = 4;
  */
 export function collectRelayControlTargets(config: RelayControlTargetConfig): string[] {
   const maxTargets = config.maxTargets ?? DEFAULT_MAX_RELAY_CONTROL_TARGETS;
+  const allowPrivateLan = config.allowPrivateLanTargets === true;
   const configured = (config.configuredRelays ?? [])
     .filter((r) => r.enabled !== false && r.addr?.trim())
     .map((r) => r.addr!.trim())
     .filter((a) => !a.includes("/p2p-circuit/"));
 
   const out: string[] = [];
-  const push = (addr: string): void => {
+  const push = (addr: string, opts?: { allowPrivateLan?: boolean }): void => {
     const t = addr.trim();
     if (!t || t.includes("/p2p-circuit/") || out.includes(t)) return;
     // Require embedded peer ID (/p2p/<peerId>). DNS-only entries without
@@ -55,12 +65,13 @@ export function collectRelayControlTargets(config: RelayControlTargetConfig): st
     // node's mesh dial path, not the relay control target list.
     if (!t.includes("/p2p/")) return;
     if (t.includes("bootstrap.libp2p.io")) return;
-    // LAN / loopback cannot be a WAN circuit hop for remote joiners.
-    if (isPrivateLanRelayControlAddr(t)) return;
+    // LAN / loopback cannot be a WAN circuit hop for remote joiners —
+    // unless the caller explicitly opted in (in-process e2e / local fleets).
+    if (isPrivateLanRelayControlAddr(t) && !opts?.allowPrivateLan) return;
     out.push(t);
   };
 
-  for (const a of configured) push(a);
+  for (const a of configured) push(a, { allowPrivateLan });
   const hadConfigured = out.length > 0;
 
   const bootstrap = config.bootstrapPeers ?? [];
@@ -77,7 +88,7 @@ export function collectRelayControlTargets(config: RelayControlTargetConfig): st
 
   // Only backfill bootstrap peers when no configured EnvoyMesh relays exist.
   // Otherwise polluted bootstrap lists (self peer, LAN, random DHT) steal
-  // reservation attempts and confuse AutoRelay.
+  // reservation attempts and confuse AutoRelay. Bootstrap stays LAN-filtered.
   if (!hadConfigured) {
     for (const a of bootstrap) {
       if (out.length >= maxTargets) break;
@@ -87,7 +98,7 @@ export function collectRelayControlTargets(config: RelayControlTargetConfig): st
 
   for (const a of config.activeRelayAddrs ?? []) {
     if (out.length >= maxTargets) break;
-    push(a);
+    push(a, { allowPrivateLan });
   }
 
   // Home nodes on CGNAT with empty / polluted bootstrap (LAN-only, circuits,

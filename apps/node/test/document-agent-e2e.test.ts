@@ -220,16 +220,20 @@ describe("E2E document agent (single node)", () => {
       displayName: "Alex",
     });
     await mkdir(join(node.vaultDir, "share"), { recursive: true });
-    await writeFile(join(node.vaultDir, "share/contract.pdf"), "%PDF-fake", { mode: 0o600 });
+    // Prefer a plain markdown file — fake PDF bytes fail anydoc conversion and
+    // may never land in the library index the share matcher reads.
+    await writeFile(join(node.vaultDir, "share/contract.md"), "# Contract\n\nTerms.", {
+      mode: 0o600,
+    });
 
-    const turn = await node.service.runDocumentAgentTurn('share "share/contract.pdf" to Alex');
+    const turn = await node.service.runDocumentAgentTurn('share "share/contract.md" to Alex');
     expect(turn.intent).toBe("share_propose");
     expect(turn.toolsUsed).toContain("mesh.share_propose");
 
     const proposals = await node.service.listAgentShareProposals();
     expect(proposals.length).toBe(1);
     expect(proposals[0].targetOwnerId).toBe("envoy:owner:alex");
-    expect(proposals[0].vaultRelativePath).toContain("contract.pdf");
+    expect(proposals[0].vaultRelativePath).toContain("contract.md");
   });
 
   it("request share from sends chat without auto-download", async () => {

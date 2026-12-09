@@ -1518,6 +1518,34 @@ import {
   type EnvoyLocalRuntimeState,
 } from "./envoy-local-runtime.js";
 import {
+  createEnvoyLocalStrataRuntimeState,
+  getEnvoyLocalStrataStatusViaRuntime,
+  listEnvoyLocalStrataCatalogViaRuntime,
+  type EnvoyLocalStrataRuntimeDeps,
+  type EnvoyLocalStrataRuntimeState,
+} from "./envoy-local-strata-runtime.js";
+import {
+  cancelEnvoyLocalStrataInstallViaRuntime,
+  installEnvoyLocalStrataViaRuntime,
+} from "./envoy-local-strata-install.js";
+import {
+  cancelEnvoyLocalStrataDownloadViaRuntime,
+  downloadEnvoyLocalStrataModelViaRuntime,
+  haltEnvoyLocalStrataChildViaRuntime,
+  maybeStartEnvoyLocalStrataOnBootViaRuntime,
+  registerEnvoyLocalStrataProviderViaRuntime,
+  setEnvoyLocalStrataActiveModelViaRuntime,
+  setEnvoyLocalStrataDownloadRegionViaRuntime,
+  startEnvoyLocalStrataViaRuntime,
+  stopEnvoyLocalStrataViaRuntime,
+  uninstallEnvoyLocalStrataModelViaRuntime,
+} from "./envoy-local-strata-engine.js";
+import {
+  checkEnvoyLocalStrataUpdateViaRuntime,
+  uninstallEnvoyLocalStrataViaRuntime,
+  updateEnvoyLocalStrataViaRuntime,
+} from "./envoy-local-strata-lifecycle.js";
+import {
   createEnvoyLocalEmbedRuntimeState,
   disableEnvoyLocalEmbedViaRuntime,
   enableEnvoyLocalEmbedViaRuntime,
@@ -5538,6 +5566,9 @@ class NodeServiceImpl implements NodeService {
   private readonly _envoyLocalState: EnvoyLocalRuntimeState = createEnvoyLocalRuntimeState();
   private readonly _envoyLocalEmbedState: EnvoyLocalEmbedRuntimeState =
     createEnvoyLocalEmbedRuntimeState();
+  // Phase 71 — Envoy Local Strata (downloadable Strata engine)
+  private readonly _envoyLocalStrataState: EnvoyLocalStrataRuntimeState =
+    createEnvoyLocalStrataRuntimeState();
   /**
    * After first onEmbedReady (or skipped auto-provision), boot RAG may reindex
    * on config:updated without waiting forever for :18791.
@@ -9539,6 +9570,171 @@ class NodeServiceImpl implements NodeService {
       },
     });
     this._embeddingMigrated = true;
+  }
+
+  private _envoyLocalStrataRuntimeDeps(): EnvoyLocalStrataRuntimeDeps {
+    return {
+      getProfileDir: () => this._profileDir,
+      loadEnvoyLocalStrataConfig: async () => {
+        const cfg = await this._configStore.load();
+        return cfg?.envoyLocalStrata;
+      },
+      saveEnvoyLocalStrataConfig: async (patch) => {
+        const existing = await this._configStore.load();
+        const prev = existing?.envoyLocalStrata ?? {};
+        await this.updateNodeConfig({
+          envoyLocalStrata: { ...prev, ...patch },
+        });
+      },
+      loadModelProviders: async () => {
+        const cfg = await this._configStore.load();
+        return cfg?.modelProviders;
+      },
+      appendAudit: (event) => this._appendAuditEvent(event),
+    };
+  }
+
+  async getEnvoyLocalStrataStatus() {
+    return getEnvoyLocalStrataStatusViaRuntime(
+      this._envoyLocalStrataState,
+      this._envoyLocalStrataRuntimeDeps(),
+    );
+  }
+
+  async listEnvoyLocalStrataCatalog() {
+    return listEnvoyLocalStrataCatalogViaRuntime(this._envoyLocalStrataState);
+  }
+
+  async installEnvoyLocalStrata() {
+    return installEnvoyLocalStrataViaRuntime(
+      this._envoyLocalStrataState,
+      this._envoyLocalStrataRuntimeDeps(),
+    );
+  }
+
+  async cancelEnvoyLocalStrataInstall() {
+    return cancelEnvoyLocalStrataInstallViaRuntime(
+      this._envoyLocalStrataState,
+      this._envoyLocalStrataRuntimeDeps(),
+    );
+  }
+
+  async downloadEnvoyLocalStrataModel(
+    params: import("@envoymesh/api").DownloadEnvoyLocalStrataModelParams,
+  ) {
+    return downloadEnvoyLocalStrataModelViaRuntime(
+      this._envoyLocalStrataState,
+      this._envoyLocalStrataRuntimeDeps(),
+      params,
+    );
+  }
+
+  async startEnvoyLocalStrata() {
+    return startEnvoyLocalStrataViaRuntime(
+      this._envoyLocalStrataState,
+      this._envoyLocalStrataRuntimeDeps(),
+    );
+  }
+
+  async stopEnvoyLocalStrata() {
+    return stopEnvoyLocalStrataViaRuntime(
+      this._envoyLocalStrataState,
+      this._envoyLocalStrataRuntimeDeps(),
+    );
+  }
+
+  async uninstallEnvoyLocalStrataModel(
+    params: import("@envoymesh/api").UninstallEnvoyLocalStrataModelParams,
+  ) {
+    return uninstallEnvoyLocalStrataModelViaRuntime(
+      this._envoyLocalStrataState,
+      this._envoyLocalStrataRuntimeDeps(),
+      params,
+    );
+  }
+
+  async setEnvoyLocalStrataActiveModel(
+    params: import("@envoymesh/api").SetEnvoyLocalStrataActiveModelParams,
+  ) {
+    return setEnvoyLocalStrataActiveModelViaRuntime(
+      this._envoyLocalStrataState,
+      this._envoyLocalStrataRuntimeDeps(),
+      params,
+    );
+  }
+
+  async cancelEnvoyLocalStrataDownload() {
+    return cancelEnvoyLocalStrataDownloadViaRuntime(
+      this._envoyLocalStrataState,
+      this._envoyLocalStrataRuntimeDeps(),
+    );
+  }
+
+  async registerEnvoyLocalStrataProvider() {
+    return registerEnvoyLocalStrataProviderViaRuntime(
+      this._envoyLocalStrataState,
+      {
+        ...this._envoyLocalStrataRuntimeDeps(),
+        saveModelProviders: async (modelProviders) => {
+          await this.updateNodeConfig({ modelProviders });
+        },
+      },
+    );
+  }
+
+  async setEnvoyLocalStrataDownloadRegion(
+    params: import("@envoymesh/api").SetEnvoyLocalStrataDownloadRegionParams,
+  ) {
+    return setEnvoyLocalStrataDownloadRegionViaRuntime(
+      this._envoyLocalStrataState,
+      this._envoyLocalStrataRuntimeDeps(),
+      params,
+    );
+  }
+
+  async uninstallEnvoyLocalStrata(
+    params?: import("@envoymesh/api").UninstallEnvoyLocalStrataParams,
+  ) {
+    return uninstallEnvoyLocalStrataViaRuntime(
+      this._envoyLocalStrataState,
+      {
+        ...this._envoyLocalStrataRuntimeDeps(),
+        saveModelProviders: async (modelProviders) => {
+          await this.updateNodeConfig({ modelProviders });
+        },
+      },
+      params ?? {},
+    );
+  }
+
+  async checkEnvoyLocalStrataUpdate() {
+    return checkEnvoyLocalStrataUpdateViaRuntime(
+      this._envoyLocalStrataState,
+      this._envoyLocalStrataRuntimeDeps(),
+    );
+  }
+
+  async updateEnvoyLocalStrata() {
+    return updateEnvoyLocalStrataViaRuntime(
+      this._envoyLocalStrataState,
+      this._envoyLocalStrataRuntimeDeps(),
+    );
+  }
+
+  /** Boot hook (duck-typed from index.ts) — start only when pack is on disk. */
+  async maybeStartEnvoyLocalStrataOnBoot(): Promise<void> {
+    await maybeStartEnvoyLocalStrataOnBootViaRuntime(
+      this._envoyLocalStrataState,
+      this._envoyLocalStrataRuntimeDeps(),
+    );
+  }
+
+  /** Process shutdown — stop the engine only when we started it. */
+  async haltEnvoyLocalStrataChild(): Promise<void> {
+    await haltEnvoyLocalStrataChildViaRuntime(
+      this._envoyLocalStrataState,
+      this._envoyLocalStrataRuntimeDeps(),
+    );
   }
 
   async getEnvoyLocalEmbedStatus() {

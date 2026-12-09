@@ -19,10 +19,12 @@ import {
 } from "./call-signaling-e2e-helpers.js";
 import type { Phase13TestNode } from "./phase13-e2e-harness.js";
 
+// Keep in sync with DEFAULT_ICE_SERVERS in apps/node/src/node-service-calls.ts
+// (CN-reachable defaults since 0caed7f6 — google/twilio are unreachable there).
 const DEFAULT_STUN_URLS = [
-  "stun:stun.l.google.com:19302",
+  "stun:stun.miwifi.com:3478",
+  "stun:stun.nextcloud.com:3478",
   "stun:stun.cloudflare.com:3478",
-  "stun:global.stun.twilio.com:3478",
 ];
 
 describe("E2E call signaling — STUN default invite", () => {

@@ -69,6 +69,24 @@ describe("collectRelayControlTargets", () => {
     expect(addrs).toEqual([RELAY_A]);
   });
 
+  it("keeps explicitly configured loopback when allowPrivateLanTargets is set", () => {
+    const loopback =
+      "/ip4/127.0.0.1/tcp/4001/p2p/12D3KooWLOOPBACKRELAYXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX";
+    const denied = collectRelayControlTargets({
+      configuredRelays: [{ enabled: true, addr: loopback }],
+      bootstrapPeers: [],
+    });
+    expect(denied).not.toContain(loopback);
+    expect(denied).toContain(DEFAULT_ENVOY_COMMUNITY_RELAY_BOOTSTRAP_ADDR);
+
+    const allowed = collectRelayControlTargets({
+      configuredRelays: [{ enabled: true, addr: loopback }],
+      bootstrapPeers: [],
+      allowPrivateLanTargets: true,
+    });
+    expect(allowed).toEqual([loopback]);
+  });
+
   it("skips private LAN multiaddrs as reservation targets", () => {
     const addrs = collectRelayControlTargets({
       configuredRelays: [],

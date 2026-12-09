@@ -437,6 +437,27 @@ export function createOllamaLiteLlmProvider(
   });
 }
 
+/**
+ * Loopback engines (Strata, llama.cpp, Ollama) answer 503 + Retry-After
+ * while the GPU reloads a model — wait once and retry instead of failing
+ * the turn. Cloud endpoints keep their fail-fast behavior.
+ */
+function isLoopbackEndpoint(endpoint: string): boolean {
+  try {
+    const host = new URL(endpoint).hostname;
+    return host === "127.0.0.1" || host === "localhost" || host === "::1" || host === "[::1]";
+  } catch {
+    return false;
+  }
+}
+
+function parseRetryAfterMs(value: string | null): number | undefined {
+  if (!value) return undefined;
+  const seconds = Number(value.trim());
+  if (!Number.isFinite(seconds) || seconds < 0) return undefined;
+  return Math.min(seconds * 1000, 30_000);
+}
+
 export function createOpenAiProvider(input: CreateOpenAiProviderInput = {}): ModelProvider {
   const providerId = input.providerId ?? "cloud.openai";
   const modelName = input.modelName ?? "gpt-4o-mini";
@@ -457,7 +478,7 @@ export function createOpenAiProvider(input: CreateOpenAiProviderInput = {}): Mod
   return {
     policy,
     async complete(request) {
-      const response = await fetchImpl(`${endpoint.replace(/\/$/, "")}/chat/completions`, {
+      const requestInit: RequestInit = {
         method: "POST",
         headers: {
           "content-type": "application/json",
@@ -470,7 +491,18 @@ export function createOpenAiProvider(input: CreateOpenAiProviderInput = {}): Mod
           temperature: request.temperature,
           stop: request.stop,
         }),
-      });
+      };
+      const url = `${endpoint.replace(/\/$/, "")}/chat/completions`;
+      let response = await fetchImpl(url, requestInit);
+
+      // Local engine busy (model reload): honor Retry-After and retry once.
+      if (response.status === 503 && isLoopbackEndpoint(endpoint)) {
+        const waitMs = parseRetryAfterMs(response.headers.get("retry-after"));
+        if (waitMs !== undefined) {
+          await new Promise((resolvePromise) => setTimeout(resolvePromise, waitMs));
+          response = await fetchImpl(url, requestInit);
+        }
+      }
 
       if (!response.ok) {
         const errorText = await response.text().catch(() => "");

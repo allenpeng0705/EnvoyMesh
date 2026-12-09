@@ -97,9 +97,12 @@ async function createMixedSensitivityVault(vaultDir: string): Promise<{
   await mkdir(join(vaultDir, "notes"), { recursive: true });
   await mkdir(join(vaultDir, "notes", "work"), { recursive: true });
   await mkdir(join(vaultDir, "notes", "personal"), { recursive: true });
+  await mkdir(join(vaultDir, "guides"), { recursive: true });
 
-  // Public by path heuristic (no sensitive keywords)
-  const publicPath = "notes/api-guide.md";
+  // Public by path heuristic (no sensitive keywords). Must live OUTSIDE
+  // notes/ — the Phase 4 rule keeps every notes/* doc owner-private unless
+  // a keyword folder or a per-item override says otherwise.
+  const publicPath = "guides/api-guide.md";
   await writeFile(join(vaultDir, publicPath), `# API Guide
 
 This is a public guide to the EnvoyMesh API. It covers routing,

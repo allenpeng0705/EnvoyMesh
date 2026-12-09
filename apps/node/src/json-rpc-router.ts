@@ -101,6 +101,21 @@ const OWNER_ONLY_RPC_METHODS = new Set<string>([
   "stopEnvoyLocalEmbed",
   "disableEnvoyLocalEmbed",
   "setEnvoyLocalEmbedActiveModel",
+  // Phase 71 — engine install mutates the shared runtime root (admin action).
+  "installEnvoyLocalStrata",
+  "cancelEnvoyLocalStrataInstall",
+  // Phase 71C — model lifecycle mutates engine state / disk (admin actions).
+  "downloadEnvoyLocalStrataModel",
+  "startEnvoyLocalStrata",
+  "stopEnvoyLocalStrata",
+  "uninstallEnvoyLocalStrataModel",
+  "setEnvoyLocalStrataActiveModel",
+  "cancelEnvoyLocalStrataDownload",
+  "registerEnvoyLocalStrataProvider",
+  "setEnvoyLocalStrataDownloadRegion",
+  "uninstallEnvoyLocalStrata",
+  "checkEnvoyLocalStrataUpdate",
+  "updateEnvoyLocalStrata",
   "createWanJoinInvite",
   "createCompanyInvite",
   "listCompanyInvites",
@@ -1162,6 +1177,50 @@ export async function routeRpcMethod(
       return ns.checkEnvoyLocalEngineUpdate();
     case "updateEnvoyLocalEngine":
       return ns.updateEnvoyLocalEngine();
+    case "getEnvoyLocalStrataStatus":
+      return ns.getEnvoyLocalStrataStatus();
+    case "listEnvoyLocalStrataCatalog":
+      return ns.listEnvoyLocalStrataCatalog();
+    case "installEnvoyLocalStrata":
+      return ns.installEnvoyLocalStrata();
+    case "cancelEnvoyLocalStrataInstall":
+      return ns.cancelEnvoyLocalStrataInstall();
+    case "downloadEnvoyLocalStrataModel":
+      return ns.downloadEnvoyLocalStrataModel({
+        familyId: String(params.familyId ?? ""),
+      });
+    case "startEnvoyLocalStrata":
+      return ns.startEnvoyLocalStrata();
+    case "stopEnvoyLocalStrata":
+      return ns.stopEnvoyLocalStrata();
+    case "uninstallEnvoyLocalStrataModel":
+      return ns.uninstallEnvoyLocalStrataModel({
+        familyId: String(params.familyId ?? ""),
+      });
+    case "setEnvoyLocalStrataActiveModel":
+      return ns.setEnvoyLocalStrataActiveModel({
+        familyId: String(params.familyId ?? ""),
+        modelId: typeof params.modelId === "string" ? params.modelId : undefined,
+      });
+    case "cancelEnvoyLocalStrataDownload":
+      return ns.cancelEnvoyLocalStrataDownload();
+    case "registerEnvoyLocalStrataProvider":
+      return ns.registerEnvoyLocalStrataProvider();
+    case "setEnvoyLocalStrataDownloadRegion":
+      return ns.setEnvoyLocalStrataDownloadRegion({
+        region:
+          params.region === "cn" || params.region === "global"
+            ? params.region
+            : "auto",
+      });
+    case "uninstallEnvoyLocalStrata":
+      return ns.uninstallEnvoyLocalStrata({
+        deleteModels: params.deleteModels === true,
+      });
+    case "checkEnvoyLocalStrataUpdate":
+      return ns.checkEnvoyLocalStrataUpdate();
+    case "updateEnvoyLocalStrata":
+      return ns.updateEnvoyLocalStrata();
     case "getEnvoyLocalEmbedStatus":
       return ns.getEnvoyLocalEmbedStatus();
     case "enableEnvoyLocalEmbed":

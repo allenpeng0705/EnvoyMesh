@@ -685,4 +685,89 @@ export const jaAiSettingsMessages = {
     embedModel: "埋め込みモデル",
     embedEndpoint: "埋め込みエンドポイント",
   },
+  strata: {
+    heading: "Strata — 大型ローカルモデル",
+    desc:
+      "Strata エンジンでこのマシン上に大きなオープンモデル（Qwen、GLM など）を実行します。必要時にダウンロード——バンドルはありません。",
+    install: "Strata エンジンをインストール",
+    installing: "エンジンをインストール中…",
+    installOk: "Strata エンジンをインストールしました",
+    installFailed: "Strata エンジンをインストールできませんでした",
+    platformUnsupported:
+      "このコンピューターでは Strata はまだ利用できません（Apple Silicon Mac、Windows x64、Linux が必要）。",
+    statusReady: "準備完了",
+    statusSleeping: "スリープ",
+    statusIdle: "オフ",
+    statusError: "エラー",
+    statusInstalling: "エンジンをインストール中…",
+    statusDownloading: "モデルをダウンロード中…",
+    statusStarting: "起動中…",
+    borrowedBadge: "共有エンジン",
+    borrowedHint:
+      "Strata はすでに実行中です（EnvoyMesh 外で起動）。Envoy は使用しますが停止はしません。",
+    providerInUse: "使用中",
+    providerNotInUse: "未登録",
+    useNow: "Strata を今すぐ使う",
+    useNowOk: "Strata がチャットモデルになりました",
+    useNowFailed: "Strata に切り替えられませんでした",
+    start: "起動",
+    stop: "停止",
+    downloadModel: "ダウンロード",
+    cancelDownload: "キャンセル",
+    uninstallModel: "削除",
+    uninstallConfirm:
+      "{model} を削除しますか？ダウンロード済みパック（{size}）がこのコンピューターから削除されます。",
+    uninstallCli: "Strata をアンインストール",
+    uninstallCliConfirm:
+      "このコンピューターから Strata エンジンを削除しますか？後から再インストールできます。",
+    uninstallCliDeleteModels:
+      "ダウンロード済みのモデルパックも削除しますか？（キャンセルすると次回用に残します）",
+    uninstallCliOk: "Strata エンジンを削除しました",
+    checkUpdate: "エンジンの更新を確認",
+    applyUpdate: "エンジンを更新",
+    updateConfirm:
+      "新しい Strata エンジンをダウンロードしてインストールしますか？提供中のモデルは一時停止します。",
+    updateOk: "Strata エンジンを更新しました",
+    updateAvailable: "エンジンの更新があります（{version}）",
+    updateCurrent: "Strata エンジンは最新です",
+    activeBadge: "アクティブ",
+    fitFits: "適合",
+    fitTight: "ぎりぎり",
+    fitNoFit: "大きすぎ",
+    approxSize: "約 {size}",
+    hardware: "このマシン",
+    modelsHeading: "モデル",
+    progress: "{label}",
+    progressBytes: "{received} / {total}",
+    lastError: "前回のエラー: {error}",
+    actionError: "エラー: {error}",
+    downloadRegion: "ダウンロード地域",
+    downloadRegionCn: "中国（ミラー）",
+    downloadRegionGlobal: "グローバル",
+    downloadRegionAuto: "自動",
+    downloadRegionHint:
+      "エンジンとモデルのダウンロードに影響します。失敗する場合は地域を切り替えるか VPN を使ってください。",
+    downloadRegionEffective: "使用中: {region}",
+    tooBigShow: "このマシンには大きすぎるモデルを表示",
+    error: {
+      cliNotInstalled: "Strata エンジンがまだインストールされていません——先にインストールしてください。",
+      platformUnsupported: "このコンピューターでは Strata は利用できません。",
+      downloadFailedCli:
+        "エンジンのダウンロードに失敗しました。ネットワークを確認して再試行してください。",
+      downloadFailedModel:
+        "モデルのダウンロードに失敗しました。ネットワークを確認して再試行してください。",
+      checksumMismatch:
+        "ダウンロードが安全性チェックを通過せず削除されました。再試行してください。",
+      diskInsufficient:
+        "空きディスク容量が不足しています——必要: {required}、利用可能: {free}。",
+      engineBusy: "Strata が別のモデルを読み込み中です。しばらくしてから再試行してください。",
+      engineBusyBorrowed:
+        "Strata は EnvoyMesh 外で管理されています——先にそちらで停止してください。",
+      networkUnreachable:
+        "ダウンロードサーバーに接続できません——接続が繰り返し切れました。再試行するかダウンロード地域を切り替えてください。",
+      cliError: "Strata がエラーを報告しました。詳細は下記のとおりです。",
+      timeout: "Strata の応答がタイムアウトしました。再試行してください。",
+      unknown: "Strata で問題が発生しました。再試行してください。",
+    },
+  },
 } as const;

@@ -887,6 +887,76 @@ export class DirectCallClient implements NodeServiceClient {
     return this._ns.getEnvoyLocalEmbedStatus();
   }
 
+  async getEnvoyLocalStrataStatus() {
+    return this._ns.getEnvoyLocalStrataStatus();
+  }
+
+  async listEnvoyLocalStrataCatalog() {
+    return this._ns.listEnvoyLocalStrataCatalog();
+  }
+
+  async installEnvoyLocalStrata() {
+    return this._ns.installEnvoyLocalStrata();
+  }
+
+  async cancelEnvoyLocalStrataInstall() {
+    return this._ns.cancelEnvoyLocalStrataInstall();
+  }
+
+  async downloadEnvoyLocalStrataModel(
+    params: import("@envoymesh/api").DownloadEnvoyLocalStrataModelParams,
+  ) {
+    return this._ns.downloadEnvoyLocalStrataModel(params);
+  }
+
+  async startEnvoyLocalStrata() {
+    return this._ns.startEnvoyLocalStrata();
+  }
+
+  async stopEnvoyLocalStrata() {
+    return this._ns.stopEnvoyLocalStrata();
+  }
+
+  async uninstallEnvoyLocalStrataModel(
+    params: import("@envoymesh/api").UninstallEnvoyLocalStrataModelParams,
+  ) {
+    return this._ns.uninstallEnvoyLocalStrataModel(params);
+  }
+
+  async setEnvoyLocalStrataActiveModel(
+    params: import("@envoymesh/api").SetEnvoyLocalStrataActiveModelParams,
+  ) {
+    return this._ns.setEnvoyLocalStrataActiveModel(params);
+  }
+
+  async cancelEnvoyLocalStrataDownload() {
+    return this._ns.cancelEnvoyLocalStrataDownload();
+  }
+
+  async registerEnvoyLocalStrataProvider() {
+    return this._ns.registerEnvoyLocalStrataProvider();
+  }
+
+  async setEnvoyLocalStrataDownloadRegion(
+    params: import("@envoymesh/api").SetEnvoyLocalStrataDownloadRegionParams,
+  ) {
+    return this._ns.setEnvoyLocalStrataDownloadRegion(params);
+  }
+
+  async uninstallEnvoyLocalStrata(
+    params?: import("@envoymesh/api").UninstallEnvoyLocalStrataParams,
+  ) {
+    return this._ns.uninstallEnvoyLocalStrata(params);
+  }
+
+  async checkEnvoyLocalStrataUpdate() {
+    return this._ns.checkEnvoyLocalStrataUpdate();
+  }
+
+  async updateEnvoyLocalStrata() {
+    return this._ns.updateEnvoyLocalStrata();
+  }
+
   async enableEnvoyLocalEmbed(params?: import("@envoymesh/api").EnableEnvoyLocalEmbedParams) {
     return this._ns.enableEnvoyLocalEmbed(params);
   }

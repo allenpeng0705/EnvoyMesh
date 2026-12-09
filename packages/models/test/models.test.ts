@@ -7,6 +7,7 @@ import {
   createMockModelProvider,
   createModelRoutingAuditEvent,
   createOllamaLiteLlmProvider,
+  createOpenAiProvider,
   evaluateModelProvider,
   evaluateSemanticFirewall,
   routeModelRequest,
@@ -541,5 +542,94 @@ describe("owner knowledge query helpers", () => {
       modelProviders: { mode: "disabled" },
     });
     expect(text).toContain("disabled");
+  });
+});
+
+describe("createOpenAiProvider loopback 503 retry (Phase 71D)", () => {
+  const request = {
+    taskType: "chat",
+    prompt: "hi",
+    sensitivity: "public" as const,
+    ownerApproved: true,
+  };
+
+  function strataProvider(fetchImplementation: typeof fetch) {
+    return createOpenAiProvider({
+      providerId: "local.strata",
+      modelName: "Inkling-2-Mini",
+      endpoint: "http://127.0.0.1:18792/v1",
+      apiKey: "k",
+      fetchImplementation,
+      policy: { enabled: true, requiresOwnerApproval: false },
+    });
+  }
+
+  it("waits out Retry-After once and retries when a local engine reloads", async () => {
+    let calls = 0;
+    const fetchImplementation = (async () => {
+      calls += 1;
+      if (calls === 1) {
+        return new Response("gpu busy", {
+          status: 503,
+          headers: { "retry-after": "0" },
+        });
+      }
+      return new Response(
+        JSON.stringify({ choices: [{ message: { content: "ok after reload" } }] }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    }) as typeof fetch;
+
+    const result = await strataProvider(fetchImplementation).complete(request);
+    expect(calls).toBe(2);
+    expect(result.text).toBe("ok after reload");
+  });
+
+  it("fails after the single retry when the engine stays busy", async () => {
+    let calls = 0;
+    const fetchImplementation = (async () => {
+      calls += 1;
+      return new Response("still busy", {
+        status: 503,
+        headers: { "retry-after": "0" },
+      });
+    }) as typeof fetch;
+
+    await expect(
+      strataProvider(fetchImplementation).complete(request),
+    ).rejects.toThrow(/HTTP 503/);
+    expect(calls).toBe(2);
+  });
+
+  it("does not retry a loopback 503 without Retry-After", async () => {
+    let calls = 0;
+    const fetchImplementation = (async () => {
+      calls += 1;
+      return new Response("busy", { status: 503 });
+    }) as typeof fetch;
+
+    await expect(
+      strataProvider(fetchImplementation).complete(request),
+    ).rejects.toThrow(/HTTP 503/);
+    expect(calls).toBe(1);
+  });
+
+  it("never retries a cloud 503 (fail-fast preserved)", async () => {
+    let calls = 0;
+    const fetchImplementation = (async () => {
+      calls += 1;
+      return new Response("cloud busy", {
+        status: 503,
+        headers: { "retry-after": "0" },
+      });
+    }) as typeof fetch;
+
+    const provider = createOpenAiProvider({
+      providerId: "cloud.openai",
+      endpoint: "https://api.openai.com/v1",
+      fetchImplementation,
+    });
+    await expect(provider.complete(request)).rejects.toThrow(/HTTP 503/);
+    expect(calls).toBe(1);
   });
 });

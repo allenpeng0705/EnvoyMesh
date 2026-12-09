@@ -689,4 +689,89 @@ export const koAiSettingsMessages = {
     embedModel: "임베딩 모델",
     embedEndpoint: "임베딩 엔드포인트",
   },
+  strata: {
+    heading: "Strata — 대형 로컬 모델",
+    desc:
+      "Strata 엔진으로 이 컴퓨터에서 더 큰 오픈 모델(Qwen, GLM 등)을 실행합니다. 필요할 때 다운로드 — 번들로 포함되지 않습니다.",
+    install: "Strata 엔진 설치",
+    installing: "엔진 설치 중…",
+    installOk: "Strata 엔진이 설치되었습니다",
+    installFailed: "Strata 엔진을 설치할 수 없습니다",
+    platformUnsupported:
+      "이 컴퓨터에서는 아직 Strata를 사용할 수 없습니다(Apple Silicon Mac, Windows x64 또는 Linux 필요).",
+    statusReady: "준비됨",
+    statusSleeping: "절전",
+    statusIdle: "꺼짐",
+    statusError: "오류",
+    statusInstalling: "엔진 설치 중…",
+    statusDownloading: "모델 다운로드 중…",
+    statusStarting: "시작 중…",
+    borrowedBadge: "공유 엔진",
+    borrowedHint:
+      "Strata가 이미 실행 중입니다(EnvoyMesh 외부에서 시작). Envoy는 사용만 하고 중지하지 않습니다.",
+    providerInUse: "사용 중",
+    providerNotInUse: "등록되지 않음",
+    useNow: "지금 Strata 사용",
+    useNowOk: "Strata가 이제 채팅 모델입니다",
+    useNowFailed: "Strata로 전환할 수 없습니다",
+    start: "시작",
+    stop: "중지",
+    downloadModel: "다운로드",
+    cancelDownload: "취소",
+    uninstallModel: "제거",
+    uninstallConfirm:
+      "{model}을(를) 제거할까요? 다운로드된 팩({size})이 이 컴퓨터에서 삭제됩니다.",
+    uninstallCli: "Strata 제거",
+    uninstallCliConfirm:
+      "이 컴퓨터에서 Strata 엔진을 제거할까요? 나중에 다시 설치할 수 있습니다.",
+    uninstallCliDeleteModels:
+      "다운로드한 모델 팩도 삭제할까요? (취소하면 다음에 쓰도록 남겨 둡니다.)",
+    uninstallCliOk: "Strata 엔진이 제거되었습니다",
+    checkUpdate: "엔진 업데이트 확인",
+    applyUpdate: "엔진 업데이트",
+    updateConfirm:
+      "새 Strata 엔진을 다운로드해 설치할까요? 서비스 중인 모델이 잠시 멈춥니다.",
+    updateOk: "Strata 엔진이 업데이트되었습니다",
+    updateAvailable: "엔진 업데이트 가능 ({version})",
+    updateCurrent: "Strata 엔진이 최신입니다",
+    activeBadge: "활성",
+    fitFits: "적합",
+    fitTight: "빠듯함",
+    fitNoFit: "너무 큼",
+    approxSize: "약 {size}",
+    hardware: "이 컴퓨터",
+    modelsHeading: "모델",
+    progress: "{label}",
+    progressBytes: "{received} / {total}",
+    lastError: "마지막 오류: {error}",
+    actionError: "오류: {error}",
+    downloadRegion: "다운로드 지역",
+    downloadRegionCn: "중국(미러)",
+    downloadRegionGlobal: "글로벌",
+    downloadRegionAuto: "자동",
+    downloadRegionHint:
+      "엔진 및 모델 다운로드에 영향을 줍니다. 다운로드가 실패하면 지역을 바꾸거나 VPN을 사용하세요.",
+    downloadRegionEffective: "사용 중: {region}",
+    tooBigShow: "이 컴퓨터에 너무 큰 모델 표시",
+    error: {
+      cliNotInstalled: "Strata 엔진이 아직 설치되지 않았습니다 — 먼저 설치하세요.",
+      platformUnsupported: "이 컴퓨터에서는 Strata를 사용할 수 없습니다.",
+      downloadFailedCli:
+        "엔진 다운로드에 실패했습니다. 네트워크를 확인하고 다시 시도하세요.",
+      downloadFailedModel:
+        "모델 다운로드에 실패했습니다. 네트워크를 확인하고 다시 시도하세요.",
+      checksumMismatch:
+        "다운로드가 안전 검사를 통과하지 못해 삭제되었습니다. 다시 시도하세요.",
+      diskInsufficient:
+        "디스크 여유 공간 부족 — 필요: {required}, 사용 가능: {free}.",
+      engineBusy: "Strata가 다른 모델을 로드하는 중입니다. 잠시 후 다시 시도하세요.",
+      engineBusyBorrowed:
+        "Strata는 EnvoyMesh 외부에서 관리됩니다 — 먼저 그쪽에서 중지하세요.",
+      networkUnreachable:
+        "다운로드 서버에 연결할 수 없습니다 — 연결이 계속 끊겼습니다. 다시 시도하거나 다운로드 지역을 바꾸세요.",
+      cliError: "Strata가 오류를 보고했습니다. 자세한 내용은 아래를 참조하세요.",
+      timeout: "Strata 응답이 너무 오래 걸렸습니다. 다시 시도하세요.",
+      unknown: "Strata에 문제가 발생했습니다. 다시 시도하세요.",
+    },
+  },
 } as const;

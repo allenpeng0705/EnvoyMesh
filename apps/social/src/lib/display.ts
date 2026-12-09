@@ -1,4 +1,4 @@
-import type { BondRecord } from "@envoymesh/api";
+import type { BondRecord, EnvoyLocalStrataError } from "@envoymesh/api";
 import type { TFunction } from "../context/i18n-context.js";
 
 /** Display label for a bond contact. */
@@ -81,6 +81,59 @@ export function friendlyEmbedError(t: TFunction, raw: string): string | undefine
     return t("settings.ai.rag.embedErrorTimeout");
   }
   return undefined;
+}
+
+/**
+ * Map a structured Strata engine error (`{kind, params?}` — never prose)
+ * to localized, end-user-first copy. Machine fields stay visible in the
+ * verbose block the caller renders underneath the headline.
+ */
+export function friendlyStrataError(t: TFunction, error: EnvoyLocalStrataError): string {
+  const p = error.params ?? {};
+  switch (error.kind) {
+    case "cli-not-installed":
+      return t("settings.ai.strata.error.cliNotInstalled");
+    case "platform-unsupported":
+      return t("settings.ai.strata.error.platformUnsupported");
+    case "download-failed":
+      return p.stage === "cli"
+        ? t("settings.ai.strata.error.downloadFailedCli")
+        : t("settings.ai.strata.error.downloadFailedModel");
+    case "checksum-mismatch":
+      return t("settings.ai.strata.error.checksumMismatch");
+    case "disk-insufficient":
+      return t("settings.ai.strata.error.diskInsufficient", {
+        required: formatBytes(typeof p.requiredBytes === "number" ? p.requiredBytes : undefined),
+        free: formatBytes(typeof p.freeBytes === "number" ? p.freeBytes : undefined),
+      });
+    case "engine-busy":
+      return p.reason === "borrowed"
+        ? t("settings.ai.strata.error.engineBusyBorrowed")
+        : t("settings.ai.strata.error.engineBusy");
+    case "network-unreachable":
+      return t("settings.ai.strata.error.networkUnreachable");
+    case "cli-error":
+      return t("settings.ai.strata.error.cliError");
+    case "timeout":
+      return t("settings.ai.strata.error.timeout");
+    default:
+      return t("settings.ai.strata.error.unknown");
+  }
+}
+
+/** Compact byte size for UI copy ("4.2 GB"). */
+export function formatBytes(bytes: number | undefined): string {
+  if (bytes === undefined || !Number.isFinite(bytes) || bytes < 0) return "?";
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB", "TB"] as const;
+  let value = bytes;
+  let unit = -1;
+  do {
+    value /= 1024;
+    unit += 1;
+  } while (value >= 1024 && unit < units.length - 1);
+  const rounded = value >= 100 ? Math.round(value) : Math.round(value * 10) / 10;
+  return `${rounded} ${units[unit]}`;
 }
 
 /** Suggested interest topics shown in search and profile views. */

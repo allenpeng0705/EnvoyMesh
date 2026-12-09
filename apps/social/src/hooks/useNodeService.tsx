@@ -470,6 +470,52 @@ export interface NodeServiceClient {
   enableEnvoyLocalEmbed(
     params?: import("@envoymesh/api").EnableEnvoyLocalEmbedParams,
   ): Promise<import("@envoymesh/api").EnvoyLocalEmbedStatus>;
+  // Phase 71 — Envoy Local Strata
+  getEnvoyLocalStrataStatus(): Promise<
+    import("@envoymesh/api").EnvoyLocalStrataStatus
+  >;
+  listEnvoyLocalStrataCatalog(): Promise<
+    import("@envoymesh/api").ListEnvoyLocalStrataCatalogResult
+  >;
+  installEnvoyLocalStrata(): Promise<
+    import("@envoymesh/api").EnvoyLocalStrataStatus
+  >;
+  cancelEnvoyLocalStrataInstall(): Promise<
+    import("@envoymesh/api").EnvoyLocalStrataStatus
+  >;
+  downloadEnvoyLocalStrataModel(
+    params: import("@envoymesh/api").DownloadEnvoyLocalStrataModelParams,
+  ): Promise<import("@envoymesh/api").EnvoyLocalStrataStatus>;
+  startEnvoyLocalStrata(): Promise<
+    import("@envoymesh/api").EnvoyLocalStrataStatus
+  >;
+  stopEnvoyLocalStrata(): Promise<
+    import("@envoymesh/api").EnvoyLocalStrataStatus
+  >;
+  uninstallEnvoyLocalStrataModel(
+    params: import("@envoymesh/api").UninstallEnvoyLocalStrataModelParams,
+  ): Promise<import("@envoymesh/api").EnvoyLocalStrataStatus>;
+  setEnvoyLocalStrataActiveModel(
+    params: import("@envoymesh/api").SetEnvoyLocalStrataActiveModelParams,
+  ): Promise<import("@envoymesh/api").EnvoyLocalStrataStatus>;
+  cancelEnvoyLocalStrataDownload(): Promise<
+    import("@envoymesh/api").EnvoyLocalStrataStatus
+  >;
+  registerEnvoyLocalStrataProvider(): Promise<
+    import("@envoymesh/api").EnvoyLocalStrataStatus
+  >;
+  setEnvoyLocalStrataDownloadRegion(
+    params: import("@envoymesh/api").SetEnvoyLocalStrataDownloadRegionParams,
+  ): Promise<import("@envoymesh/api").EnvoyLocalStrataStatus>;
+  uninstallEnvoyLocalStrata(
+    params?: import("@envoymesh/api").UninstallEnvoyLocalStrataParams,
+  ): Promise<import("@envoymesh/api").EnvoyLocalStrataStatus>;
+  checkEnvoyLocalStrataUpdate(): Promise<
+    import("@envoymesh/api").EnvoyLocalStrataUpdateInfo
+  >;
+  updateEnvoyLocalStrata(): Promise<
+    import("@envoymesh/api").EnvoyLocalStrataStatus
+  >;
   stopEnvoyLocalEmbed(): Promise<import("@envoymesh/api").EnvoyLocalEmbedStatus>;
   disableEnvoyLocalEmbed(): Promise<import("@envoymesh/api").EnvoyLocalEmbedStatus>;
   listEnvoyLocalInstalledEmbedModels(): Promise<
@@ -1943,6 +1989,100 @@ function createWsNodeServiceClient(
     async getEnvoyLocalEmbedStatus() {
       return wsClient.rpc("getEnvoyLocalEmbedStatus") as Promise<
         import("@envoymesh/api").EnvoyLocalEmbedStatus
+      >;
+    },
+    async getEnvoyLocalStrataStatus() {
+      return wsClient.rpc("getEnvoyLocalStrataStatus") as Promise<
+        import("@envoymesh/api").EnvoyLocalStrataStatus
+      >;
+    },
+    async listEnvoyLocalStrataCatalog() {
+      return wsClient.rpc("listEnvoyLocalStrataCatalog") as Promise<
+        import("@envoymesh/api").ListEnvoyLocalStrataCatalogResult
+      >;
+    },
+    async installEnvoyLocalStrata() {
+      return wsClient.rpc("installEnvoyLocalStrata") as Promise<
+        import("@envoymesh/api").EnvoyLocalStrataStatus
+      >;
+    },
+    async cancelEnvoyLocalStrataInstall() {
+      return wsClient.rpc("cancelEnvoyLocalStrataInstall") as Promise<
+        import("@envoymesh/api").EnvoyLocalStrataStatus
+      >;
+    },
+    async downloadEnvoyLocalStrataModel(
+      params: import("@envoymesh/api").DownloadEnvoyLocalStrataModelParams,
+    ) {
+      // Detached on the node; poll getEnvoyLocalStrataStatus for progress.
+      return wsClient.rpc(
+        "downloadEnvoyLocalStrataModel",
+        { ...params } as Record<string, unknown>,
+        { timeoutMs: 60_000 },
+      ) as Promise<import("@envoymesh/api").EnvoyLocalStrataStatus>;
+    },
+    async startEnvoyLocalStrata() {
+      return wsClient.rpc("startEnvoyLocalStrata", {}, { timeoutMs: 60_000 }) as Promise<
+        import("@envoymesh/api").EnvoyLocalStrataStatus
+      >;
+    },
+    async stopEnvoyLocalStrata() {
+      return wsClient.rpc("stopEnvoyLocalStrata", {}, { timeoutMs: 90_000 }) as Promise<
+        import("@envoymesh/api").EnvoyLocalStrataStatus
+      >;
+    },
+    async uninstallEnvoyLocalStrataModel(
+      params: import("@envoymesh/api").UninstallEnvoyLocalStrataModelParams,
+    ) {
+      return wsClient.rpc(
+        "uninstallEnvoyLocalStrataModel",
+        { ...params } as Record<string, unknown>,
+        { timeoutMs: 150_000 },
+      ) as Promise<import("@envoymesh/api").EnvoyLocalStrataStatus>;
+    },
+    async setEnvoyLocalStrataActiveModel(
+      params: import("@envoymesh/api").SetEnvoyLocalStrataActiveModelParams,
+    ) {
+      return wsClient.rpc(
+        "setEnvoyLocalStrataActiveModel",
+        { ...params } as Record<string, unknown>,
+      ) as Promise<import("@envoymesh/api").EnvoyLocalStrataStatus>;
+    },
+    async cancelEnvoyLocalStrataDownload() {
+      return wsClient.rpc("cancelEnvoyLocalStrataDownload") as Promise<
+        import("@envoymesh/api").EnvoyLocalStrataStatus
+      >;
+    },
+    async registerEnvoyLocalStrataProvider() {
+      return wsClient.rpc("registerEnvoyLocalStrataProvider", {}, { timeoutMs: 30_000 }) as Promise<
+        import("@envoymesh/api").EnvoyLocalStrataStatus
+      >;
+    },
+    async setEnvoyLocalStrataDownloadRegion(
+      params: import("@envoymesh/api").SetEnvoyLocalStrataDownloadRegionParams,
+    ) {
+      return wsClient.rpc(
+        "setEnvoyLocalStrataDownloadRegion",
+        { ...params } as Record<string, unknown>,
+      ) as Promise<import("@envoymesh/api").EnvoyLocalStrataStatus>;
+    },
+    async uninstallEnvoyLocalStrata(
+      params?: import("@envoymesh/api").UninstallEnvoyLocalStrataParams,
+    ) {
+      return wsClient.rpc(
+        "uninstallEnvoyLocalStrata",
+        (params ?? {}) as Record<string, unknown>,
+        { timeoutMs: 120_000 },
+      ) as Promise<import("@envoymesh/api").EnvoyLocalStrataStatus>;
+    },
+    async checkEnvoyLocalStrataUpdate() {
+      return wsClient.rpc("checkEnvoyLocalStrataUpdate", {}, { timeoutMs: 120_000 }) as Promise<
+        import("@envoymesh/api").EnvoyLocalStrataUpdateInfo
+      >;
+    },
+    async updateEnvoyLocalStrata() {
+      return wsClient.rpc("updateEnvoyLocalStrata", {}, { timeoutMs: 1_800_000 }) as Promise<
+        import("@envoymesh/api").EnvoyLocalStrataStatus
       >;
     },
     async enableEnvoyLocalEmbed(
