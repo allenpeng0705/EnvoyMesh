@@ -343,6 +343,7 @@ export type AuditEventType =
   | "envoy_local.strata.stop"
   | "envoy_local.strata.register"
   | "envoy_local.strata.uninstall"
+  | "envoy_local.strata.update"
   | "envoy_local.strata.error";
 
 export type AuditDirection = "inbound" | "outbound" | "local";
