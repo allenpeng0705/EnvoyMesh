@@ -9,10 +9,11 @@ import 'envoy_local_settings_screen.dart';
 /// AI Model settings — cloud provider presets (EnvoyGo).
 ///
 /// Local-only modes (ollama / litellm) are shown read-only here; edit those
-/// on the home-node Social UI. Envoy Local is controlled via
-/// [EnvoyLocalSettingsScreen] (downloads run on the home node). Cloud saves
-/// merge into the existing `modelProviders` object (server shallow-replaces
-/// the whole block).
+/// on the home-node Social UI. Envoy Local (llama) is controlled via
+/// [EnvoyLocalSettingsScreen]. Strata is managed on desktop Settings → AI
+/// (Phase 71 — no full EnvoyGo Strata card yet); when selected we show a
+/// status banner and clear the cloud form. Cloud saves merge into
+/// `modelProviders` (server shallow-replaces the whole block).
 class AiModelSettingsScreen extends ConsumerStatefulWidget {
   const AiModelSettingsScreen({super.key});
 
@@ -34,6 +35,8 @@ class _AiModelSettingsScreenState
   bool _localOnly = false;
   String _localModeLabel = '';
   bool _envoyLocalInUse = false;
+  /// Phase 71 — Strata selected on home (manage on desktop; no EnvoyGo card yet).
+  bool _strataInUse = false;
   bool _obscureApiKey = true;
   bool _saving = false;
   bool _testing = false;
@@ -47,12 +50,25 @@ class _AiModelSettingsScreenState
   static bool _isLocalMode(String mode) =>
       mode == 'ollama' || mode == 'litellm';
 
+  /// llama.cpp Envoy Local (:18790) — managed via [EnvoyLocalSettingsScreen].
   static bool _isEnvoyLocalProvider(Map<String, dynamic> mp) {
     final presetId = (mp['presetId'] as String?) ?? '';
     if (presetId == 'envoy-local') return true;
     final endpoint = (mp['endpoint'] as String?) ?? '';
     return endpoint.contains(':18790');
   }
+
+  /// Strata big-local (:18792) — managed on home Social UI (Phase 71).
+  static bool _isEnvoyLocalStrataProvider(Map<String, dynamic> mp) {
+    final presetId = (mp['presetId'] as String?) ?? '';
+    if (presetId == 'envoy-local-strata') return true;
+    final endpoint = (mp['endpoint'] as String?) ?? '';
+    return endpoint.contains(':18792');
+  }
+
+  /// Either home-local engine owns `modelProviders` — keep cloud form clear.
+  static bool _isHomeLocalProvider(Map<String, dynamic> mp) =>
+      _isEnvoyLocalProvider(mp) || _isEnvoyLocalStrataProvider(mp);
 
   @override
   void initState() {
@@ -95,13 +111,14 @@ class _AiModelSettingsScreenState
       final mode = (mp['mode'] as String?) ?? 'mock';
       final endpoint = (mp['endpoint'] as String?) ?? '';
       final modelName = (mp['modelName'] as String?) ?? '';
-      final envoyLocalInUse =
-          (localStatus['enabled'] == true && localStatus['running'] == true) ||
-              _isEnvoyLocalProvider(mp);
+      final strataInUse = _isEnvoyLocalStrataProvider(mp);
+      final envoyLocalInUse = !strataInUse &&
+          ((localStatus['enabled'] == true && localStatus['running'] == true) ||
+              _isEnvoyLocalProvider(mp));
       final localOnly = _isLocalMode(mode);
-      // When Envoy Local owns modelProviders, treat cloud form as unset so
-      // users edit standby cloud settings (same as Social UI).
-      final cloudMp = _isEnvoyLocalProvider(mp) ? <String, dynamic>{} : mp;
+      // When Envoy Local or Strata owns modelProviders, treat cloud form as
+      // unset so users edit standby cloud settings (same as Social UI).
+      final cloudMp = _isHomeLocalProvider(mp) ? <String, dynamic>{} : mp;
       final cloudMode = (cloudMp['mode'] as String?) ?? 'mock';
       final cloudEndpoint = (cloudMp['endpoint'] as String?) ?? '';
       final cloudModel = (cloudMp['modelName'] as String?) ?? '';
@@ -119,6 +136,7 @@ class _AiModelSettingsScreenState
         _localOnly = localOnly;
         _localModeLabel = mode;
         _envoyLocalInUse = envoyLocalInUse;
+        _strataInUse = strataInUse;
         if (localOnly) {
           _presetId = 'mock';
           _endpointCtl.text = endpoint;
@@ -280,7 +298,17 @@ class _AiModelSettingsScreenState
                     l10n.settingsAiModelIntro,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
-                  if (_envoyLocalInUse) ...[
+                  if (_strataInUse) ...[
+                    const SizedBox(height: 16),
+                    Card(
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                      child: ListTile(
+                        leading: const Icon(Icons.memory),
+                        title: Text(l10n.settingsAiModelStrataInUse),
+                        subtitle: Text(l10n.settingsAiModelStrataStandby),
+                      ),
+                    ),
+                  ] else if (_envoyLocalInUse) ...[
                     const SizedBox(height: 16),
                     Card(
                       color: Theme.of(context).colorScheme.primaryContainer,

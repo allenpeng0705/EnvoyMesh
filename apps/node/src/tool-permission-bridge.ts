@@ -63,6 +63,8 @@ export class ToolPermissionBridge {
   readonly #getChatIdForSession:
     | ((sessionId: string) => string | undefined)
     | undefined;
+  /** Phase EA — Ext Agent EH path auto-denies tools (no dock / no hang). */
+  readonly #autoDeny: (() => boolean) | undefined;
 
   constructor(
     emit: EhPermissionBridgeEmit,
@@ -73,6 +75,8 @@ export class ToolPermissionBridge {
       onResolved?: (requestId: string, status: "allowed" | "denied" | "expired", chatId?: string) => void;
       /** Wire event this bridge emits. Default `eh:permission`. */
       eventName?: string;
+      /** When true, resolve deny immediately without emitting a UI event. */
+      autoDeny?: () => boolean;
     },
   ) {
     this.#emit = emit;
@@ -81,9 +85,13 @@ export class ToolPermissionBridge {
     this.#getCwd = opts?.getCwd;
     this.#getChatIdForSession = opts?.getChatIdForSession;
     this.#onResolved = opts?.onResolved;
+    this.#autoDeny = opts?.autoDeny;
   }
 
   request(req: EhPermissionRequest): Promise<EhPermissionDecision> {
+    if (this.#autoDeny?.()) {
+      return Promise.resolve("deny");
+    }
     const requestId = randomUUID();
     return new Promise<EhPermissionDecision>((resolve) => {
       const timer = setTimeout(() => {

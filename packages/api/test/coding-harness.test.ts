@@ -61,6 +61,7 @@ describe("coding-harness catalog", () => {
     expect(codingHarnessLabel("minimax-code")).toBe("MiniMax Code");
     expect(codingHarnessLabel("envoy-harness")).toBe("Envoy");
     expect(CODING_FEATURED_HARNESSES).toContain("envoy-harness");
+    expect(CODING_FEATURED_HARNESSES).not.toContain("pi");
     expect(CODING_FEATURED_HARNESSES).toContain("codewhale");
     expect(CODING_FEATURED_HARNESSES).not.toContain("deepseek-harness");
     expect(CODING_FEATURED_HARNESSES).toContain("minimax-code");

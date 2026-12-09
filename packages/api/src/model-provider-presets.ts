@@ -500,14 +500,16 @@ export function hasUsableModelProvider(
 }
 
 /**
- * True when a usable cloud or BYO Ollama (non–Envoy Local) provider is configured.
- * Used to skip Envoy Local auto-download / consent prompts.
+ * True when a usable cloud or BYO Ollama provider is configured.
+ * Excludes Envoy Local (llama) and Envoy Local Strata — both are local cards.
+ * Used to skip Envoy Local auto-download / consent prompts and Settings “In use”.
  */
 export function hasUsableNonEnvoyLocalModelProvider(
   config: ModelProviderConfig | null | undefined,
 ): boolean {
   if (!hasUsableModelProvider(config)) return false
-  return inferModelProviderPreset(config).id !== "envoy-local"
+  const id = inferModelProviderPreset(config).id
+  return id !== "envoy-local" && id !== "envoy-local-strata"
 }
 
 /**
@@ -515,8 +517,9 @@ export function hasUsableNonEnvoyLocalModelProvider(
  *
  * **Priority (cloud first):**
  * 1. Usable cloud / BYO Ollama from Settings → AI (`modelProviders`)
- * 2. Else Envoy Local when the sidecar is opted-in and ready
- * 3. Else whatever is persisted (may be disabled / mock / leftover)
+ * 2. Explicit Strata selection (`envoy-local-strata`) — keep; do not swap to llama
+ * 3. Else Envoy Local when the sidecar is opted-in and ready
+ * 4. Else whatever is persisted (may be disabled / mock / leftover)
  *
  * Persisted `modelProviders` are never overwritten here — Local is only
  * selected at inference time as an offline fallback when no cloud provider
@@ -532,6 +535,13 @@ export function resolveEffectiveModelProviders(
 ): ModelProviderConfig | undefined {
   // Cloud / Ollama always win when usable — Local is fallback only.
   if (hasUsableNonEnvoyLocalModelProvider(modelProviders)) {
+    return modelProviders ?? undefined
+  }
+  // Explicit Strata (“Use Strata now”) stays selected — never replace with llama.
+  if (
+    hasUsableModelProvider(modelProviders) &&
+    inferModelProviderPreset(modelProviders).id === "envoy-local-strata"
+  ) {
     return modelProviders ?? undefined
   }
   const endpoint = envoyLocal?.endpoint?.trim()

@@ -264,10 +264,10 @@ import { executeTool as runRegistryTool, listAgentTools } from "./tool-registry.
 import { loadBridgeIdentity, saveBridgeIdentity } from "./bridge/identity-store.js";
 import { BRIDGE_AGENT_SCOPE, bridgeAgentScopeNeedsRefresh } from "./bridge/agent-scope.js";
 import type { BridgeConfig } from "./bridge/config.js";
-import { BridgeConfigSchema, resolveAssistantAgentUrl, applyActiveExtAgent, bridgeConfigToStatusFields, DEFAULT_BRIDGE_CONFIG } from "./bridge/config.js";
-import { loadBridgeConfigFromProfile } from "./bridge/bridge-config-store.js";
+import { BridgeConfigSchema, resolveAssistantAgentUrl, applyActiveExtAgent, applyExtAgentOotbCutover, bridgeConfigToStatusFields, DEFAULT_BRIDGE_CONFIG } from "./bridge/config.js";
+import { loadBridgeConfigFromProfile, saveBridgeConfigToProfile } from "./bridge/bridge-config-store.js";
 import { createCoalescedRunner } from "./bridge/coalesced-runner.js";
-import { syncExtAgentSidecar, stopExtAgentSidecar, setPiExtAgentAsk } from "@envoymesh/harness";
+import { syncExtAgentSidecar, stopExtAgentSidecar, setPiExtAgentAsk, setEnvoyHarnessExtAgentAsk } from "@envoymesh/harness";
 import {
   ExternalAgentGateway,
   createExternalAgentSession,
@@ -941,7 +941,16 @@ if (!bridgeIdentity) {
 let bridgeConfig: BridgeConfig = BridgeConfigSchema.parse(DEFAULT_BRIDGE_CONFIG);
 try {
   const raw = await readFile(join(args.profileDir, "bridge-config.json"), "utf-8");
-  bridgeConfig = applyActiveExtAgent(BridgeConfigSchema.parse(JSON.parse(raw)));
+  const { cfg: cut, changed: cutoverChanged } = applyExtAgentOotbCutover(
+    BridgeConfigSchema.parse(JSON.parse(raw)),
+  );
+  bridgeConfig = applyActiveExtAgent(cut);
+  if (cutoverChanged) {
+    await saveBridgeConfigToProfile(args.profileDir, bridgeConfig);
+    console.log(
+      `[bridge] Phase EA cutover: activeExtAgent → ${bridgeConfig.activeExtAgent ?? "envoy-harness"}`,
+    );
+  }
   console.log(`[bridge] loaded config: enabled=${bridgeConfig.enabled}, agent=${bridgeConfig.activeExtAgent ?? bridgeConfig.agentName}`);
 } catch {
   bridgeConfig = applyActiveExtAgent(BridgeConfigSchema.parse(DEFAULT_BRIDGE_CONFIG));
@@ -4754,6 +4763,9 @@ if (nodeService instanceof NodeServiceImpl) {
   nodeService.setBridgeLiveConfigUpdater(bridge.updateLiveConfig);
   nodeService.setBridgeRebindHandler(rebindAgentBridge);
   nodeService.setExtAgentSidecarSyncer(syncExtAgentSidecar);
+  setEnvoyHarnessExtAgentAsk(async (text) =>
+    nodeService.sendToEnvoyHarnessForExtAgent(text),
+  );
   setPiExtAgentAsk(async (text) => nodeService.sendToPiForExtAgent(text));
   nodeService.setStyleAdapter(styleAdapter);
 }

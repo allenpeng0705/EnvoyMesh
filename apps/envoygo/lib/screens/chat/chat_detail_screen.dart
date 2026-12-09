@@ -75,7 +75,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
   bool _initialized = false;
   Map<String, dynamic>? _extAgentCatalog;
   Map<String, dynamic>? _envoyAiCatalog;
-  String _extAgentActiveId = 'pi';
+  String _extAgentActiveId = 'envoy-harness';
   String? _extAgentProjectPath;
   int _slashHighlight = 0;
   void Function()? _extAgentBridgeUnsub;
@@ -751,7 +751,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       final active =
           (bridge['activeExtAgentId'] as String?)?.trim().isNotEmpty == true
               ? (bridge['activeExtAgentId'] as String).trim()
-              : 'pi';
+              : 'envoy-harness';
       final catalog = await client.getExtAgentCommandCatalog(agentId: active);
       String? projectPath;
       if (extAgentUsesProjectPath(active)) {

@@ -161,10 +161,12 @@ Future<CodingHarnessProbeResult> probeCodingHarnessByWireId(
         return const CodingHarnessProbeResult(
           badge: CodingHarnessProbeBadge.notReady,
           reason: CodingHarnessNotReadyReason.absent,
-          guideKind: CodingHarnessGuideKind.nothing,
-          line: 'Not bundled on this home node (slim build).',
-          hint: 'Pi sidecar is not bundled on this home node (slim build).',
-          startHint: 'Use a full desktop build, or pick Envoy / another agent.',
+          guideKind: CodingHarnessGuideKind.steps,
+          line: 'Pi CLI not installed on this home computer.',
+          hint:
+              'Install the Pi CLI on your home computer (`npm install -g @earendil-works/pi-coding-agent`), then Check again.',
+          startHint: 'npm install -g @earendil-works/pi-coding-agent',
+          installCommand: 'npm install -g @earendil-works/pi-coding-agent',
         );
       }
       return CodingHarnessProbeResult(

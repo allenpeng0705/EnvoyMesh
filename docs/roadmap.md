@@ -36,6 +36,8 @@ When shipping: flip checkboxes in that phase section, add one **Changelog** row,
 | Status | Item | Design / checklist |
 |--------|------|--------------------|
 | **Active epic** | Phase 64D — AN release sign-off (automated 64–67 done; human per-OS / a11y / threat) | [`agent-network-release-checklist.md`](./agent-network-release-checklist.md) |
+| **Implemented** | Phase EA — EH built-in Ext Agent; unbundle Pi; simpler UX | [`eh-builtin-ext-agent-design.md`](./eh-builtin-ext-agent-design.md) · [Phase EA](./implementation-plan.md#phase-ea--eh-as-built-in-ext-agent-pi-optional-unbundled) · [CHANGELOG](../CHANGELOG.md) |
+| **Designed** | Phase 71 — Envoy Local Strata engine tier | [`envoy-local-strata.md`](./envoy-local-strata.md) · [Phase 71](./implementation-plan.md#phase-71--envoy-local-strata-engine-tier) |
 | **Next pull** | Phase 69 closeout polish (optional C1 chips / Market idle later) after **69A–D1** shipped during 64D | [Story P](./UserStory.md#story-p-dual-mode-autonomy) · [Epic 69](./scenarios.md#epic-69-dual-mode-autonomy) · [Phase 69](./implementation-plan.md#phase-69--dual-mode-envoyai-autonomy-chat--background) |
 | Done | Phase 68 — Coding tab (Social **C1–C7** + EnvoyGo parity; **68-FH** waves 0–4) | [`../product_coding_tab_design.md`](../product_coding_tab_design.md) · [`implementation-plan.md` Phase 68](./implementation-plan.md#phase-68--coding-tab-social--envoygo) · [`family-harness-alignment-design.md`](./family-harness-alignment-design.md) |
 | Done | Phase 67 — AN product UX | [`implementation-plan.md` Phase 67](./implementation-plan.md#phase-67--agent-network-product-ux-templates-chat--job-live-progress) |
@@ -96,4 +98,5 @@ When shipping: flip checkboxes in that phase section, add one **Changelog** row,
 | 2026-08-31 | MKT-A/B/C complete; next product step MKT-D (EnvoyAI shortlist). |
 | 2026-08-31 | MKT-A/B complete; next product step MKT-C (public search). |
 | 2026-08-31 | MKT-A complete; next product step MKT-B (bonds announce + inquire). |
+| 2026-12-09 | Phase EA + Phase 71 design rows; EA package-script unbundle + one-shot Ext hard-cut locked. |
 | 2026-08-31 | Documented Phase 0–49 split into `implementation-plan-archived.md`. |

@@ -39,6 +39,7 @@ import type {
   PiToolTraceCall,
 } from "@envoymesh/api/core"
 import type { ModelProviderConfig } from "@envoymesh/api/core"
+import { resolveExtAgentBinary } from "./resolve-ext-agent-binary.js"
 
 const require = createRequire(import.meta.url)
 
@@ -52,8 +53,9 @@ const require = createRequire(import.meta.url)
  *   2. Tauri / desktop bundle resources (TAURI_RESOURCE_DIR)
  *   3. Monorepo staging path under each candidate root
  *   4. Upstream package from node_modules (dev/test)
+ *   5. User-installed `pi` on PATH / npm-global (Phase EA optional CLI)
  *
- * Returns null when not found (slim build with -SkipPi, or fetch failed).
+ * Returns null when not found (no user install, no staged resources/pi, no override).
  */
 export function discoverPiCli(repoRoot?: string): { cliPath: string; version: string } | null {
   // 1. Explicit override.
@@ -124,6 +126,39 @@ export function discoverPiCli(repoRoot?: string): { cliPath: string; version: st
     // Not installed in this tree — fall through.
   }
 
+  // 5. User-installed CLI (Phase EA): `pi` on PATH / npm-global → package cli.js.
+  const fromPath = discoverPiCliFromUserInstall()
+  if (fromPath) return fromPath
+
+  return null
+}
+
+const PI_CLI_REL = join(
+  "node_modules",
+  "@earendil-works",
+  "pi-coding-agent",
+  "dist",
+  "cli.js",
+)
+
+/** Resolve global/user `pi` bin to the Node entry `dist/cli.js`. */
+function discoverPiCliFromUserInstall(): { cliPath: string; version: string } | null {
+  const bin = resolveExtAgentBinary("pi")
+  if (!bin) return null
+  if (bin.endsWith(".js") && existsSync(bin)) {
+    return { cliPath: bin, version: readPiVersion(bin) }
+  }
+  const binDir = dirname(bin)
+  const candidates = [
+    join(binDir, "..", "lib", PI_CLI_REL),
+    join(binDir, PI_CLI_REL),
+    join(binDir, "..", PI_CLI_REL),
+  ]
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) {
+      return { cliPath: candidate, version: readPiVersion(candidate) }
+    }
+  }
   return null
 }
 

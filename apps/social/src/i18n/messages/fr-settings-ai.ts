@@ -4,8 +4,9 @@ export const frAiSettingsMessages = {
   codingAgents: {
     heading: "Outils de code",
     intro:
-      "Envoy et Pi sont intégrés à EnvoyMesh. Les autres outils sont des CLI sur cet ordinateur — Coding les utilise simplement. Les outils en vedette sont listés ici ; le catalogue complet est plus bas.",
+      "Envoy est intégré à EnvoyMesh pour le Coding. Pi et les autres outils sont des CLI optionnelles — Coding les utilise seulement lorsqu’elles sont prêtes.",
     groupBuiltIn: "Dans EnvoyMesh · {ready}/{total} prêts",
+    groupOptional: "Optionnel · {ready}/{total} prêts",
     groupExternal: "Utilisés par Coding (en vedette) · {ready}/{total} prêts",
     groupCatalogue: "Catalogue · {total}",
     catalogueReady: "{ready} prêts",
@@ -552,12 +553,12 @@ export const frAiSettingsMessages = {
     iconEh: "EH",
     piAgent: "Agents de code",
     piAgentDesc:
-      "Deux agents de code locaux sur cet appareil. Envoy Harness gère le chat de code et est toujours disponible dans le Terminal. Pi sert au Terminal et à Ext Agent. Pas d'accès aux contacts ou connaissances du mesh — c'est le rôle d'OpenClaw intégré.",
+      "Envoy Harness est intégré pour le Coding et l'assistant Ext Agent. Pi est optionnel si vous installez la CLI Pi sur cet ordinateur. Pas d'accès aux contacts ou connaissances du mesh — c'est le rôle d'OpenClaw intégré.",
     piSectionTitle: "Pi",
     piSectionDesc:
-      "Agent de code sidecar pour Terminal et Ext Agent. Activation, auto-exécution et modèle personnalisé sont propres à Pi.",
+      "Agent de code optionnel lorsque la CLI Pi est installée. Activation, auto-exécution et modèle personnalisé sont propres à Pi.",
     piAgentNotInstalled:
-      "Sidecar Pi non inclus (build slim). Le chat de code utilise toujours Envoy Harness ; installez un build complet pour Pi dans le Terminal.",
+      "Pi n'est pas installé sur cet ordinateur. Installez la CLI Pi pour l'utiliser en Coding ou Ext Agent. Envoy intégré continue de fonctionner.",
     piStatusReady: "Prêt",
     piStatusStarting: "Démarrage…",
     piStatusStopped: "Arrêté",

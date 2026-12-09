@@ -176,25 +176,32 @@ describe("getExtAgentInstallGuide — known agents", () => {
   });
 });
 
-describe("getExtAgentInstallGuide — built-in (Pi)", () => {
-  it("pi is always installed: true with empty installCommand and no common issues", () => {
-    const g = getExtAgentInstallGuide("pi", "installed");
-    expect(g.agentId).toBe("pi");
+describe("getExtAgentInstallGuide — built-in (Envoy)", () => {
+  it("envoy-harness is always installed: true with empty installCommand", () => {
+    const g = getExtAgentInstallGuide("envoy-harness", "installed");
+    expect(g.agentId).toBe("envoy-harness");
     expect(g.installed).toBe(true);
-    // Built-in — no install command
     expect(g.installCommand).toBe("");
-    // Pi still has a homepage link
-    expect(g.homepageUrl).toBe("https://github.com/earendil-works/pi");
-    // No troubleshooting needed for a built-in
     expect(g.commonIssues).toEqual([]);
   });
 
-  it("pi is installed regardless of the installState arg (built-in)", () => {
+  it("envoy-harness is installed regardless of the installState arg (built-in)", () => {
     const states: InstallState[] = ["installed", "not-installed", "unsupported", "unknown"];
     for (const s of states) {
-      const g = getExtAgentInstallGuide("pi", s);
+      const g = getExtAgentInstallGuide("envoy-harness", s);
       expect(g.installed).toBe(true);
     }
+  });
+});
+
+describe("getExtAgentInstallGuide — optional Pi", () => {
+  it("pi respects installState and ships an install command", () => {
+    const installed = getExtAgentInstallGuide("pi", "installed");
+    expect(installed.installed).toBe(true);
+    expect(installed.installCommand).toContain("pi-coding-agent");
+    const missing = getExtAgentInstallGuide("pi", "not-installed");
+    expect(missing.installed).toBe(false);
+    expect(missing.homepageUrl).toBe("https://github.com/earendil-works/pi");
   });
 });
 
@@ -215,9 +222,9 @@ describe("getExtAgentInstallGuide — unknown / custom agent", () => {
     expect(g.installed).toBe(false);
   });
 
-  it("empty / whitespace id is normalised to 'pi' (built-in default)", () => {
+  it("empty / whitespace id is normalised to 'envoy-harness' (built-in default)", () => {
     const g = getExtAgentInstallGuide("", "installed");
-    expect(g.agentId).toBe("pi");
+    expect(g.agentId).toBe("envoy-harness");
     expect(g.installed).toBe(true);
     expect(g.installCommand).toBe("");
   });
@@ -270,21 +277,12 @@ describe("getExtAgentInstallGuide — per-state `installed` flag", () => {
   });
 });
 
-describe("getExtAgentInstallGuide — pi is in-process (no CLI verify)", () => {
-  // Regression guard: previously the pi branch returned
-  // `command: "pi"` and `verifyCommand: "pi --version"` even though
-  // pi has no CLI binary. The Install Required card would show a
-  // misleading "Verify: pi --version" if the install-state path
-  // ever flowed through. Now verifyCommand is empty for pi.
-  it("returns installed=true with empty verifyCommand (no fake CLI)", () => {
-    const g = getExtAgentInstallGuide("pi", "installed");
-    expect(g.installed).toBe(true);
+describe("getExtAgentInstallGuide — pi optional CLI verify", () => {
+  it("returns verifyCommand for optional Pi CLI", () => {
+    const g = getExtAgentInstallGuide("pi", "not-installed");
+    expect(g.installed).toBe(false);
     expect(g.command).toBe("pi");
-    expect(g.installCommand).toBe("");
-    expect(g.verifyCommand).toBe("");
-    // Pi's `command` field stays as "pi" for shape consistency, but
-    // the install card is not rendered (installed: true) so the
-    // user never sees it.
+    expect(g.verifyCommand).toBe("pi --version");
   });
 });
 

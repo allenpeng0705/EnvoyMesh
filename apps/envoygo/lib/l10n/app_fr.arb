@@ -61,7 +61,7 @@
   "autonomySummaryUnavailable": "Le digest n’est pas disponible pour le moment.",
   "meAiModel": "Modèle IA",
   "mePiAgent": "Agents de code",
-  "mePiAgentHint": "Réglages Pi et Envoy Harness",
+  "mePiAgentHint": "Envoy intégré plus Pi optionnel et CLI externes",
   "meDarkMode": "Mode sombre",
   "meDarkModeHint": "Suivre le réglage système",
   "mePushNotifications": "Notifications push",
@@ -92,7 +92,7 @@
   "meUnpairConfirmBodyNamed": "Cela déconnectera et supprimera toutes les discussions et données locales pour {name}.",
   "meTeamJobs": "Jobs d'équipe",
   "meAiModelHint": "Fournisseur utilisé pour l'assistant sur ce nœud domicile",
-  "mePiAgentHintLong": "Agents de code locaux sur le nœud domicile (Pi et Envoy Harness)",
+  "mePiAgentHintLong": "Envoy intégré et Pi optionnel ou CLI externes sur le nœud domicile",
   "mePushNotificationsHintLong": "Recevez des alertes pour les nouveaux messages, demandes de contact et approbations lorsque l'app est en arrière-plan.",
   "meRecentTeamJobsHintLong": "Voir les rapports de jobs publiés sur le nœud domicile",
   "meActiveTeamJobsHintLong": "Suivre les jobs d'équipe en cours sur le nœud domicile",
@@ -480,8 +480,8 @@
   "settingsAiEngineSaved": "Moteur IA enregistré",
   "settingsNotConnectedNode": "Non connecté à un nœud domicile",
   "settingsPiState": "État : {state}",
-  "settingsPiBuiltIn": "Agents de code locaux",
-  "settingsPiLocalOnly": "Pi sert au Terminal et à Ext Agent. Envoy Harness gère le chat de code et est toujours disponible dans le Terminal.",
+  "settingsPiBuiltIn": "Outils de code sur l’ordinateur domicile",
+  "settingsPiLocalOnly": "Envoy Harness est intégré pour le Coding et Ext Agent. Pi est optionnel si vous installez la CLI Pi sur l’ordinateur domicile.",
   "settingsPiEnabled": "Activer Pi",
   "settingsPiOverrideHint": "Remplacement de modèle Pi (facultatif). Effacez pour hériter.",
   "settingsPiModelName": "Nom du modèle",
@@ -805,6 +805,8 @@
   "chainsPinDone": "Rapport épinglé (conservé au-delà du nettoyage de 90 jours)",
   "chainsUnpinDone": "Rapport détaché",
   "settingsAiModelEnvoyLocalStandby": "Envoy Local est le fournisseur actif sur le nœud domicile. Appuyez pour gérer Local, ou enregistrez un fournisseur cloud ci-dessous comme secours.",
+  "settingsAiModelStrataInUse": "Strata en cours d’utilisation",
+  "settingsAiModelStrataStandby": "Strata (grands modèles locaux) est le fournisseur actif sur l’ordinateur domicile. Gérez-le dans Paramètres → IA sur le bureau, ou enregistrez un fournisseur cloud ci-dessous pour changer.",
   "settingsEnvoyLocalIntro": "Contrôlez llama.cpp sur l'ordinateur du domicile. Les modèles y sont téléchargés — jamais sur ce téléphone.",
   "settingsEnvoyLocalStatusHeading": "Statut",
   "settingsEnvoyLocalInUse": "En cours d'utilisation",
@@ -1149,7 +1151,7 @@
   "termQuickHelp": "/help",
   "termQuickCancel": "/cancel",
   "settingsPiCodingBackend": "Moteur actif",
-  "settingsPiCodingBackendPi": "Pi (sidecar)",
+  "settingsPiCodingBackendPi": "Pi (CLI optionnelle)",
   "settingsPiCodingBackendEh": "envoy-harness (ACP)",
   "settingsPiCodingBackendHint": "Quel moteur reçoit le chat de code et les approbations. N'efface pas l'autre.",
   "settingsPiCodingBackendSaved": "Moteur actif mis à jour",
@@ -1300,7 +1302,7 @@
   "chainsStartReliabilityFallbackRuntimeSkill": "workers avec cette compétence",
   "chainsStartReliabilityFallbackPrior": "a priori général (aucun historique pour l’instant)",
   "settingsPiSectionTitle": "Pi",
-  "settingsPiSectionHint": "Sidecar pour Terminal et Ext Agent — activation et modèle personnalisé",
+  "settingsPiSectionHint": "Optionnel si la CLI Pi est installée sur l’ordinateur domicile — activation et modèle",
   "settingsEhSectionTitle": "Envoy Harness",
   "settingsEhSectionHint": "Gère le chat de code et toujours disponible dans le Terminal — auto-exécution (dossier projet dans le chat Envoy)",
   "settingsEhAutoRunPolicy": "Auto-exécution Envoy Harness",
@@ -1600,7 +1602,7 @@
   "codingHarnessChecking": "Checking…",
   "codingHarnessNotReady": "Not ready",
   "codingHarnessProbeUnknown": "Check install",
-  "codingHarnessProbeHint": "Envoy/Pi are built in. Other tools are CLIs on your home computer — Coding just uses them. Ready / Not ready shows whether each is available.",
+  "codingHarnessProbeHint": "Seuls les agents prêts sur cet ordinateur domestique sont listés. Installez ou vérifiez les autres dans Paramètres → IA → Outils de codage.",
   "codingHarnessHowToFix": "How to fix",
   "codingHarnessResolveTitle": "Set up {name}",
   "@codingHarnessResolveTitle": {
@@ -1624,11 +1626,11 @@
   "codingHarnessCmdCopied": "Command copied",
   "codingHarnessOpenDocs": "Open docs",
   "codingHarnessOurGap": "This is a product limit — there is nothing to install on your computer for this agent.",
-  "codingAgentsSettingsTitle": "Coding tools",
-  "codingAgentsSettingsIntro": "Envoy and Pi are built into EnvoyMesh. Other tools (Claude Code, Codex, Cursor, …) live on your home computer — Coding just uses them. This page only checks Ready / Not ready.",
-  "codingAgentsRecheck": "Check again",
-  "codingAgentsPiSettings": "Pi settings",
-  "codingAgentsOnMachine": "On this machine · {ready}/{total} ready",
+  "codingAgentsSettingsTitle": "Outils de codage",
+  "codingAgentsSettingsIntro": "Envoy est intégré à EnvoyMesh pour le codage. Pi et les autres outils sont des CLI optionnelles sur votre ordinateur domestique — le codage les utilise lorsqu’elles sont prêtes. Cette page vérifie seulement Prêt / Pas prêt.",
+  "codingAgentsRecheck": "Vérifier à nouveau",
+  "codingAgentsPiSettings": "Paramètres Pi",
+  "codingAgentsOnMachine": "Sur cet appareil · {ready}/{total} prêts",
   "@codingAgentsOnMachine": {
     "placeholders": {
       "ready": {
@@ -1639,7 +1641,7 @@
       }
     }
   },
-  "codingAgentsGroupBuiltIn": "In EnvoyMesh · {ready}/{total} ready",
+  "codingAgentsGroupBuiltIn": "Dans EnvoyMesh · {ready}/{total} prêts",
   "@codingAgentsGroupBuiltIn": {
     "placeholders": {
       "ready": {
@@ -1650,7 +1652,18 @@
       }
     }
   },
-  "codingAgentsGroupExternal": "Used by Coding (not part of EnvoyMesh) · {ready}/{total} ready",
+  "codingAgentsGroupOptional": "Optionnel · {ready}/{total} prêts",
+  "@codingAgentsGroupOptional": {
+    "placeholders": {
+      "ready": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "codingAgentsGroupExternal": "Utilisés par le codage (hors EnvoyMesh) · {ready}/{total} prêts",
   "@codingAgentsGroupExternal": {
     "placeholders": {
       "ready": {
@@ -1661,7 +1674,7 @@
       }
     }
   },
-  "codingAgentsExternalHint": "Install and sign in to these CLIs yourself. EnvoyMesh does not configure them — it only runs them when you pick one in Coding.",
+  "codingAgentsExternalHint": "Installez et connectez-vous à ces CLI vous-même. EnvoyMesh ne les configure pas — il les lance seulement quand vous en choisissez une dans le codage.",
   "codingStatusIdle": "Idle",
   "piEmptyTitle": "Pi — your local coding agent",
   "piEmptyBody": "Ask Pi to write code, refactor a file, explain an error, or run a shell command. Pi runs on your home computer — it does not access your mesh contacts or knowledge.",
@@ -1696,7 +1709,7 @@
     }
   },
   "piDisabledHint": "Pi is disabled. Enable it in Settings → AI.",
-  "piNotInstalledHint": "Pi sidecar not bundled (slim build).",
+  "piNotInstalledHint": "Pi n’est pas installé sur votre ordinateur domestique. Installez la CLI Pi pour l’utiliser.",
   "piErrorHint": "Pi is not ready: {error}",
   "@piErrorHint": {
     "placeholders": {

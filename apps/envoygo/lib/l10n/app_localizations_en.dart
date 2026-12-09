@@ -349,7 +349,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get codingAgentsSettingsIntro =>
-      'Envoy and Pi are built into EnvoyMesh. Other tools (Claude Code, Codex, Cursor, …) live on your home computer — Coding just uses them. This page only checks Ready / Not ready.';
+      'Envoy is built into EnvoyMesh for Coding. Pi and other tools are optional CLIs on your home computer — Coding just uses them when Ready. This page only checks Ready / Not ready.';
 
   @override
   String get codingAgentsRecheck => 'Check again';
@@ -365,6 +365,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String codingAgentsGroupBuiltIn(int ready, int total) {
     return 'In EnvoyMesh · $ready/$total ready';
+  }
+
+  @override
+  String codingAgentsGroupOptional(int ready, int total) {
+    return 'Optional · $ready/$total ready';
   }
 
   @override
@@ -677,7 +682,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get piDisabledHint => 'Pi is disabled. Enable it in Settings → AI.';
 
   @override
-  String get piNotInstalledHint => 'Pi sidecar not bundled (slim build).';
+  String get piNotInstalledHint => 'Pi is not installed on your home computer. Install the Pi CLI to use it.';
 
   @override
   String piErrorHint(String error) {
@@ -1158,7 +1163,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mePiAgentHint =>
-      'Built-in Envoy/Pi plus external CLIs Coding can use';
+      'Built-in Envoy plus optional Pi and external CLIs Coding can use';
 
   @override
   String get meDarkMode => 'Dark mode';
@@ -1271,7 +1276,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mePiAgentHintLong =>
-      'See built-in Envoy/Pi and whether external CLIs Coding can use are Ready';
+      'See built-in Envoy and whether optional Pi or external CLIs Coding can use are Ready';
 
   @override
   String get mePushNotificationsHintLong =>
@@ -3156,11 +3161,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get settingsPiBuiltIn => 'Local coding agents';
+  String get settingsPiBuiltIn => 'Coding tools on your home computer';
 
   @override
   String get settingsPiLocalOnly =>
-      'Pi is for Terminal and Ext Agent. Envoy Harness powers coding chat and is always available in Terminal.';
+      'Envoy Harness is built-in for Coding and the Ext Agent chat assistant. Pi is optional if you install the Pi CLI on your home computer.';
 
   @override
   String get settingsPiEnabled => 'Enable Pi';
@@ -3169,7 +3174,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsPiCodingBackend => 'Active engine';
 
   @override
-  String get settingsPiCodingBackendPi => 'Pi (sidecar)';
+  String get settingsPiCodingBackendPi => 'Pi (optional CLI)';
 
   @override
   String get settingsPiCodingBackendEh => 'envoy-harness (ACP)';
@@ -3186,7 +3191,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsPiSectionHint =>
-      'Sidecar coding agent for Terminal and Ext Agent — enable and model override';
+      'Optional when the Pi CLI is installed on your home computer — enable and model override';
 
   @override
   String get settingsEhSectionTitle => 'Envoy Harness';
@@ -4474,6 +4479,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsAiModelEnvoyLocalStandby =>
       'Envoy Local is the active provider on the home node. Tap to manage Local, or save a cloud provider below as standby.';
+
+  @override
+  String get settingsAiModelStrataInUse => 'Strata in use';
+
+  @override
+  String get settingsAiModelStrataStandby =>
+      'Strata (big local models) is the active provider on the home computer. Manage it in Settings → AI on the desktop app, or save a cloud provider below to switch.';
 
   @override
   String get settingsEnvoyLocalIntro =>

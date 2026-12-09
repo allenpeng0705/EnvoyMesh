@@ -203,8 +203,9 @@ describe("ext-agent-adapter backends", () => {
     expect(isExtAgentSidecarKind("codewhale")).toBe(true);
   });
 
-  it("EXT_AGENT_SIDECAR_KINDS lists all ten kinds", () => {
+  it("EXT_AGENT_SIDECAR_KINDS lists all eleven kinds (Phase EA + envoy-harness)", () => {
     expect(EXT_AGENT_SIDECAR_KINDS).toEqual([
+      "envoy-harness",
       "pi",
       "hermes",
       "openhuman",
@@ -278,6 +279,12 @@ describe("ext-agent-adapter backends", () => {
     const backend = createBackend("codewhale");
     expect(backend.kind).toBe("codewhale");
     expect(backend.label.toLowerCase()).toContain("codewhale");
+  });
+
+  it("DEFAULT_EXT_AGENTS leads with envoy-harness (Phase EA)", async () => {
+    const { DEFAULT_EXT_AGENTS } = await import("@envoymesh/api");
+    expect(DEFAULT_EXT_AGENTS[0]?.id).toBe("envoy-harness");
+    expect(DEFAULT_EXT_AGENTS[0]?.url).toContain(":8030/");
   });
 
   it("DEFAULT_EXT_AGENTS includes opencode + codewhale (Phase 68-C3)", async () => {

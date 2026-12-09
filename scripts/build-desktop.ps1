@@ -92,22 +92,18 @@
 #
 # Apple review build (opt-in only -- see build-desktop.sh; not supported on Windows).
 #
-# Slim / Full / default presets (Phase 49 -- Pi optional on Windows):
-#   default       Uses tauri.conf.json           -- includes Pi + OpenClaw
-#                 (no Kubo; Helia / system ipfs for IPFS).
-#   -Full         Uses tauri.conf.full.json      -- Pi + OpenClaw + Kubo
-#                 (fetches Kubo into src-tauri\resources\kubo). Matches CI.
-#   -SkipPi       Switches to tauri.conf.slim.json -- omits resources/pi/**/*
-#                 (and Kubo) to stay well under NSIS's 2 GB cap.
-#                 The Pi chat panel will be auto-disabled at runtime by the
-#                 defensive isPiEnabledViaRuntime() check.
+# Slim / Full / default presets (Phase EA -- Pi not bundled by default):
+#   default       Uses tauri.conf.json -- OpenClaw + EH (no Kubo; no Pi).
+#   -Full         Uses tauri.conf.full.json -- OpenClaw + EH + Kubo (no Pi).
+#   -IncludePi / STAGE_PI_BUNDLE=1
+#                 Maintainer opt-in: stage resources/pi (not in product confs).
+#   -SkipPi       Back-compat no-op (Pi already skipped by default).
 #
-#   Prefer full Pi builds (this script without -SkipPi, or package.json):
-#     build:win / build:win:full / npm run tauri:build:win  -> full (Pi + Kubo)
-#     build:win:slim / npm run tauri:build:win:slim         -> slim (no Pi)
+#   build:win / tauri:build:win -> full (Kubo; Pi omitted)
+#   build:win:slim -> slim conf (no Kubo; Pi omitted)
 #
-#   Pi terminal (TUI) needs staged pi/ + pi/bin/{fd,rg}.exe and
-#   capabilities/default.json -> allow-pick-directory (folder picker ACL).
+#   Optional Pi terminal needs user-installed CLI, or -IncludePi for a local
+#   staged tree + capabilities/default.json allow-pick-directory.
 #
 # Prerequisites (Windows):
 #   * Node.js 22+ (https://nodejs.org)
@@ -142,20 +138,13 @@ param(
     # Pi is a built-in sidecar alongside OpenClaw; see Phase 49.
     [switch]$ForcePi,
 
-    # Skip Pi sidecar staging entirely AND switch the active Tauri config
-    # to tauri.conf.slim.json (which omits resources/pi/**/*). Used for
-    # Windows slim builds that need to stay under NSIS's 2 GB cap.
-    #
-    # Without the config switch the bundle would ship with an empty
-    # resources/pi/ directory (staging skipped, tauri.conf.json still
-    # references it) and the Social UI would show the Pi panel enabled
-    # while the runtime silently no-ops. -SkipPi wires both ends together.
-    #
-    # Runtime safety net: apps/node/src/node-service-pi.ts now defensively
-    # calls discoverPiCli() inside isPiEnabledViaRuntime() -- even if the
-    # slim/full config switch is bypassed, Pi is auto-disabled when the
-    # sidecar is missing.
+    # Phase EA — Pi is optional and not staged by default. -SkipPi is kept
+    # for back-compat (no-op; Pi already skipped). Use -IncludePi or
+    # STAGE_PI_BUNDLE=1 to stage an optional Pi tree for maintainers.
     [switch]$SkipPi,
+
+    # Maintainer opt-in: stage resources/pi (not listed in tauri confs).
+    [switch]$IncludePi,
 
     # Skip the Pi sidecar prune pass. Default: $false (always prune source
     # maps, TypeScript sources, test files, and cross-platform native
@@ -166,7 +155,7 @@ param(
     [switch]$SkipPiPrune,
 
     # Force the "full" Tauri config preset (tauri.conf.full.json) and fetch
-    # Kubo into src-tauri\resources\kubo. Mutually exclusive with -SkipPi.
+    # Kubo into src-tauri\resources\kubo. Independent of Pi (Phase EA).
     [switch]$Full,
 
     # Re-download Node sidecar even if already staged
@@ -2460,12 +2449,11 @@ if ((Test-Path $openclawStampScript) -and (Test-Path (Join-Path $openclawDest "o
     }
 }
 
-# 1d. Pi agent (local coding sidecar).
-#     Pi is a Node.js package, not a prebuilt binary, so staging = npm-install
-#     the pinned upstream CLI + its transitive deps into resources/pi/.
-#     Mirrors the OpenClaw reuse-vs-force pattern. -SkipPi is the slim-build
-#     escape hatch (Pi is omitted from tauri.conf.slim.json -- picked at step 3).
-if (-not $SkipPi) {
+# 1d. Pi agent (optional). Phase EA — default OFF. Maintainer opt-in via
+#     -IncludePi or STAGE_PI_BUNDLE=1. Release confs no longer list resources/pi.
+$stagePi = $IncludePi -or ($env:STAGE_PI_BUNDLE -eq "1")
+if ($SkipPi) { $stagePi = $false }
+if ($stagePi) {
     Write-Info "Staging Pi agent (local coding sidecar)..."
     $piDest = Join-Path $TauriResources "pi"
     $piCli = Join-Path $piDest "node_modules\@earendil-works\pi-coding-agent\dist\cli.js"
@@ -2725,12 +2713,10 @@ if (-not $SkipPi) {
         Write-Info "SMOKE_PI=0 -- skipping Pi post-stage smoke"
     }
 } else {
-    Write-Info "Skipping Pi sidecar (-SkipPi). The bundle will NOT contain Pi; tauri.conf.slim.json (selected below) omits the resources/pi/**/* entry."
-    # Clear a leftover Pi tree so a later full-config build cannot silently
-    # pick up a half-staged copy from a previous run without re-verify.
+    Write-Info "Skipping Pi sidecar (Phase EA default). Use -IncludePi or STAGE_PI_BUNDLE=1 to stage optional Pi."
     $piDestCleanup = Join-Path $TauriResources "pi"
     if (Test-Path $piDestCleanup) {
-        Write-Info "Removing leftover resources\pi\ (slim build)."
+        Write-Info "Removing leftover resources\pi\ (not bundled by default)."
         Remove-Item -Recurse -Force $piDestCleanup -ErrorAction SilentlyContinue
     }
 }
@@ -2752,7 +2738,7 @@ foreach ($r in @(
         $sidecarOk = $false
     }
 }
-if (-not $SkipPi) {
+if ($stagePi) {
     $piCli = Join-Path $TauriResources "pi/node_modules/@earendil-works/pi-coding-agent/dist/cli.js"
     if (Test-Path $piCli) {
         Write-Ok "Pi CLI entry"
@@ -2950,17 +2936,10 @@ if (Get-Command "cargo-tauri" -ErrorAction SilentlyContinue) {
 # Always pass an explicit --bundles value: tauri.conf.json lists nsis/dmg/appimage
 # and would still pick NSIS if we only omitted the flag.
 #
-# Slim / Full / default config selection (mirrors apps/tauri/package.json):
-#   -SkipPi   -> --config src-tauri/tauri.conf.slim.json  (Pi + Kubo omitted)
-#   -Full     -> --config src-tauri/tauri.conf.full.json  (Pi + Kubo; Kubo fetched above)
-#   default   -> no --config flag                         (uses tauri.conf.json -- Pi, no Kubo)
-# Prefer no -SkipPi (or -Full) for Pi terminal. build:win / tauri:build:win are full.
-#
-# Refuse nonsensical combinations rather than silently picking one.
-if ($SkipPi -and $Full) {
-    Write-Fail "-SkipPi and -Full are mutually exclusive (-SkipPi picks the slim config)."
-    exit 1
-}
+# Full / default config selection (mirrors apps/tauri/package.json):
+#   -Full     -> --config src-tauri/tauri.conf.full.json  (Kubo; Pi not bundled)
+#   default   -> tauri.conf.json (OpenClaw + EH; no Kubo; Pi not bundled)
+#   -SkipPi   -> no longer forces slim (Phase EA; Pi already omitted from confs)
 $tauriArgs = @("tauri", "build", "--target", "x86_64-pc-windows-msvc")
 if ($SkipMsi) {
     $tauriArgs += @("--bundles", "nsis")
@@ -2968,24 +2947,16 @@ if ($SkipMsi) {
     $tauriArgs += @("--bundles", "msi")
     Write-Info "Installer format: WiX .msi (-SkipMsi:`$false)"
 }
-if ($SkipPi) {
-    $slimConf = Join-Path $TauriSrcDir "tauri.conf.slim.json"
-    if (-not (Test-Path $slimConf)) {
-        Write-Fail "slim config not found at $slimConf (cannot honor -SkipPi)"
-        exit 1
-    }
-    Write-Info "Slim config: tauri.conf.slim.json (Pi + Kubo omitted)"
-    $tauriArgs += @("--config", $slimConf)
-} elseif ($Full) {
+if ($Full) {
     $fullConf = Join-Path $TauriSrcDir "tauri.conf.full.json"
     if (-not (Test-Path $fullConf)) {
         Write-Fail "full config not found at $fullConf (cannot honor -Full)"
         exit 1
     }
-    Write-Info "Full config: tauri.conf.full.json (Pi + Kubo)"
+    Write-Info "Full config: tauri.conf.full.json (OpenClaw + Kubo + EH; Pi not bundled)"
     $tauriArgs += @("--config", $fullConf)
 } else {
-    Write-Info "Default config: tauri.conf.json (Pi + OpenClaw; no Kubo)"
+    Write-Info "Default config: tauri.conf.json (OpenClaw + EH; no Kubo; Pi not bundled)"
 }
 
 Push-Location $TauriAppDir

@@ -16,8 +16,12 @@ import '../coding/coding_new_task_sheet.dart'
         codingHarnessWireId;
 import 'pi_settings_screen.dart';
 
+/// Phase EA — only Envoy is built-in; Pi is optional Tier A.
 const _builtInChoices = <CodingHarnessChoice>[
   CodingHarnessChoice.envoyHarness,
+];
+
+const _optionalChoices = <CodingHarnessChoice>[
   CodingHarnessChoice.pi,
 ];
 
@@ -32,10 +36,11 @@ const _externalChoices = <CodingHarnessChoice>[
 
 const _allHarnessChoices = <CodingHarnessChoice>[
   ..._builtInChoices,
+  ..._optionalChoices,
   ..._externalChoices,
 ];
 
-/// Settings → Coding tools — built-in Envoy/Pi + external CLIs Coding can use.
+/// Settings → Coding tools — built-in Envoy, optional Pi, external CLIs.
 class CodingAgentsSettingsScreen extends ConsumerStatefulWidget {
   const CodingAgentsSettingsScreen({super.key});
 
@@ -255,6 +260,9 @@ class _CodingAgentsSettingsScreenState
     final readyBuiltIn = _builtInChoices
         .where((h) => _probes[h]?.badge == CodingHarnessProbeBadge.ready)
         .length;
+    final readyOptional = _optionalChoices
+        .where((h) => _probes[h]?.badge == CodingHarnessProbeBadge.ready)
+        .length;
     final readyExternal = _externalChoices
         .where((h) => _probes[h]?.badge == CodingHarnessProbeBadge.ready)
         .length;
@@ -304,6 +312,19 @@ class _CodingAgentsSettingsScreenState
                   ),
                 ),
                 for (final h in _builtInChoices) _agentRow(h, l10n, scheme),
+                if (_optionalChoices.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                    child: Text(
+                      l10n.codingAgentsGroupOptional(
+                        readyOptional,
+                        _optionalChoices.length,
+                      ),
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                  ),
+                  for (final h in _optionalChoices) _agentRow(h, l10n, scheme),
+                ],
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                   child: Text(

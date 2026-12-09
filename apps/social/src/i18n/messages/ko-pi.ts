@@ -13,7 +13,7 @@ export const koPiMessages = {
     emptyBody:
       "Pi에게 코드 작성, 파일 리팩토링, 오류 설명, 셸 명령 실행을 요청할 수 있습니다. Pi는 이 머신에서 로컬로 실행됩니다 — 메시 연락처나 지식에 접근하지 않습니다.",
     disabledHint: "Pi가 비활성화되었습니다. 설정 → AI에서 활성화하세요.",
-    notInstalledHint: "Pi 사이드카가 번들에 없습니다(슬림 빌드).",
+    notInstalledHint: "Pi가 설치되어 있지 않습니다. 이 컴퓨터에 Pi CLI를 설치하세요.",
     promptPlaceholder: "Pi에게 코딩, 리팩토링 또는 설명을 요청…",
     promptAriaLabel: "Pi에게 메시지",
     send: "전송",

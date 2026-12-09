@@ -272,7 +272,7 @@ export function ContactChatPanel({
   const agentDraft = useAgentDraftAttachments({
     projectCwd:
       isExtAgentContact &&
-      extAgentUsesProjectPath(bridgeStatus?.activeExtAgentId?.trim() || "pi")
+      extAgentUsesProjectPath(bridgeStatus?.activeExtAgentId?.trim() || "envoy-harness")
         ? extAgentProjectPath
         : undefined,
     pickTitle: "Attach files for Ext Agent",
@@ -1131,7 +1131,7 @@ export function ContactChatPanel({
     nodeService,
   ]);
 
-  const activeExtAgentId = bridgeStatus?.activeExtAgentId?.trim() || "pi";
+  const activeExtAgentId = bridgeStatus?.activeExtAgentId?.trim() || "envoy-harness";
   const extAgentProjectFolderSupported = extAgentUsesProjectPath(activeExtAgentId);
   const showExtAgentProjectFolder = isExtAgentContact && extAgentProjectFolderSupported;
 

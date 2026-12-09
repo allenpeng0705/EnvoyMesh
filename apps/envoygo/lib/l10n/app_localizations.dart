@@ -741,7 +741,7 @@ abstract class AppLocalizations {
   /// No description provided for @codingAgentsSettingsIntro.
   ///
   /// In en, this message translates to:
-  /// **'Envoy and Pi are built into EnvoyMesh. Other tools (Claude Code, Codex, Cursor, …) live on your home computer — Coding just uses them. This page only checks Ready / Not ready.'**
+  /// **'Envoy is built into EnvoyMesh for Coding. Pi and other tools are optional CLIs on your home computer — Coding just uses them when Ready. This page only checks Ready / Not ready.'**
   String get codingAgentsSettingsIntro;
 
   /// No description provided for @codingAgentsRecheck.
@@ -767,6 +767,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'In EnvoyMesh · {ready}/{total} ready'**
   String codingAgentsGroupBuiltIn(int ready, int total);
+
+  /// No description provided for @codingAgentsGroupOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional · {ready}/{total} ready'**
+  String codingAgentsGroupOptional(int ready, int total);
 
   /// No description provided for @codingAgentsGroupExternal.
   ///
@@ -1299,7 +1305,7 @@ abstract class AppLocalizations {
   /// No description provided for @piNotInstalledHint.
   ///
   /// In en, this message translates to:
-  /// **'Pi sidecar not bundled (slim build).'**
+  /// **'Pi is not installed on your home computer. Install the Pi CLI to use it.'**
   String get piNotInstalledHint;
 
   /// No description provided for @piErrorHint.
@@ -2403,7 +2409,7 @@ abstract class AppLocalizations {
   /// No description provided for @mePiAgentHintLong.
   ///
   /// In en, this message translates to:
-  /// **'See built-in Envoy/Pi and whether external CLIs Coding can use are Ready'**
+  /// **'See built-in Envoy and whether optional Pi or external CLIs Coding can use are Ready'**
   String get mePiAgentHintLong;
 
   /// No description provided for @mePushNotificationsHintLong.
@@ -8117,6 +8123,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Envoy Local is the active provider on the home node. Tap to manage Local, or save a cloud provider below as standby.'**
   String get settingsAiModelEnvoyLocalStandby;
+
+  /// No description provided for @settingsAiModelStrataInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Strata in use'**
+  String get settingsAiModelStrataInUse;
+
+  /// No description provided for @settingsAiModelStrataStandby.
+  ///
+  /// In en, this message translates to:
+  /// **'Strata (big local models) is the active provider on the home computer. Manage it in Settings → AI on the desktop app, or save a cloud provider below to switch.'**
+  String get settingsAiModelStrataStandby;
 
   /// No description provided for @settingsEnvoyLocalIntro.
   ///

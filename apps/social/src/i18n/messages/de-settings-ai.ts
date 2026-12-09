@@ -4,8 +4,9 @@ export const deAiSettingsMessages = {
   codingAgents: {
     heading: "Coding-Werkzeuge",
     intro:
-      "Envoy und Pi sind in EnvoyMesh integriert. Andere Werkzeuge sind CLIs auf diesem Computer — Coding nutzt sie nur. Empfohlene Werkzeuge stehen hier; der vollständige Katalog steht unten.",
+      "Envoy ist in EnvoyMesh für Coding integriert. Pi und andere Werkzeuge sind optionale CLIs auf diesem Computer — Coding nutzt sie nur, wenn sie bereit sind.",
     groupBuiltIn: "In EnvoyMesh · {ready}/{total} bereit",
+    groupOptional: "Optional · {ready}/{total} bereit",
     groupExternal: "Von Coding genutzt (empfohlen) · {ready}/{total} bereit",
     groupCatalogue: "Katalog · {total}",
     catalogueReady: "{ready} bereit",
@@ -551,12 +552,12 @@ export const deAiSettingsMessages = {
     iconEh: "EH",
     piAgent: "Coding-Agenten",
     piAgentDesc:
-      "Zwei lokale Coding-Agenten auf diesem Gerät. Envoy Harness steuert den Coding-Chat und ist im Terminal immer verfügbar. Pi ist für Terminal und Ext Agent. Kein Zugriff auf Mesh-Kontakte oder Wissen — das ist Aufgabe von Built-in OpenClaw.",
+      "Envoy Harness ist integriert für Coding und den Ext-Agent-Chat. Pi ist optional, wenn die Pi-CLI auf diesem Computer installiert ist. Kein Zugriff auf Mesh-Kontakte oder Wissen — das ist Aufgabe von Built-in OpenClaw.",
     piSectionTitle: "Pi",
     piSectionDesc:
-      "Sidecar-Coding-Agent für Terminal und Ext Agent. Aktivierung, Auto-Run und Modell-Override gelten nur für Pi.",
+      "Optionaler Coding-Agent, wenn die Pi-CLI installiert ist. Aktivierung, Auto-Run und Modell-Override gelten nur für Pi.",
     piAgentNotInstalled:
-      "Pi-Sidecar nicht gebündelt (Slim-Build). Coding-Chat nutzt weiter Envoy Harness; Full-Build für Pi im Terminal installieren.",
+      "Pi ist auf diesem Computer nicht installiert. Installieren Sie die Pi-CLI für Coding oder Ext Agent. Built-in Envoy funktioniert weiterhin.",
     piStatusReady: "Bereit",
     piStatusStarting: "Startet…",
     piStatusStopped: "Gestoppt",

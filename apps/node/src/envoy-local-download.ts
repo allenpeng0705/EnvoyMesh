@@ -64,6 +64,11 @@ export interface DownloadFileProgress {
 }
 
 export async function downloadFile(params: {
+  /**
+   * Fetch redirect mode. CDN / allowlisted mirrors that skip sha256 should
+   * pass `"error"` so a cross-host redirect cannot fail-open.
+   */
+  redirect?: RequestRedirect
   url: string;
   destPath: string;
   onProgress?: (p: DownloadFileProgress) => void;
@@ -157,7 +162,7 @@ export async function downloadFile(params: {
   try {
     res = await fetch(params.url, {
       signal: composedSignal,
-      redirect: "follow",
+      redirect: params.redirect ?? "follow",
       headers,
     });
   } catch (err) {

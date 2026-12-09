@@ -120,7 +120,7 @@ if (Test-Path -LiteralPath $piDir -PathType Container) {
     }
     Write-Host "  Pi folder picker ACL (allow-pick-directory)"
 } else {
-    Write-WarnMsg "Pi sidecar not bundled (slim build) -- Pi chat panel will be disabled at runtime"
+    Write-WarnMsg "Pi sidecar not bundled (Phase EA default) -- install Pi CLI on the home computer to use Pi"
 }
 
 Require-File $SocialDist "built Social UI (apps/social/src/dist)"

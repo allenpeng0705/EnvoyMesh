@@ -137,6 +137,7 @@ async function runInstall(
 
   // Cached bytes that still match the GitHub pin are reused; anything else
   // is dropped so we can re-fetch (CDN may have moved past the pin).
+  // CDN may skip pin sha (site-only bumps); GitHub/proxy always fail-closed on sha.
   let integrity: "verified" | "cdn-trusted" | "pending" = "pending";
   if (await fileExists(archivePath)) {
     try {
@@ -177,6 +178,8 @@ async function runInstall(
           url,
           destPath: archivePath,
           signal,
+          // CDN skips sha256 — refuse cross-host redirects (fail-closed).
+          ...(isEnvoyLocalStrataCdnUrl(url) ? { redirect: "error" as const } : {}),
           onProgress: (p) => {
             state.download = {
               phase: "installing-cli",

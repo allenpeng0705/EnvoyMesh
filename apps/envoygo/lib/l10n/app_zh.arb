@@ -122,7 +122,7 @@
   "codingHarnessOpenDocs": "打开文档",
   "codingHarnessOurGap": "这是产品能力限制——此智能体无需在电脑上安装其他内容。",
   "codingAgentsSettingsTitle": "编程工具",
-  "codingAgentsSettingsIntro": "Envoy 与 Pi 内置在 EnvoyMesh 中。其他工具（Claude Code、Codex、Cursor 等）安装在家用电脑上——编程页只是调用它们。此页仅检查就绪 / 未就绪。",
+  "codingAgentsSettingsIntro": "Envoy 内置用于编程。Pi 及其他工具是家庭电脑上的可选 CLI——就绪时编程页才会使用。此页仅检查就绪 / 未就绪。",
   "codingAgentsRecheck": "重新检查",
   "codingAgentsPiSettings": "Pi 设置",
   "codingAgentsOnMachine": "本机 · {ready}/{total} 就绪",
@@ -134,6 +134,13 @@
   },
   "codingAgentsGroupBuiltIn": "EnvoyMesh 内置 · {ready}/{total} 就绪",
   "@codingAgentsGroupBuiltIn": {
+    "placeholders": {
+      "ready": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "codingAgentsGroupOptional": "可选 · {ready}/{total} 就绪",
+  "@codingAgentsGroupOptional": {
     "placeholders": {
       "ready": { "type": "int" },
       "total": { "type": "int" }
@@ -293,7 +300,7 @@
     }
   },
   "piDisabledHint": "Pi 已禁用。请在设置 → AI 中启用。",
-  "piNotInstalledHint": "未捆绑 Pi 侧车（精简构建）。",
+  "piNotInstalledHint": "家庭电脑未安装 Pi。安装 Pi CLI 后即可使用。",
   "piErrorHint": "Pi 未就绪：{error}",
   "@piErrorHint": {
     "placeholders": {
@@ -366,7 +373,7 @@
   "meEnvoyLocal": "Envoy Local",
   "meEnvoyLocalHint": "家庭节点本地模型（在电脑上下载并启动）",
   "mePiAgent": "编程工具",
-  "mePiAgentHint": "内置 Envoy/Pi，以及编程页可调用的外部 CLI",
+  "mePiAgentHint": "内置 Envoy，以及可选的 Pi 与编程页可调用的外部 CLI",
   "meDarkMode": "深色模式",
   "meDarkModeHint": "跟随系统设置",
   "mePushNotifications": "推送通知",
@@ -398,7 +405,7 @@
   "meTeamJobs": "团队任务",
   "meStartTeamJobHint": "预览计划并在家庭节点上启动",
   "meAiModelHint": "此家庭节点助手使用的模型提供方",
-  "mePiAgentHintLong": "查看内置 Envoy/Pi，以及编程页可调用的外部 CLI 是否就绪",
+  "mePiAgentHintLong": "查看内置 Envoy，以及可选 Pi 或编程页外部 CLI 是否就绪",
   "mePushNotificationsHintLong": "应用在后台时接收新消息、联系人请求与审批提醒。",
   "meRecentTeamJobsHintLong": "查看家庭节点上发布的任务报告",
   "meActiveTeamJobsHintLong": "监视家庭节点上进行中的团队任务",
@@ -1089,11 +1096,11 @@
   "settingsAiEngineSaved": "AI 引擎已保存",
   "settingsNotConnectedNode": "未连接到家庭节点",
   "settingsPiState": "状态：{state}",
-  "settingsPiBuiltIn": "本地编码助手",
-  "settingsPiLocalOnly": "Pi 用于终端与 Ext Agent。Envoy Harness 负责编码聊天，并始终可在终端中使用。",
+  "settingsPiBuiltIn": "家庭电脑上的编程工具",
+  "settingsPiLocalOnly": "Envoy Harness 是内置编程引擎与 Ext Agent 聊天助手。Pi 为可选：在家庭电脑安装 Pi CLI 后即可使用。",
   "settingsPiEnabled": "启用 Pi",
   "settingsPiCodingBackend": "当前引擎",
-  "settingsPiCodingBackendPi": "Pi（侧车）",
+  "settingsPiCodingBackendPi": "Pi（可选 CLI）",
   "settingsPiCodingBackendEh": "envoy-harness（ACP）",
   "settingsPiCodingBackendHint": "哪个引擎接收编码聊天与审批。不会清除另一引擎的设置。",
   "settingsPiCodingBackendSaved": "当前引擎已更新",
@@ -1514,6 +1521,8 @@
   "browserBytesCount": "{count} 字节",
   "commonYouName": "你",
   "settingsAiModelEnvoyLocalStandby": "家庭节点当前使用 Envoy Local。点按可管理本地模型，或在下方保存云端提供方作为备用。",
+  "settingsAiModelStrataInUse": "正在使用 Strata",
+  "settingsAiModelStrataStandby": "家庭电脑当前使用 Strata（大型本地模型）。请在桌面应用的 设置 → AI 中管理，或在下方保存云端提供方以切换。",
   "settingsEnvoyLocalIntro": "在家庭电脑上控制 llama.cpp。模型下载发生在电脑上，不会下载到本手机。",
   "settingsEnvoyLocalStatusHeading": "状态",
   "settingsEnvoyLocalInUse": "使用中",
@@ -1809,7 +1818,7 @@
     }
   },
   "settingsPiSectionTitle": "Pi",
-  "settingsPiSectionHint": "用于终端与 Ext Agent 的 Sidecar 编码助手 — 启用与模型覆盖",
+  "settingsPiSectionHint": "家庭电脑已安装 Pi CLI 时可选 — 启用与模型覆盖",
   "settingsEhSectionTitle": "Envoy Harness",
   "settingsEhSectionHint": "负责编码聊天，并始终可在终端中使用 — 自动执行策略（项目文件夹在 Envoy 聊天中）",
   "settingsEhAutoRunPolicy": "Envoy Harness 自动执行",

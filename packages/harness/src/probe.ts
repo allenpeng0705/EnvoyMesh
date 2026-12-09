@@ -225,11 +225,12 @@ export async function isOpenHumanCoreHealthy(
 }
 
 /**
- * Classify the install state of an Ext Agent. Built-in agents (pi)
- * are always `"installed"`. External agents (codex / claudecode /
- * hermes / openhuman) are checked against `$PATH`. HomeClaw is its
- * own channel — we don't PATH-check it, so we report `"unknown"`
- * (the homeclaw-core-ws status probe still drives `reachable`).
+ * Classify the install state of an Ext Agent. Built-in agents
+ * (`envoy-harness`) are always `"installed"`. Pi is optional (CLI
+ * discover). External agents (codex / claudecode / hermes / openhuman)
+ * are checked against `$PATH`. HomeClaw is its own channel — we don't
+ * PATH-check it, so we report `"unknown"` (the homeclaw-core-ws status
+ * probe still drives `reachable`).
  *
  * OpenHuman additionally accepts OpenHuman.app / `~/.openhuman` /
  * a healthy `:7788` core as installed (desktop Path A has no CLI).
@@ -245,8 +246,22 @@ export async function classifyExtAgentInstallState(
   },
 ): Promise<{ installState: InstallState; installGuide?: ExtAgentReachability["installGuide"] }> {
   const id = agentId.trim();
-  if (id === "pi") {
+  if (id === "envoy-harness") {
     return { installState: "installed" };
+  }
+  if (id === "pi") {
+    try {
+      const { discoverPiCli } = await import("./pi-runtime.js");
+      if (discoverPiCli() != null) {
+        return { installState: "installed" };
+      }
+    } catch {
+      // fall through to not-installed
+    }
+    return {
+      installState: "not-installed",
+      installGuide: getExtAgentInstallGuide(id, "not-installed"),
+    };
   }
   if (id === "homeclaw") {
     // HomeClaw is a separate channel; not a CLI we can PATH-check.
@@ -352,7 +367,7 @@ export async function probeExtAgentReachability(params: {
   /** Test override: OpenHuman `:7788/health`. */
   openHumanCoreHealthy?: () => Promise<boolean>
 }): Promise<ExtAgentReachability> {
-  const agentId = params.agentId.trim() || "pi"
+  const agentId = params.agentId.trim() || "envoy-harness"
   const agentName = params.agentName.trim() || agentId
   const checkedAt = new Date().toISOString()
   const hint = defaultExtAgentStartHint(agentId)
@@ -371,9 +386,9 @@ export async function probeExtAgentReachability(params: {
     },
   )
 
-  if (agentId === "pi") {
-    const up = isExtAgentSidecarKind("pi")
-      ? await createBackend("pi").probe?.() ?? true
+  if (agentId === "envoy-harness") {
+    const up = isExtAgentSidecarKind("envoy-harness")
+      ? await createBackend("envoy-harness").probe?.() ?? true
       : true
     return {
       agentId,
@@ -383,6 +398,22 @@ export async function probeExtAgentReachability(params: {
       hint,
       checkedAt,
       installState,
+    }
+  }
+
+  if (agentId === "pi") {
+    const up = isExtAgentSidecarKind("pi")
+      ? await createBackend("pi").probe?.() ?? false
+      : false
+    return {
+      agentId,
+      agentName,
+      builtIn: false,
+      reachable: Boolean(up),
+      hint,
+      checkedAt,
+      installState,
+      ...(installGuide ? { installGuide } : {}),
     }
   }
 

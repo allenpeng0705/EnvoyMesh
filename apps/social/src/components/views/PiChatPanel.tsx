@@ -1,7 +1,7 @@
 /**
  * Phase 49 — Pi chat panel (lightweight).
  *
- * A minimal prompt/response surface for the built-in Pi coding agent.
+ * A minimal prompt/response surface for the optional Pi coding agent.
  * Deliberately lighter than AIChatPanel (no approval cards, no chain
  * decomposition, no CRDT draft sync, no structured blocks). Mirrors
  * TerminalAgentBar's `turns[] + busy + single-RPC-per-submit` shape.
@@ -149,7 +149,7 @@ export function PiChatPanel({ onBackToChats }: PiChatPanelProps) {
           status.state === "disabled"
             ? t("pi.disabledHint", "Pi is disabled. Enable it in Settings → AI.")
             : status.state === "not-installed"
-              ? t("pi.notInstalledHint", "Pi sidecar not bundled (slim build).")
+              ? t("pi.notInstalledHint", "Pi is not installed. Install the Pi CLI on this computer to use it.")
               : status.error
                 ? t("pi.errorHint", `Pi is not ready: ${status.error}`)
                 : t("pi.startingHint", "Pi is starting — try again in a moment.")
@@ -351,7 +351,7 @@ export function PiChatPanel({ onBackToChats }: PiChatPanelProps) {
             ) : null}
             {status?.state === "not-installed" ? (
               <p className="pi-chat-empty-hint">
-                {t("pi.notInstalledHint", "Pi sidecar not bundled (slim build).")}
+                {t("pi.notInstalledHint", "Pi is not installed. Install the Pi CLI on this computer to use it.")}
               </p>
             ) : null}
           </div>

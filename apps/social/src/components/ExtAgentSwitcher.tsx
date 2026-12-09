@@ -77,7 +77,7 @@ export function ExtAgentSwitcher({
   const [dialog, setDialog] = useState<DialogState>({ kind: "closed" })
   const toastTimer = useRef<number | null>(null)
 
-  const activeId = bridgeStatus?.activeExtAgentId ?? "pi"
+  const activeId = bridgeStatus?.activeExtAgentId ?? "envoy-harness"
   const displayId = pendingId ?? activeId
 
   useEffect(() => {
@@ -116,7 +116,7 @@ export function ExtAgentSwitcher({
 
   /**
    * After a switch, surface the right UX based on the probe result.
-   * Built-in Pi is always "installed" and usually reachable, so it
+   * Built-in Envoy is always "installed" and usually reachable, so it
    * lands in the silent branch.
    */
   const showReachability = useCallback((reach: ExtAgentReachability) => {

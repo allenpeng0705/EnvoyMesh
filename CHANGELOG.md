@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+**Phase EA — Envoy as built-in Ext Agent; Pi optional (unbundled)**
+- **One built-in assistant:** Ext Agent default is **Envoy** (`envoy-harness` on `:8030`), chat-safe (tools auto-denied). Coding primary remains Envoy Harness.
+- **Simpler UX:** Settings / Coding / EnvoyGo no longer treat Pi as always-present; Pi shows Not installed until the CLI is on the home computer; Coding featured radios omit Pi; Coding tools Settings lists Envoy under built-in and Pi under Optional.
+- **Hard-cut (no migrate banner):** legacy `activeExtAgent=pi` rewrites once to `envoy-harness` (`extAgentOotbCutover: "ea"`); a later manual Pi choice sticks.
+- **Smaller desktop packages:** release builds omit `resources/pi` (~**177 MB** unpacked measured on a previously staged tree; product confs + CI no longer stage Pi). Maintainer opt-in only: `STAGE_PI_BUNDLE=1` / `npm run stage:pi -w @envoymesh/tauri` / `build-desktop.ps1 -IncludePi`.
+- Desktop Social + EnvoyGo copy/i18n (7 locales) updated for the new mental model.
+- **EnvoyGo 1.9.2+55** — mobile cut for Phase EA (Optional Pi, Ext default Envoy, fixed not-installed copy).
+- `discoverPiCli()` also resolves a user-installed `pi` on PATH / npm-global (not only staged `resources/pi`).
+
+### Notes for release cut
+
+- Desktop: confirm DMG/EXE/MSI size delta vs last Pi-bundled build; verify Ext Agent chat works with Envoy and no `resources/pi` in the artifact.
+- Mobile (EnvoyGo **1.9.2+55**): ship with home node on this build so Ext Agent default is Envoy.
+
 ## [1.0.0] - 2026-12-01
 
 ### Changed

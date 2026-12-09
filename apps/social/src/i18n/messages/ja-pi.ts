@@ -13,7 +13,7 @@ export const jaPiMessages = {
     emptyBody:
       "Pi にコードの作成、ファイルのリファクタリング、エラーの説明、シェルコマンドの実行を依頼できます。Pi はこのマシンでローカルに実行されます — メッシュの連絡先や知識にはアクセスしません。",
     disabledHint: "Pi は無効です。設定 → AI で有効化してください。",
-    notInstalledHint: "Pi サイドカーがバンドルされていません(スリムビルド)。",
+    notInstalledHint: "Pi がインストールされていません。Pi CLI をこのパソコンにインストールしてください。",
     promptPlaceholder: "Pi にコーディング、リファクタリング、説明を依頼…",
     promptAriaLabel: "Pi にプロンプト",
     send: "送信",

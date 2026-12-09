@@ -291,7 +291,7 @@ export function AgentSettings({
     extAgent.name ||
     "—";
 
-  const draftAgentId = draft.activeExtAgentId ?? selectableAgents[0]?.id ?? "pi";
+  const draftAgentId = draft.activeExtAgentId ?? selectableAgents[0]?.id ?? "envoy-harness";
   const viewAgentId = extAgent.activeExtAgentId ?? draftAgentId;
   const draftInstall = getExtAgentInstallInfo(draftAgentId);
   const viewInstall = getExtAgentInstallInfo(viewAgentId);

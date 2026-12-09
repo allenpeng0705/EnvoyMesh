@@ -40,19 +40,17 @@
 # on each publish. Sites link to https://gpt4people.online/EnvoyMesh/ with those
 # fixed names so download URLs never change when VERSION bumps.
 #
-# Slim / Full / default presets (Phase 49 — Pi optional on Windows):
-#   default     Uses tauri.conf.json           — includes Pi + OpenClaw
-#               (no Kubo; Helia / system ipfs for IPFS). Linux Deb/AppImage
-#               follow the same default here.
-#
-#   STAGE_PI_BUNDLE=0
-#               Skip Pi staging only (Node/OpenClaw/EnvoyMesh node still stage),
-#               then build with tauri.conf.slim.json. Mirrors
-#               build-desktop.ps1 -SkipPi. Never use this to skip OpenClaw.
+# Slim / Full / default presets (Phase EA — Pi not bundled by default):
+#   default     Uses tauri.conf.json — OpenClaw + EH (no Kubo; no Pi).
+#               Linux Deb/AppImage follow the same default here.
 #
 #   STAGE_PI_BUNDLE=1
-#               Force re-fetch of Pi even when a matching version is cached
-#               (passed through to stage-tauri-pi-bundle.sh).
+#               Maintainer opt-in: stage resources/pi via stage-tauri-pi-bundle.sh.
+#               Product tauri confs do not list Pi; use only for local experiments.
+#               Default / unset = skip Pi (and remove any leftover resources/pi).
+#
+#   STAGE_PI_BUNDLE=0
+#               Explicit skip (same as default). -SkipPi on Windows is a no-op alias.
 #
 #   STAGE_KUBO_BUNDLE=1
 #               Fetch Kubo into src-tauri/resources/kubo and build with
@@ -121,13 +119,14 @@
 #   OPENCLAW_EXTENSIONS=all — ship the full OpenClaw extension tree.
 #
 #   Slim/full entry points for Windows live in apps/tauri/package.json:
-#     npm run build:win:slim   → tauri.conf.slim.json   (mirrors PS -SkipPi)
-#     npm run build:win:full   → tauri.conf.full.json   (Pi + Kubo)
+#     npm run build:win:slim   → tauri.conf.slim.json   (no Kubo; Pi omitted)
+#     npm run build:win:full   → tauri.conf.full.json   (Kubo; Pi omitted)
 #     npm run build:win        → build:win:full
-#     npm run build            → tauri.conf.json        (default: Pi, no Kubo)
+#     npm run build            → tauri.conf.json        (OpenClaw + EH; no Kubo; no Pi)
+#     npm run stage:pi         → maintainer opt-in Pi tree (STAGE_PI_BUNDLE=1)
 #
-#   This script (mac/linux) defaults to tauri.conf.json. Set STAGE_PI_BUNDLE=0
-#   for slim, or STAGE_KUBO_BUNDLE=1 for full (Kubo + Pi).
+#   This script (mac/linux) defaults to tauri.conf.json (Pi not bundled).
+#   STAGE_PI_BUNDLE=1 stages optional Pi; STAGE_KUBO_BUNDLE=1 uses full (Kubo).
 #
 # Usage: ./scripts/build-desktop.sh [macos|linux|all]
 #   all  = native host only (darwin→macos, linux→linux). Not a cross-compile.
@@ -542,32 +541,21 @@ if [ ! -f "apps/node/dist/src/index.js" ]; then
 fi
 echo "  OK EnvoyMesh workspace + node compiled"
 echo ""
-echo "[1/6] continued — Staging sidecars (Node.js, OpenClaw, Pi, EnvoyMesh node)..."
-# Always stage Node + OpenClaw + EnvoyMesh node. Pi is optional:
-#   STAGE_PI_BUNDLE=0  → skip Pi AND use tauri.conf.slim.json (mirrors
-#                        build-desktop.ps1 -SkipPi). Do NOT wrap the other
-#                        sidecars in this gate — that previously left
-#                        installers without OpenClaw/Node when Pi was skipped.
-#   STAGE_PI_BUNDLE=1  → force re-fetch Pi (passed through to stage-tauri-pi-bundle.sh)
-#   unset              → include Pi, reuse staged tree when version matches
-SKIP_PI=0
+echo "[1/6] continued — Staging sidecars (Node.js, OpenClaw, EnvoyMesh node)..."
+# Always stage Node + OpenClaw + EnvoyMesh node + EH.
+# Phase EA — Pi is optional (user-installed CLI), not shipped in release builds:
+#   STAGE_PI_BUNDLE=1  → maintainer opt-in: stage resources/pi (not in tauri conf by default)
+#   STAGE_PI_BUNDLE=0 or unset → skip Pi (default)
+#   STAGE_KUBO_BUNDLE=1 → use tauri.conf.full.json (Kubo); independent of Pi
+SKIP_PI=1
 USE_FULL=0
-if [ "${STAGE_PI_BUNDLE:-1}" = "0" ] && [ "${STAGE_KUBO_BUNDLE:-0}" = "1" ]; then
-  echo "error: STAGE_PI_BUNDLE=0 and STAGE_KUBO_BUNDLE=1 are mutually exclusive" >&2
-  echo "  (full config includes Pi; use default or STAGE_KUBO_BUNDLE=1 alone, or slim alone)." >&2
-  exit 1
+if [ "${STAGE_PI_BUNDLE:-0}" = "1" ]; then
+  SKIP_PI=0
+  echo "  STAGE_PI_BUNDLE=1 — staging optional Pi sidecar for maintainers."
 fi
-if [ "${STAGE_PI_BUNDLE:-1}" = "0" ]; then
-  SKIP_PI=1
-  echo "  ⚠ STAGE_PI_BUNDLE=0 — skipping Pi sidecar staging."
-  echo "    Tauri build will use tauri.conf.slim.json (omits resources/pi/**/*)."
-elif [ "${STAGE_KUBO_BUNDLE:-0}" = "1" ]; then
+if [ "${STAGE_KUBO_BUNDLE:-0}" = "1" ]; then
   USE_FULL=1
   echo "  STAGE_KUBO_BUNDLE=1 — will fetch Kubo and use tauri.conf.full.json."
-else
-  # Ensure a previous slim run did not leave us without a Pi tree expectation;
-  # staging is idempotent.
-  :
 fi
 
 bash scripts/fetch-node-sidecar.sh
@@ -588,11 +576,9 @@ bash scripts/stage-tauri-envoy-harness-bundle.sh
 if [ "${SKIP_PI}" = "0" ]; then
   bash scripts/stage-tauri-pi-bundle.sh
 else
-  # Avoid packaging a stale Pi tree if someone later builds with the
-  # default config by mistake. Slim config omits the glob; clearing the
-  # dir keeps verify + accidental full-config builds honest.
+  # Drop a stale Pi tree so verify stays honest (confs no longer list Pi).
   if [ -d "${PROJECT_DIR}/apps/tauri/src-tauri/resources/pi" ]; then
-    echo "  Removing staged resources/pi/ (slim build — will not be bundled)."
+    echo "  Removing staged resources/pi/ (Pi not bundled by default — Phase EA)."
     rm -rf "${PROJECT_DIR}/apps/tauri/src-tauri/resources/pi"
   fi
 fi
@@ -759,24 +745,16 @@ run_tauri_build() {
     fi
 
     local config_args=()
-    if [ "${SKIP_PI:-0}" = "1" ]; then
-      local slim_conf="src-tauri/tauri.conf.slim.json"
-      if [ ! -f "${slim_conf}" ]; then
-        echo "error: slim config missing at apps/tauri/${slim_conf} (required for STAGE_PI_BUNDLE=0)" >&2
-        exit 1
-      fi
-      echo "  Using slim config: ${slim_conf} (Pi omitted)"
-      config_args=(--config "${slim_conf}")
-    elif [ "${USE_FULL:-0}" = "1" ]; then
+    if [ "${USE_FULL:-0}" = "1" ]; then
       local full_conf="src-tauri/tauri.conf.full.json"
       if [ ! -f "${full_conf}" ]; then
         echo "error: full config missing at apps/tauri/${full_conf} (required for STAGE_KUBO_BUNDLE=1)" >&2
         exit 1
       fi
-      echo "  Using full config: ${full_conf} (Pi + Kubo)"
+      echo "  Using full config: ${full_conf} (OpenClaw + Kubo + EH; Pi not bundled)"
       config_args=(--config "${full_conf}")
     else
-      echo "  Using default config: tauri.conf.json (Pi + OpenClaw; no Kubo)"
+      echo "  Using default config: tauri.conf.json (OpenClaw + EH; no Kubo; Pi not bundled)"
     fi
 
     # macOS /bin/bash 3.2 + set -u: "${empty[@]}" is an unbound variable — build argv without empty arrays.

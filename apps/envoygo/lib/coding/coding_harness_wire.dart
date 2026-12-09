@@ -5,9 +5,9 @@ const kCodingTierAHarnessIds = {'envoy-harness', 'pi'};
 
 /// Featured radios + composer snapshot (FH-P0-C); grows with Mesh catalog.
 /// DeepSeek Harness shares CodeWhale — featured face is CodeWhale only.
+/// Featured new-task radios. Pi is Tier A but optional — under More when Ready (Phase EA).
 const kCodingFeaturedHarnessIds = [
   'envoy-harness',
-  'pi',
   'claudecode',
   'codex',
   'opencode',

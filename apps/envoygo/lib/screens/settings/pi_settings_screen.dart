@@ -355,6 +355,15 @@ class _PiSettingsScreenState extends ConsumerState<PiSettingsScreen> {
                       ),
                     ],
                     const SizedBox(height: 24),
+                    Text(
+                      l10n.settingsPiSectionTitle,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    Text(
+                      l10n.settingsPiLocalOnly,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 8),
                     Card(
                       child: ListTile(
                         leading: Icon(
@@ -365,17 +374,22 @@ class _PiSettingsScreenState extends ConsumerState<PiSettingsScreen> {
                         ),
                         title: Text(l10n.settingsPiState(state)),
                         subtitle: Text(
-                          modelSpec != null && modelSpec.isNotEmpty
-                              ? modelSpec
-                              : l10n.settingsPiBuiltIn,
+                          state == 'not-installed'
+                              ? l10n.piNotInstalledHint
+                              : (modelSpec != null && modelSpec.isNotEmpty
+                                  ? modelSpec
+                                  : l10n.settingsPiSectionHint),
                         ),
                       ),
                     ),
+                    if (state == 'not-installed') ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        l10n.piNotInstalledHint,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ] else ...[
                     const SizedBox(height: 16),
-                    Text(
-                      l10n.settingsPiSectionTitle,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
                     Text(
                       l10n.settingsPiSectionHint,
                       style: Theme.of(context).textTheme.bodySmall,
@@ -506,6 +520,7 @@ class _PiSettingsScreenState extends ConsumerState<PiSettingsScreen> {
                           (!_piEnabled || _saving) ? null : _clearOverride,
                       child: Text(l10n.settingsPiClearOverride),
                     ),
+                    ],
                   ],
                 ),
     );

@@ -61,7 +61,7 @@
   "autonomySummaryUnavailable": "Digest ist gerade nicht verfügbar.",
   "meAiModel": "KI-Modell",
   "mePiAgent": "Coding-Agenten",
-  "mePiAgentHint": "Pi- und Envoy-Harness-Einstellungen",
+  "mePiAgentHint": "Eingebautes Envoy plus optionales Pi und externe CLIs",
   "meDarkMode": "Dunkelmodus",
   "meDarkModeHint": "Systemeinstellung folgen",
   "mePushNotifications": "Push-Benachrichtigungen",
@@ -92,7 +92,7 @@
   "meUnpairConfirmBodyNamed": "Trennt die Verbindung und entfernt alle lokalen Chats und Daten für {name}.",
   "meTeamJobs": "Team-Jobs",
   "meAiModelHint": "Anbieter für den Assistenten auf diesem Heimknoten",
-  "mePiAgentHintLong": "Lokale Coding-Agenten auf dem Heimknoten (Pi und Envoy Harness)",
+  "mePiAgentHintLong": "Eingebautes Envoy und optionales Pi oder externe CLIs auf dem Heimknoten",
   "mePushNotificationsHintLong": "Benachrichtigungen zu neuen Nachrichten, Kontaktanfragen und Freigaben, wenn die App im Hintergrund ist.",
   "meRecentTeamJobsHintLong": "Job-Berichte vom Heimknoten anzeigen",
   "meActiveTeamJobsHintLong": "Laufende Team-Jobs auf dem Heimknoten überwachen",
@@ -480,8 +480,8 @@
   "settingsAiEngineSaved": "KI-Engine gespeichert",
   "settingsNotConnectedNode": "Nicht mit einem Heimknoten verbunden",
   "settingsPiState": "Status: {state}",
-  "settingsPiBuiltIn": "Lokale Coding-Agenten",
-  "settingsPiLocalOnly": "Pi ist für Terminal und Ext Agent. Envoy Harness steuert den Coding-Chat und ist im Terminal immer verfügbar.",
+  "settingsPiBuiltIn": "Coding-Tools auf dem Heimcomputer",
+  "settingsPiLocalOnly": "Envoy Harness ist integriert für Coding und Ext-Agent-Chat. Pi ist optional, wenn die Pi-CLI auf dem Heimcomputer installiert ist.",
   "settingsPiEnabled": "Pi aktivieren",
   "settingsPiOverrideHint": "Pi-Modell-Override (optional). Leeren, um KI-Modell zu erben.",
   "settingsPiModelName": "Modellname",
@@ -805,6 +805,8 @@
   "chainsPinDone": "Bericht angeheftet (bleibt über die 90-Tage-Bereinigung hinaus erhalten)",
   "chainsUnpinDone": "Bericht gelöst",
   "settingsAiModelEnvoyLocalStandby": "Envoy Local ist der aktive Anbieter auf dem Heimknoten. Tippen, um Local zu verwalten, oder unten einen Cloud-Anbieter als Standby speichern.",
+  "settingsAiModelStrataInUse": "Strata aktiv",
+  "settingsAiModelStrataStandby": "Strata (große lokale Modelle) ist der aktive Anbieter auf dem Heimcomputer. Verwalten Sie es unter Einstellungen → KI in der Desktop-App, oder speichern Sie unten einen Cloud-Anbieter zum Wechseln.",
   "settingsEnvoyLocalIntro": "Steuerung von llama.cpp auf dem Heimcomputer. Modelle werden dort heruntergeladen — nie auf dieses Telefon.",
   "settingsEnvoyLocalStatusHeading": "Status",
   "settingsEnvoyLocalInUse": "In Verwendung",
@@ -1149,7 +1151,7 @@
   "termQuickHelp": "/help",
   "termQuickCancel": "/cancel",
   "settingsPiCodingBackend": "Aktive Engine",
-  "settingsPiCodingBackendPi": "Pi (Sidecar)",
+  "settingsPiCodingBackendPi": "Pi (optionale CLI)",
   "settingsPiCodingBackendEh": "envoy-harness (ACP)",
   "settingsPiCodingBackendHint": "Welche Engine Coding-Chat und Freigaben erhält. Löscht die andere Engine nicht.",
   "settingsPiCodingBackendSaved": "Aktive Engine aktualisiert",
@@ -1300,7 +1302,7 @@
   "chainsStartReliabilityFallbackRuntimeSkill": "Worker mit dieser Fähigkeit",
   "chainsStartReliabilityFallbackPrior": "allgemeiner Prior (noch keine Historie)",
   "settingsPiSectionTitle": "Pi",
-  "settingsPiSectionHint": "Sidecar für Terminal und Ext Agent — Aktivierung und Modell-Override",
+  "settingsPiSectionHint": "Optional, wenn die Pi-CLI auf dem Heimcomputer installiert ist — Aktivierung und Modell-Override",
   "settingsEhSectionTitle": "Envoy Harness",
   "settingsEhSectionHint": "Steuert Coding-Chat und ist im Terminal immer verfügbar — Auto-Run (Projektordner im Envoy-Chat)",
   "settingsEhAutoRunPolicy": "Envoy Harness Auto-Run",
@@ -1600,7 +1602,7 @@
   "codingHarnessChecking": "Checking…",
   "codingHarnessNotReady": "Not ready",
   "codingHarnessProbeUnknown": "Check install",
-  "codingHarnessProbeHint": "Envoy/Pi are built in. Other tools are CLIs on your home computer — Coding just uses them. Ready / Not ready shows whether each is available.",
+  "codingHarnessProbeHint": "Nur Agenten, die auf diesem Heimcomputer bereit sind, werden aufgelistet. Andere installieren oder prüfen Sie unter Einstellungen → KI → Coding-Tools.",
   "codingHarnessHowToFix": "How to fix",
   "codingHarnessResolveTitle": "Set up {name}",
   "@codingHarnessResolveTitle": {
@@ -1624,11 +1626,11 @@
   "codingHarnessCmdCopied": "Command copied",
   "codingHarnessOpenDocs": "Open docs",
   "codingHarnessOurGap": "This is a product limit — there is nothing to install on your computer for this agent.",
-  "codingAgentsSettingsTitle": "Coding tools",
-  "codingAgentsSettingsIntro": "Envoy and Pi are built into EnvoyMesh. Other tools (Claude Code, Codex, Cursor, …) live on your home computer — Coding just uses them. This page only checks Ready / Not ready.",
-  "codingAgentsRecheck": "Check again",
-  "codingAgentsPiSettings": "Pi settings",
-  "codingAgentsOnMachine": "On this machine · {ready}/{total} ready",
+  "codingAgentsSettingsTitle": "Coding-Tools",
+  "codingAgentsSettingsIntro": "Envoy ist in EnvoyMesh für Coding integriert. Pi und andere Tools sind optionale CLIs auf Ihrem Heimcomputer — Coding nutzt sie, wenn sie bereit sind. Diese Seite prüft nur Bereit / Nicht bereit.",
+  "codingAgentsRecheck": "Erneut prüfen",
+  "codingAgentsPiSettings": "Pi-Einstellungen",
+  "codingAgentsOnMachine": "Auf diesem Gerät · {ready}/{total} bereit",
   "@codingAgentsOnMachine": {
     "placeholders": {
       "ready": {
@@ -1639,7 +1641,7 @@
       }
     }
   },
-  "codingAgentsGroupBuiltIn": "In EnvoyMesh · {ready}/{total} ready",
+  "codingAgentsGroupBuiltIn": "In EnvoyMesh · {ready}/{total} bereit",
   "@codingAgentsGroupBuiltIn": {
     "placeholders": {
       "ready": {
@@ -1650,7 +1652,18 @@
       }
     }
   },
-  "codingAgentsGroupExternal": "Used by Coding (not part of EnvoyMesh) · {ready}/{total} ready",
+  "codingAgentsGroupOptional": "Optional · {ready}/{total} bereit",
+  "@codingAgentsGroupOptional": {
+    "placeholders": {
+      "ready": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "codingAgentsGroupExternal": "Von Coding genutzt (nicht Teil von EnvoyMesh) · {ready}/{total} bereit",
   "@codingAgentsGroupExternal": {
     "placeholders": {
       "ready": {
@@ -1661,7 +1674,7 @@
       }
     }
   },
-  "codingAgentsExternalHint": "Install and sign in to these CLIs yourself. EnvoyMesh does not configure them — it only runs them when you pick one in Coding.",
+  "codingAgentsExternalHint": "Installieren und melden Sie sich bei diesen CLIs selbst an. EnvoyMesh konfiguriert sie nicht — es startet sie nur, wenn Sie eines in Coding wählen.",
   "codingStatusIdle": "Idle",
   "piEmptyTitle": "Pi — your local coding agent",
   "piEmptyBody": "Ask Pi to write code, refactor a file, explain an error, or run a shell command. Pi runs on your home computer — it does not access your mesh contacts or knowledge.",
@@ -1696,7 +1709,7 @@
     }
   },
   "piDisabledHint": "Pi is disabled. Enable it in Settings → AI.",
-  "piNotInstalledHint": "Pi sidecar not bundled (slim build).",
+  "piNotInstalledHint": "Pi ist auf Ihrem Heimcomputer nicht installiert. Installieren Sie die Pi-CLI, um sie zu nutzen.",
   "piErrorHint": "Pi is not ready: {error}",
   "@piErrorHint": {
     "placeholders": {

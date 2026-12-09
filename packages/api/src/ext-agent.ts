@@ -32,6 +32,13 @@ export {
 /** Built-in presets shipped with EnvoyMesh. */
 export const DEFAULT_EXT_AGENTS: ExtAgentDefinition[] = [
   {
+    id: "envoy-harness",
+    name: "Envoy",
+    adapter: "envoymesh-message",
+    url: "http://127.0.0.1:8030/message",
+    enabled: true,
+  },
+  {
     id: "pi",
     name: "Pi",
     adapter: "envoymesh-message",
@@ -163,14 +170,14 @@ export function resolveActiveExtAgent(
 export interface ExtAgentReachability {
   agentId: string;
   agentName: string;
-  /** True for built-in Pi — no external process required. */
+  /** True for built-in Envoy (`envoy-harness`) — no separate CLI install. */
   builtIn: boolean;
   reachable: boolean;
   /** Short operator hint when not reachable (English; UI may i18n by agentId). */
   hint: string;
   checkedAt: string;
   /**
-   * Best-effort install classification. For built-in agents (Pi) this is
+   * Best-effort install classification. For built-in agents (envoy-harness) this is
    * always `"installed"`. For external agents (Hermes, OpenHuman, codex,
    * claudecode), `"installed"` means the binary was found on `$PATH`;
    * `"not-installed"` means the binary is missing (Settings UI should
@@ -495,8 +502,10 @@ export function defaultExtAgentStartHint(agentId: string): string {
       return "Install OpenCode: `curl -fsSL https://opencode.ai/install | bash` (or `npm install -g opencode-ai`). Then `opencode --version` and `opencode auth login`.";
     case "codewhale":
       return "Install CodeWhale: `curl -fsSL https://codewhale.net/install.sh | sh` (or `npm install -g codewhale`). Then `codewhale --version` and `codewhale auth set --provider deepseek` (or set your provider key).";
+    case "envoy-harness":
+      return "Built-in Envoy assistant on this computer. Needs a model provider in Settings → AI (not mock/disabled).";
     case "pi":
-      return "Pi is built into full desktop installs. If chat stays silent, reinstall a full build (Pi sidecar staged) and confirm Settings → AI has a real model (not mock/disabled).";
+      return "Install the Pi CLI on your home computer (`npm install -g @earendil-works/pi-coding-agent`), then confirm Settings → AI has a real model.";
     default: {
       const cat = getCodingProvider(agentId);
       if (cat) return codingProviderInstallHint(cat);
@@ -522,15 +531,22 @@ export interface ExtAgentInstallInfo {
 
 /** Official install / docs links shown when selecting an Ext Agent in Settings. */
 export function getExtAgentInstallInfo(agentId: string): ExtAgentInstallInfo {
-  const id = agentId.trim() || "pi";
+  const id = agentId.trim() || "envoy-harness";
   switch (id) {
+    case "envoy-harness":
+      return {
+        agentId: id,
+        homepageLabel: "Envoy (built-in)",
+        startHint: defaultExtAgentStartHint(id),
+        builtIn: true,
+      };
     case "pi":
       return {
         agentId: id,
         homepageUrl: "https://github.com/earendil-works/pi",
         homepageLabel: "Pi on GitHub",
         startHint: defaultExtAgentStartHint(id),
-        builtIn: true,
+        builtIn: false,
       };
     case "homeclaw":
       return {
@@ -651,6 +667,18 @@ interface InstallTableRow {
 }
 
 const INSTALL_TABLE: Record<string, InstallTableRow> = {
+  pi: {
+    command: "pi",
+    installCommand: "npm install -g @earendil-works/pi-coding-agent",
+    verifyCommand: "pi --version",
+    homepageUrl: "https://github.com/earendil-works/pi",
+    homepageLabel: "Pi on GitHub",
+    commonIssues: [
+      "Pi is optional — install the CLI on the home computer, not on your phone.",
+      "Confirm `pi --version` works in a terminal the home node can see (GUI apps often miss nvm PATH).",
+      "Set a real model provider in Settings → AI (not mock/disabled).",
+    ],
+  },
   homeclaw: {
     // Not a PATH CLI — EnvoyMesh probes :8010. `command` is a display
     // label for the Install Required card body ("Install {command}…").
@@ -789,9 +817,9 @@ const INSTALL_TABLE: Record<string, InstallTableRow> = {
 /**
  * Returns the Install Required card payload for a given agent.
  *
- * - Built-in agents (`pi`) always return `installed: true` with no
+ * - Built-in agents (`envoy-harness`) always return `installed: true` with no
  *   install commands.
- * - For `codex` / `claudecode` / `hermes` / `openhuman`, the row is
+ * - For `pi` / `codex` / `claudecode` / `hermes` / `openhuman`, the row is
  *   looked up from the per-agent table. `installed` is true only when
  *   the caller passes `installState === "installed"`.
  * - Unknown / custom agents fall back to a generic row with no
@@ -802,19 +830,15 @@ export function getExtAgentInstallGuide(
   agentId: string,
   installState: InstallState = "unknown",
 ): ExtAgentInstallGuide {
-  const id = agentId.trim() || "pi";
+  const id = agentId.trim() || "envoy-harness";
   const info = getExtAgentInstallInfo(id);
   const isInstalled = installState === "installed";
 
-  if (id === "pi") {
+  if (id === "envoy-harness") {
     return {
       agentId: id,
       installed: true,
-      // Pi runs in-process (no CLI binary). The `command` field is
-      // exposed for the Install Required card's "verify" line, but
-      // the card is not rendered for Pi (installed: true). Keeping
-      // the field here so the shape stays consistent.
-      command: "pi",
+      command: "envoy",
       installCommand: "",
       verifyCommand: "",
       startHint: info.startHint,

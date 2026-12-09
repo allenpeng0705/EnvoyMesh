@@ -102,7 +102,9 @@ export async function probeCodingHarness(
       if (state === "not-installed") {
         return {
           badge: "not-ready",
-          line: "Not bundled on this home node (slim build).",
+          line: "Pi CLI not installed on this home computer.",
+          hint: "Install the Pi CLI (`npm install -g @earendil-works/pi-coding-agent`), then Check again.",
+          installCommand: "npm install -g @earendil-works/pi-coding-agent",
         };
       }
       return {

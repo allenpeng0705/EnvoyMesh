@@ -9,7 +9,9 @@ export {
 } from "./manager.js";
 export {
   createBackend,
+  createEnvoyHarnessExtAgentBackend,
   createPiBackend,
+  setEnvoyHarnessExtAgentAsk,
   setPiExtAgentAsk,
   defaultClaudeCodeModel,
   defaultHermesModel,

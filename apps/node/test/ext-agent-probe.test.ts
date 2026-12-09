@@ -19,24 +19,21 @@ describe("probeExtAgentReachability", () => {
     vi.unstubAllGlobals()
   })
 
-  it("marks Pi as built-in and reachable when ask is wired and sidecar is discoverable", async () => {
-    const { setPiExtAgentAsk } = await import("@envoymesh/harness")
-    setPiExtAgentAsk(async () => "ok")
+  it("marks Envoy Ext Agent as built-in when ask is wired", async () => {
+    const { setEnvoyHarnessExtAgentAsk } = await import("@envoymesh/harness")
+    setEnvoyHarnessExtAgentAsk(async () => "ok")
     const r = await probeExtAgentReachability({
-      agentId: "pi",
-      agentName: "Pi",
-      agentUrl: "http://127.0.0.1:8022/message",
+      agentId: "envoy-harness",
+      agentName: "Envoy",
+      agentUrl: "http://127.0.0.1:8030/message",
     })
     expect(r.builtIn).toBe(true)
-    // Reachable iff discoverPiCli() finds staged/bundled Pi (true in this repo).
-    expect(typeof r.reachable).toBe("boolean")
-    if (r.reachable) {
-      expect(r.reachable).toBe(true)
-    }
-    setPiExtAgentAsk(null)
+    expect(r.reachable).toBe(true)
+    expect(r.installState).toBe("installed")
+    setEnvoyHarnessExtAgentAsk(null)
   })
 
-  it("marks Pi unreachable when ask is wired but no sidecar CLI exists", async () => {
+  it("marks Pi as optional (not built-in) and unreachable when CLI is missing", async () => {
     const { setPiExtAgentAsk } = await import("@envoymesh/harness")
     const piRuntime = await import("@envoymesh/harness/pi-runtime")
     const spy = vi.spyOn(piRuntime, "discoverPiCli").mockReturnValue(null)
@@ -46,8 +43,10 @@ describe("probeExtAgentReachability", () => {
       agentName: "Pi",
       agentUrl: "http://127.0.0.1:8022/message",
     })
-    expect(r.builtIn).toBe(true)
+    expect(r.builtIn).toBe(false)
     expect(r.reachable).toBe(false)
+    expect(r.installState).toBe("not-installed")
+    expect(r.installGuide).toBeDefined()
     setPiExtAgentAsk(null)
     spy.mockRestore()
   })
@@ -82,18 +81,23 @@ describe("probeExtAgentReachability", () => {
     expect(r.reachable).toBe(true)
   })
 
-  it("Pi is always installState: 'installed' (built-in, no installGuide)", async () => {
+  it("Pi installState follows discoverPiCli (optional CLI)", async () => {
     const { setPiExtAgentAsk } = await import("@envoymesh/harness")
+    const piRuntime = await import("@envoymesh/harness/pi-runtime")
+    const spy = vi
+      .spyOn(piRuntime, "discoverPiCli")
+      .mockReturnValue("/usr/local/bin/pi" as never)
     setPiExtAgentAsk(async () => "ok")
     const r = await probeExtAgentReachability({
       agentId: "pi",
       agentName: "Pi",
       agentUrl: "http://127.0.0.1:8022/message",
-      binaryOnPath: async () => true,
     })
     expect(r.installState).toBe("installed")
+    expect(r.builtIn).toBe(false)
     expect(r.installGuide).toBeUndefined()
     setPiExtAgentAsk(null)
+    spy.mockRestore()
   })
 
   it("codex with binary on PATH → installState: 'installed' and no installGuide", async () => {
@@ -277,9 +281,18 @@ describe("probeExtAgentReachability", () => {
 })
 
 describe("classifyExtAgentInstallState", () => {
-  it("pi is always 'installed' (built-in)", async () => {
-    const r = await classifyExtAgentInstallState("pi", async () => false)
+  it("envoy-harness is always 'installed' (built-in)", async () => {
+    const r = await classifyExtAgentInstallState("envoy-harness", async () => false)
     expect(r.installState).toBe("installed")
+  })
+
+  it("pi without CLI is 'not-installed'", async () => {
+    const piRuntime = await import("@envoymesh/harness/pi-runtime")
+    const spy = vi.spyOn(piRuntime, "discoverPiCli").mockReturnValue(null)
+    const r = await classifyExtAgentInstallState("pi", async () => false)
+    expect(r.installState).toBe("not-installed")
+    expect(r.installGuide).toBeDefined()
+    spy.mockRestore()
   })
 
   it("homeclaw is 'unknown' (separate channel, no CLI to PATH-check)", async () => {

@@ -17,7 +17,7 @@
  *
  * **D1C defaults (revised):** when both flags are absent (fresh install), the
  * mode is `"both"` — built-in OpenClaw and the Ext Agent bridge ship on
- * (Ext Agent defaults to built-in Pi). Explicit `bridgeEnabled: false` stays off.
+ * (Ext Agent defaults to built-in Envoy). Explicit `bridgeEnabled: false` stays off.
  */
 
 export type AiEngineMode = "off" | "openclaw-only" | "ext-only" | "both";

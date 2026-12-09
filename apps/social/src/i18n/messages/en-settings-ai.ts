@@ -29,8 +29,9 @@ export const aiSettingsMessages = {
   codingAgents: {
     heading: "Coding tools",
     intro:
-      "Envoy and Pi are built into EnvoyMesh. Other tools are CLIs on this computer — Coding just uses them. Not ready means the CLI isn’t on PATH yet (or needs sign-in), not that EnvoyMesh dropped support.",
+      "Envoy is built into EnvoyMesh for Coding. Pi and other tools are optional CLIs on this computer — Coding just uses them when Ready. Not ready means the CLI isn’t on PATH yet (or needs sign-in), not that EnvoyMesh dropped support.",
     groupBuiltIn: "In EnvoyMesh · {ready}/{total} ready",
+    groupOptional: "Optional · {ready}/{total} ready",
     groupExternal: "Used by Coding (featured) · {ready}/{total} ready",
     groupCatalogue: "Catalogue · {total}",
     catalogueReady: "{ready} ready",
@@ -62,7 +63,7 @@ export const aiSettingsMessages = {
     heading: "AI Engine",
     desc: "Which Envoy agent surfaces the AI on this home node. Built-in OpenClaw is always present; the External Agent Bridge is opt-in. (The 'Agent Network' tab is for onboarding other nodes — this is the AI engine.)",
     extVsCodingOneLiner:
-      "Ext Agent runs sidecar CLIs (Codex, Aider, …) with narrower permissions. Full Envoy harness coding — projects, review, and mesh tools — lives in the Coding tab.",
+      "Ext Agent is the built-in Envoy chat assistant (and optional CLIs like Codex). Full coding — projects, review, and mesh tools — lives in the Coding tab.",
     loading: "Loading agent status…",
     envoyai: "Built-in OpenClaw",
     envoyaiDesc: "Runs in-process on this node. Has direct access to your vault, mesh, and tools. Best for chat, knowledge queries, and assistant turns. To disable, edit node-config.json and restart the home node.",
@@ -162,15 +163,15 @@ export const aiSettingsMessages = {
     iconExtAgent: "EX",
     iconPi: "π",
     iconEh: "EH",
-    // ----- Coding harnesses (EH = coding chat + Terminal; Pi = Terminal + Ext Agent) -----
+    // ----- Coding harnesses (EH = Coding + built-in Ext Agent; Pi = optional CLI) -----
     piAgent: "Coding harnesses",
     piAgentDesc:
-      "Local coding harnesses on this machine. Envoy Harness powers coding chat and is always available in Terminal. Pi is available in Terminal and for Ext Agent. They do NOT access mesh contacts or knowledge — that's Built-in OpenClaw's job. Per-project folders and defaults live in Coding → project settings.",
+      "Envoy Harness is built-in for Coding and the Ext Agent chat assistant. Pi is optional if you install the Pi CLI on this computer. They do NOT access mesh contacts or knowledge — that's Built-in OpenClaw's job. Per-project folders and defaults live in Coding → project settings.",
     piSectionTitle: "Pi",
     piSectionDesc:
-      "Sidecar coding agent for Terminal and Ext Agent. Enable, auto-run, and model override are Pi-only.",
+      "Optional coding agent when the Pi CLI is installed. Enable, auto-run, and model override are Pi-only.",
     piAgentNotInstalled:
-      "Pi sidecar not bundled (slim build). Coding chat still uses Envoy Harness; install a full build for Pi in Terminal.",
+      "Pi is not installed on this computer. Install the Pi CLI to use it in Coding or as an Ext Agent. Coding and Ext Agent still work with built-in Envoy.",
     piStatusReady: "Ready",
     piStatusStarting: "Starting…",
     piStatusStopped: "Stopped",

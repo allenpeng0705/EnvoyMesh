@@ -54,7 +54,11 @@ export function envoyLocalStrataControlCdnUrl(
   return `${cdnBase.replace(/\/+$/, "")}/${name}`;
 }
 
-/** True when `url` is our allowlisted versionless CDN object (skip sha256). */
+/**
+ * True when `url` is our allowlisted versionless CDN object.
+ * CDN downloads may skip pin sha256 (site-only bumps) but must use
+ * `redirect: "error"` so a cross-host redirect cannot fail-open.
+ */
 export function isEnvoyLocalStrataCdnUrl(url: string): boolean {
   try {
     const u = new URL(url);

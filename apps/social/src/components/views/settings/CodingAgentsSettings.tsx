@@ -173,8 +173,16 @@ export function CodingAgentsSettings() {
   const [expanded, setExpanded] = useState<CodingHarnessId | null>(null);
   const [catalogueOpen, setCatalogueOpen] = useState(false);
 
+  /** Phase EA — only Envoy is built-in; Pi is optional Tier A. */
   const builtIn = useMemo(
-    () => [...CODING_TIER_A_HARNESSES] as CodingHarnessId[],
+    () => ["envoy-harness"] as CodingHarnessId[],
+    [],
+  );
+  const optionalLocal = useMemo(
+    () =>
+      (CODING_TIER_A_HARNESSES as readonly string[]).filter(
+        (id) => id !== "envoy-harness",
+      ) as CodingHarnessId[],
     [],
   );
   const featuredExternal = useMemo(
@@ -199,8 +207,8 @@ export function CodingAgentsSettings() {
   );
 
   const primaryIds = useMemo(
-    () => [...builtIn, ...featuredExternal],
-    [builtIn, featuredExternal],
+    () => [...builtIn, ...optionalLocal, ...featuredExternal],
+    [builtIn, optionalLocal, featuredExternal],
   );
   const probeIds = useMemo(
     () =>
@@ -236,6 +244,9 @@ export function CodingAgentsSettings() {
   }, [nodeService.isConnected, catalogueOpen]);
 
   const readyBuiltIn = builtIn.filter((id) => rows[id]?.badge === "ready").length;
+  const readyOptional = optionalLocal.filter(
+    (id) => rows[id]?.badge === "ready",
+  ).length;
   const readyFeatured = featuredExternal.filter(
     (id) => rows[id]?.badge === "ready",
   ).length;
@@ -259,7 +270,7 @@ export function CodingAgentsSettings() {
         <p className="section-desc">
           {t(
             "settings.ai.codingAgents.intro",
-            "Envoy and Pi are built into EnvoyMesh. Other tools are CLIs on this computer — Coding just uses them. Not ready means the CLI isn’t on PATH yet (or needs sign-in), not that EnvoyMesh dropped support.",
+            "Envoy is built into EnvoyMesh for Coding. Pi and other tools are optional CLIs on this computer — Coding just uses them when Ready. Not ready means the CLI isn’t on PATH yet (or needs sign-in), not that EnvoyMesh dropped support.",
           )}
         </p>
         <button
@@ -289,6 +300,21 @@ export function CodingAgentsSettings() {
       <ul className="coding-agents-settings__list">
         {builtIn.map((id) => renderRow(rowProps(id)))}
       </ul>
+
+      {optionalLocal.length > 0 ? (
+        <>
+          <p className="coding-agents-settings__count coding-agents-settings__count--spaced">
+            {t(
+              "settings.ai.codingAgents.groupOptional",
+              "Optional · {ready}/{total} ready",
+              { ready: readyOptional, total: optionalLocal.length },
+            )}
+          </p>
+          <ul className="coding-agents-settings__list">
+            {optionalLocal.map((id) => renderRow(rowProps(id)))}
+          </ul>
+        </>
+      ) : null}
 
       <p className="coding-agents-settings__count coding-agents-settings__count--spaced">
         {t(

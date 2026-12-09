@@ -2588,25 +2588,26 @@ Use this when adding or promoting a harness in `packages/api/src/coding-provider
 
 ## Phase EA — EH as built-in Ext Agent; Pi optional (unbundled)
 
-**Status:** `[ ]` Design drafted — await product lock  
+**Status:** `[x]` Implemented 2026-12-09 (EA-0–EA-5); attach measured installer sizes on tagged release  
 **Design:** [eh-builtin-ext-agent-design.md](./eh-builtin-ext-agent-design.md)
 
 **Problem:** Pi was the OOTB Ext Agent (bundled ~170 MB). Envoy Harness already ships for Coding. Keeping both as built-ins is redundant for the “one built-in Ext Agent” goal.
 
-**Direction:** Wire EH as default Ext Agent (chat-safe / tools denied on that path); stop shipping `resources/pi`; keep Pi supported when CLI is user-installed.
+**Direction:** Wire EH as default Ext Agent (chat-safe / tools denied on that path); stop shipping `resources/pi`; keep Pi supported when CLI is user-installed. **No legacy Ext-default compat:** one-shot hard-cut `activeExtAgent=pi` → `envoy-harness` + cutover marker (no migrate banner; re-select Pi sticks). Hide Pi from Coding featured until Ready.
 
-- `[ ]` EA-0 Product lock (§7 defaults) + permission auto-deny spike
-- `[ ]` EA-1 EH Ext backend + `DEFAULT_EXT_AGENTS` + bridge wire
-- `[ ]` EA-2 Unbundle Pi from full desktop builds
-- `[ ]` EA-3 Optional-Pi UX (Settings / Coding demote)
-- `[ ]` EA-4 EnvoyGo copy + AN second-doctor fallback
-- `[ ]` EA-5 Release notes / size check
+- `[x]` EA-0 Product lock + port **8030** + chat-safe auto-deny on EH Ext path
+- `[x]` EA-1 EH Ext backend + `DEFAULT_EXT_AGENTS` + bridge wire + **one-shot hard-cut**
+- `[x]` EA-2 Unbundle Pi + **package scripts** (tauri `package.json`, build-desktop, confs, CI, verify)
+- `[x]` EA-3 Optional-Pi UX (Coding featured demote; Social 7-locale i18n)
+- `[x]` EA-4 EnvoyGo defaults/copy/ARB + AN second-doctor prefers EH before Pi
+- `[x]` EA-5 Release notes (`CHANGELOG` Unreleased) + size evidence (~177 MB unpacked `resources/pi` when staged; release omits it); maintainer opt-in documented (`STAGE_PI_BUNDLE=1` / `stage:pi` / `-IncludePi`)
 
 ---
 
 ## Changelog (this document)
 | Date | Change |
 |------|--------|
+| 2026-12-09 | **Phase EA design reviewed.** Hard-cut = one-shot + marker; EA-2 package-script checklist (tauri `package.json`, build-desktop, confs, CI, verify); prefer `STAGE_PI_BUNDLE=1` opt-in. |
 | 2026-12-09 | **Phase EA designed.** [eh-builtin-ext-agent-design.md](./eh-builtin-ext-agent-design.md): evaluate EH vs Pi for Ext Agent; EH becomes built-in Ext Agent (chat-safe); Pi optional unbundled. |
 | 2026-12-09 | **Phase 71 designed.** [envoy-local-strata.md](./envoy-local-strata.md): Strata (MIT, llama.cpp-derived, OpenAI-compatible) as an opt-in Envoy Local engine tier — all download/install in EnvoyMesh code (pinned `strata-control` archives, no installer scripts, nothing vendored), borrowed-engine lifecycle over the `strata` CLI, provider auto-register but **manually selected only** (no automatic fallback), **manual per-model downloads** with a hardware-fit picker, all four upstream families, macOS/Linux/Windows; embeddings stay on llama.cpp. |
 | 2026-11-27 | **Phase 70 OV-DL** — managed OpenViking download-on-enable (Docker/venv under profileDir); Settings installing poll + Retry; BYO when endpoint set. |

@@ -1059,7 +1059,7 @@ export const deRemainingMessages = {
     emptyResponse: "Pi hat eine leere Antwort zurückgegeben.",
     emptyTitle: "Pi — Ihr lokaler Coding-Agent",
     errorHint: "Pi ist nicht bereit.",
-    notInstalledHint: "Pi-Sidecar nicht gebündelt (Slim-Build).",
+    notInstalledHint: "Pi ist nicht installiert. Installieren Sie die Pi-CLI auf diesem Computer.",
     promptAriaLabel: "Pi auffordern",
     promptPlaceholder: "Bitten Sie Pi zu programmieren, zu refaktorieren oder zu erklären…",
     proposalAllowed: "Erlaubt",

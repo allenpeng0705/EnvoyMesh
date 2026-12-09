@@ -4,8 +4,9 @@ export const koAiSettingsMessages = {
   codingAgents: {
     heading: "코딩 도구",
     intro:
-      "Envoy와 Pi는 EnvoyMesh에 내장되어 있습니다. 다른 도구는 이 컴퓨터의 CLI이며 Coding은 이를 호출할 뿐입니다. 추천 도구는 여기에, 전체 카탈로그는 아래에 있습니다.",
+      "Envoy는 Coding용으로 EnvoyMesh에 내장되어 있습니다. Pi와 다른 도구는 선택적 CLI이며 준비된 경우에만 Coding이 사용합니다.",
     groupBuiltIn: "EnvoyMesh 내장 · {ready}/{total} 준비됨",
+    groupOptional: "선택 · {ready}/{total} 준비됨",
     groupExternal: "Coding에서 사용(추천) · {ready}/{total} 준비됨",
     groupCatalogue: "카탈로그 · {total}",
     catalogueReady: "{ready}개 준비됨",
@@ -331,10 +332,10 @@ export const koAiSettingsMessages = {
     iconEh: "EH",
     piAgent: "코딩 에이전트",
     piAgentDesc:
-      "이 머신에는 로컬 코딩 에이전트가 두 개 있습니다. Envoy Harness는 코딩 채팅을 담당하며 Terminal에서도 항상 사용할 수 있습니다. Pi는 Terminal과 Ext Agent용입니다. 메시 연락처나 지식에는 접근하지 않습니다 — 그것은 내장 OpenClaw의 역할입니다.",
+      "Envoy Harness는 Coding과 Ext Agent 채팅의 내장 엔진입니다. Pi는 이 컴퓨터에 Pi CLI를 설치했을 때만 선택적으로 사용할 수 있습니다. 메시 연락처나 지식에는 접근하지 않습니다 — 그것은 내장 OpenClaw의 역할입니다.",
     piSectionTitle: "Pi",
-    piSectionDesc: "Terminal과 Ext Agent용 사이드카 코딩 에이전트. 활성화·자동 실행·모델 재정의는 Pi 전용입니다.",
-    piAgentNotInstalled: "Pi 사이드카가 번들에 없습니다(슬림 빌드). 코딩 채팅은 계속 Envoy Harness입니다. Terminal에서 Pi를 쓰려면 풀 빌드를 설치하세요.",
+    piSectionDesc: "Pi CLI가 설치된 경우의 선택적 코딩 에이전트. 활성화·자동 실행·모델 재정의는 Pi 전용입니다.",
+    piAgentNotInstalled: "이 컴퓨터에 Pi가 설치되어 있지 않습니다. Coding 또는 Ext Agent에서 쓰려면 Pi CLI를 설치하세요. 내장 Envoy는 그대로 동작합니다.",
     piStatusReady: "준비됨",
     piStatusStarting: "시작 중…",
     piStatusStopped: "중지됨",

@@ -1,7 +1,8 @@
 /**
  * Coding tab harness ids.
  *
- * Tier A — Envoy Mesh native (built-in envoy-harness ACP + Pi).
+ * Tier A — Envoy Mesh native: built-in `envoy-harness` ACP + optional `pi`
+ *   (user-installed CLI; not featured / not bundled — Phase EA).
  * Tier B — Paseo-shaped CLI / ACP catalog (dedicated sidecars + generic ACP).
  */
 
@@ -44,9 +45,9 @@ export type CodingHarnessId = (typeof CODING_ALL_HARNESSES)[number];
  * DeepSeek Harness shares the CodeWhale CLI — keep CodeWhale as the featured
  * face; DeepSeek stays in the catalogue to avoid duplicate Ready rows.
  */
+/** Featured new-task radios. Pi is Tier A but optional — listed under More when CLI ready (Phase EA). */
 export const CODING_FEATURED_HARNESSES = [
   "envoy-harness",
-  "pi",
   "claudecode",
   "codex",
   "opencode",
@@ -105,7 +106,7 @@ export function codingHarnessLabel(h: CodingHarnessId | string): string {
 
 export function codingHarnessHint(h: CodingHarnessId | string): string {
   if (h === "envoy-harness") return "Built-in coding agent (ACP)";
-  if (h === "pi") return "Built-in Pi coding agent";
+  if (h === "pi") return "Optional Pi coding agent (install the Pi CLI)";
   const entry = getCodingProvider(h);
   return entry?.description ?? h;
 }

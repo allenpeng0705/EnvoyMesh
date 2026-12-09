@@ -13,7 +13,7 @@ export const zhPiMessages = {
     emptyBody:
       "可以让 Pi 写代码、重构文件、解释错误或执行 shell 命令。Pi 在此机器本地运行——它不会访问你的 mesh 联系人或知识。",
     disabledHint: "Pi 已禁用。请在 设置 → AI 中启用。",
-    notInstalledHint: "未捆绑 Pi（精简版本）。",
+    notInstalledHint: "未安装 Pi。请在本机安装 Pi CLI 后再使用。",
     promptPlaceholder: "让 Pi 写代码、重构或解释…",
     promptAriaLabel: "向 Pi 提问",
     send: "发送",

@@ -936,10 +936,46 @@ export function createOpenHumanBackend(): ExtAgentBackend {
 }
 
 /**
- * Built-in Pi Ext Agent — asks the NodeService Pi runtime (RPC, lazy-started
- * on first message). Wired via {@link setPiExtAgentAsk} at boot; tools are
+ * Built-in Envoy Harness Ext Agent — asks the NodeService EH runtime with a
+ * chat-safe (tools auto-denied) policy. Wired via
+ * {@link setEnvoyHarnessExtAgentAsk} at boot. Coding stays on the Coding tab.
+ */
+let envoyHarnessExtAgentAsk:
+  | ((text: string, sessionKey: string) => Promise<string>)
+  | null = null;
+
+export function setEnvoyHarnessExtAgentAsk(
+  ask: ((text: string, sessionKey: string) => Promise<string>) | null,
+): void {
+  envoyHarnessExtAgentAsk = ask;
+}
+
+export function createEnvoyHarnessExtAgentBackend(): ExtAgentBackend {
+  return {
+    kind: "envoy-harness",
+    label: "Envoy",
+    async ask(text, sessionKey) {
+      if (!envoyHarnessExtAgentAsk) {
+        throw new Error(
+          "Envoy Ext Agent is not ready — home node Envoy Harness is not wired yet",
+        );
+      }
+      return envoyHarnessExtAgentAsk(text, sessionKey);
+    },
+    async probe() {
+      // Wired ask means the home node can answer; readiness for models is
+      // checked inside askEnvoyHarness. Do NOT HTTP-probe :8030/status —
+      // http-server /status awaits backend.probe() and would deadlock.
+      return envoyHarnessExtAgentAsk != null;
+    },
+  };
+}
+
+/**
+ * Optional Pi Ext Agent — asks the NodeService Pi runtime when the CLI is
+ * installed. Wired via {@link setPiExtAgentAsk} at boot; tools are
  * auto-denied on this path so Ext Agent chat stays conversational (coding
- * stays in the Pi TUI).
+ * stays in the Pi TUI / Coding tab).
  */
 let piExtAgentAsk:
   | ((text: string, sessionKey: string) => Promise<string>)
@@ -965,9 +1001,9 @@ export function createPiBackend(): ExtAgentBackend {
     },
     async probe() {
       if (piExtAgentAsk == null) return false;
-      // Wired ask alone is not enough — slim / CI-incomplete DMGs have no
-      // Pi CLI under resources/pi. Do NOT HTTP-probe :8022/status here:
-      // http-server /status awaits backend.probe(), which would deadlock.
+      // Wired ask alone is not enough — Pi is optional / unbundled. Do NOT
+      // HTTP-probe :8022/status here: http-server /status awaits
+      // backend.probe(), which would deadlock.
       try {
         const { discoverPiCli } = await import("./pi-runtime.js");
         return discoverPiCli() != null;
@@ -979,6 +1015,7 @@ export function createPiBackend(): ExtAgentBackend {
 }
 
 export function createBackend(kind: ExtAgentSidecarKind): ExtAgentBackend {
+  if (kind === "envoy-harness") return createEnvoyHarnessExtAgentBackend();
   if (kind === "pi") return createPiBackend();
   if (kind === "hermes") {
     // Phase 55E — supervised by default (probe-first; spawn only if down).

@@ -333,7 +333,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get codingAgentsSettingsIntro =>
-      'Envoy 与 Pi 内置在 EnvoyMesh 中。其他工具（Claude Code、Codex、Cursor 等）安装在家用电脑上——编程页只是调用它们。此页仅检查就绪 / 未就绪。';
+      'Envoy 内置用于编程。Pi 及其他工具是家庭电脑上的可选 CLI——就绪时编程页才会使用。此页仅检查就绪 / 未就绪。';
 
   @override
   String get codingAgentsRecheck => '重新检查';
@@ -349,6 +349,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String codingAgentsGroupBuiltIn(int ready, int total) {
     return 'EnvoyMesh 内置 · $ready/$total 就绪';
+  }
+
+  @override
+  String codingAgentsGroupOptional(int ready, int total) {
+    return '可选 · $ready/$total 就绪';
   }
 
   @override
@@ -644,7 +649,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get piDisabledHint => 'Pi 已禁用。请在设置 → AI 中启用。';
 
   @override
-  String get piNotInstalledHint => '未捆绑 Pi 侧车（精简构建）。';
+  String get piNotInstalledHint => '家庭电脑未安装 Pi。安装 Pi CLI 后即可使用。';
 
   @override
   String piErrorHint(String error) {
@@ -1107,7 +1112,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mePiAgent => '编程工具';
 
   @override
-  String get mePiAgentHint => '内置 Envoy/Pi，以及编程页可调用的外部 CLI';
+  String get mePiAgentHint => '内置 Envoy，以及可选的 Pi 与编程页可调用的外部 CLI';
 
   @override
   String get meDarkMode => '深色模式';
@@ -1216,7 +1221,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get meAiModelHint => '此家庭节点助手使用的模型提供方';
 
   @override
-  String get mePiAgentHintLong => '查看内置 Envoy/Pi，以及编程页可调用的外部 CLI 是否就绪';
+  String get mePiAgentHintLong => '查看内置 Envoy，以及可选 Pi 或编程页外部 CLI 是否就绪';
 
   @override
   String get mePushNotificationsHintLong => '应用在后台时接收新消息、联系人请求与审批提醒。';
@@ -3023,11 +3028,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get settingsPiBuiltIn => '本地编码助手';
+  String get settingsPiBuiltIn => '家庭电脑上的编程工具';
 
   @override
   String get settingsPiLocalOnly =>
-      'Pi 用于终端与 Ext Agent。Envoy Harness 负责编码聊天，并始终可在终端中使用。';
+      'Envoy Harness 是内置编程引擎与 Ext Agent 聊天助手。Pi 为可选：在家庭电脑安装 Pi CLI 后即可使用。';
 
   @override
   String get settingsPiEnabled => '启用 Pi';
@@ -3036,7 +3041,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsPiCodingBackend => '当前引擎';
 
   @override
-  String get settingsPiCodingBackendPi => 'Pi（侧车）';
+  String get settingsPiCodingBackendPi => 'Pi（可选 CLI）';
 
   @override
   String get settingsPiCodingBackendEh => 'envoy-harness（ACP）';
@@ -3052,7 +3057,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsPiSectionHint =>
-      '用于终端与 Ext Agent 的 Sidecar 编码助手 — 启用与模型覆盖';
+      '家庭电脑已安装 Pi CLI 时可选 — 启用与模型覆盖';
 
   @override
   String get settingsEhSectionTitle => 'Envoy Harness';
@@ -4285,6 +4290,13 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get settingsAiModelEnvoyLocalStandby =>
       '家庭节点当前使用 Envoy Local。点按可管理本地模型，或在下方保存云端提供方作为备用。';
+
+  @override
+  String get settingsAiModelStrataInUse => '正在使用 Strata';
+
+  @override
+  String get settingsAiModelStrataStandby =>
+      '家庭电脑当前使用 Strata（大型本地模型）。请在桌面应用的 设置 → AI 中管理，或在下方保存云端提供方以切换。';
 
   @override
   String get settingsEnvoyLocalIntro =>

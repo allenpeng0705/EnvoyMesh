@@ -4,8 +4,9 @@ export const itAiSettingsMessages = {
   codingAgents: {
     heading: "Strumenti di coding",
     intro:
-      "Envoy e Pi sono integrati in EnvoyMesh. Gli altri strumenti sono CLI su questo computer — Coding le usa e basta. Gli strumenti in evidenza sono elencati qui; il catalogo completo è sotto.",
+      "Envoy è integrato in EnvoyMesh per Coding. Pi e gli altri strumenti sono CLI opzionali — Coding le usa solo quando sono Pronte.",
     groupBuiltIn: "In EnvoyMesh · {ready}/{total} pronti",
+    groupOptional: "Opzionali · {ready}/{total} pronti",
     groupExternal: "Usati da Coding (in evidenza) · {ready}/{total} pronti",
     groupCatalogue: "Catalogo · {total}",
     catalogueReady: "{ready} pronti",
@@ -552,12 +553,12 @@ export const itAiSettingsMessages = {
     iconEh: "EH",
     piAgent: "Agenti di coding",
     piAgentDesc:
-      "Due agenti di coding locali su questa macchina. Envoy Harness gestisce la chat di coding ed è sempre disponibile in Terminal. Pi è per Terminal e Ext Agent. Nessun accesso a contatti o conoscenza mesh — quello è compito di OpenClaw integrato.",
+      "Envoy Harness è integrato per Coding e l'assistente Ext Agent. Pi è opzionale se installi la CLI Pi su questo computer. Nessun accesso a contatti o conoscenza mesh — quello è compito di OpenClaw integrato.",
     piSectionTitle: "Pi",
     piSectionDesc:
-      "Agente di coding sidecar per Terminal e Ext Agent. Abilitazione, auto-run e modello personalizzato sono solo per Pi.",
+      "Agente di coding opzionale quando la CLI Pi è installata. Abilitazione, auto-run e modello personalizzato sono solo per Pi.",
     piAgentNotInstalled:
-      "Sidecar Pi non incluso (build slim). La chat di coding usa ancora Envoy Harness; installa un build completo per Pi in Terminal.",
+      "Pi non è installato su questo computer. Installa la CLI Pi per usarlo in Coding o Ext Agent. Envoy integrato continua a funzionare.",
     piStatusReady: "Pronto",
     piStatusStarting: "Avvio…",
     piStatusStopped: "Arrestato",

@@ -194,6 +194,15 @@ describe("model-provider-presets", () => {
         endpoint: "http://127.0.0.1:18790/v1",
       }),
     ).toBe(false)
+    expect(
+      hasUsableNonEnvoyLocalModelProvider({
+        mode: "openai-compatible",
+        presetId: "envoy-local-strata",
+        modelName: "Inkling-2-Mini",
+        endpoint: "http://127.0.0.1:18792/v1",
+        apiKey: "k",
+      }),
+    ).toBe(false)
     expect(hasUsableNonEnvoyLocalModelProvider({ mode: "mock" })).toBe(false)
   })
 

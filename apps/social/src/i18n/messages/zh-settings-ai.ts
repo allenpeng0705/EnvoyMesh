@@ -4,8 +4,9 @@ export const zhAiSettingsMessages = {
   codingAgents: {
     heading: "编程工具",
     intro:
-      "Envoy 与 Pi 内置在 EnvoyMesh 中。其他工具是本机上的 CLI——编程页只是调用它们。未就绪表示 CLI 尚未在 PATH 上（或需要登录），并不代表 EnvoyMesh 不支持。",
+      "Envoy 是 EnvoyMesh 内置的编程引擎。Pi 及其他工具为本机可选 CLI——就绪后编程页才会调用。未就绪表示 CLI 尚未在 PATH 上（或需要登录），并不代表 EnvoyMesh 不支持。",
     groupBuiltIn: "EnvoyMesh 内置 · {ready}/{total} 就绪",
+    groupOptional: "可选 · {ready}/{total} 就绪",
     groupExternal: "编程页常用（精选）· {ready}/{total} 就绪",
     groupCatalogue: "目录 · {total}",
     catalogueReady: "{ready} 就绪",
@@ -225,7 +226,7 @@ export const zhAiSettingsMessages = {
     heading: "AI 引擎",
     desc: "选择哪个 Envoy 代理在本主节点上提供 AI。内置 OpenClaw 始终存在；外部代理桥接为可选。（「代理网络」标签页用于上线其他节点 — 这里是 AI 引擎。）",
     extVsCodingOneLiner:
-      "Ext Agent 调用本机侧车 CLI（Codex、Aider 等），权限较窄。完整的 Envoy 编码（项目、评审与 mesh 工具）请使用「编程」标签页。",
+      "Ext Agent 是内置 Envoy 聊天助手（也可选 Codex 等 CLI）。完整编码（项目、评审与 mesh 工具）请使用「编程」标签页。",
     loading: "正在加载代理状态…",
     envoyai: "内置 OpenClaw",
     envoyaiDesc: "在本节点进程内运行。可直接访问您的资料库、网格和工具。最适合聊天、知识查询和助手回合。如需禁用，请编辑 node-config.json 并重启主节点。",
@@ -310,10 +311,10 @@ export const zhAiSettingsMessages = {
     iconEh: "EH",
     piAgent: "编程引擎",
     piAgentDesc:
-      "本机本地编程引擎。Envoy Harness 负责编码聊天，并始终可在终端中使用。Pi 可用于终端与 Ext Agent。它们不会访问 mesh 联系人或知识——那是内置 OpenClaw 的职责。各项目的文件夹与默认项在「编程 → 项目设置」中。",
+      "Envoy Harness 是内置编程引擎，也是 Ext Agent 聊天助手。Pi 为可选：在本机安装 Pi CLI 后即可使用。它们不会访问 mesh 联系人或知识——那是内置 OpenClaw 的职责。各项目的文件夹与默认项在「编程 → 项目设置」中。",
     piSectionTitle: "Pi",
-    piSectionDesc: "用于终端与 Ext Agent 的 Sidecar 编码助手。启用、自动执行与模型覆盖仅作用于 Pi。",
-    piAgentNotInstalled: "未捆绑 Pi（精简版本）。编码聊天仍使用 Envoy Harness；安装完整版可在终端使用 Pi。",
+    piSectionDesc: "可选编程助手（需已安装 Pi CLI）。启用、自动执行与模型覆盖仅作用于 Pi。",
+    piAgentNotInstalled: "本机未安装 Pi。安装 Pi CLI 后可在编程或 Ext Agent 中使用。内置 Envoy 仍可用于编程与 Ext Agent。",
     piStatusReady: "就绪",
     piStatusStarting: "启动中…",
     piStatusStopped: "已停止",

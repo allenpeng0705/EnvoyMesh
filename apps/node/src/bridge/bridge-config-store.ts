@@ -4,6 +4,7 @@ import type { ExtAgentDefinition } from "@envoymesh/api/core";
 import { extAgentUsesProjectPath } from "@envoymesh/api/core";
 import {
   applyActiveExtAgent,
+  applyExtAgentOotbCutover,
   BridgeConfigSchema,
   type BridgeConfig,
   DEFAULT_BRIDGE_CONFIG,
@@ -50,7 +51,17 @@ export async function loadBridgeConfigFromProfile(
   try {
     const raw = await readFile(bridgeConfigPathForProfile(profileDir), "utf-8");
     const parsed = BridgeConfigSchema.parse(JSON.parse(raw));
-    return applyActiveExtAgent(parsed);
+    const { cfg: cut, changed } = applyExtAgentOotbCutover(parsed);
+    const applied = applyActiveExtAgent(cut);
+    if (changed) {
+      await mkdir(profileDir, { recursive: true });
+      await writeFile(
+        bridgeConfigPathForProfile(profileDir),
+        JSON.stringify(applied, null, 2) + "\n",
+        "utf-8",
+      );
+    }
+    return applied;
   } catch {
     return applyActiveExtAgent(BridgeConfigSchema.parse(DEFAULT_BRIDGE_CONFIG));
   }

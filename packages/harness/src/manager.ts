@@ -21,6 +21,8 @@ export interface SyncExtAgentSidecarParams {
 }
 
 const DEFAULT_PORTS: Record<ExtAgentSidecarKind, number> = {
+  // Phase EA — built-in Ext Agent (chat-safe EH). Additive after CodeWhale 8029.
+  "envoy-harness": 8030,
   // Pi runs an in-process HTTP adapter (createPiBackend) that the bridge
   // forwards to. It binds a real localhost port like the other sidecars.
   pi: 8022,
@@ -52,6 +54,7 @@ const DEFAULT_PORTS: Record<ExtAgentSidecarKind, number> = {
  * `manager.ts` has shipped since the 55 ports landed.
  */
 const PORT_ENV_FOR: Record<ExtAgentSidecarKind, string> = {
+  "envoy-harness": "ENVOYMESH_ENVOY_HARNESS_EXT_PORT",
   hermes: "ENVOYMESH_HERMES_PORT",
   openhuman: "ENVOYMESH_OPENHUMAN_PORT",
   pi: "ENVOYMESH_PI_EXT_PORT",

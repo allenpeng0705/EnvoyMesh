@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
-# Stage the Pi coding-agent sidecar for Tauri desktop bundles.
+# Stage the Pi coding-agent sidecar (Phase EA — **maintainer opt-in only**).
+#
+# Product release builds do NOT call this script and do not list
+# resources/pi in tauri.conf*.json. Use only for local experiments:
+#   STAGE_PI_BUNDLE=1 bash scripts/stage-tauri-pi-bundle.sh
+#   npm run stage:pi -w @envoymesh/tauri
+#   build-desktop.ps1 -IncludePi
 #
 # Pi is a Node.js package, not a prebuilt per-OS binary. The staging
 # pipeline is therefore:
@@ -9,17 +15,12 @@
 #      lean (tests, source maps, .github metadata, TypeScript sources).
 #   3. Verify the CLI entry point exists and the bundle is importable.
 #
-# The bash twin of fetch-pi-sidecar.ps1 already lays out a self-contained
-# tree under resources/pi/, so this script's main work is the prune +
-# verify pass.
-#
 # Usage: bash scripts/stage-tauri-pi-bundle.sh
 #
 # Environment variables:
-#   STAGE_PI_BUNDLE=1     Force re-fetch + re-stage (default: reuse cached tree)
-#   STAGE_PI_BUNDLE=0     Skip entirely (debug escape hatch — bundle will not
-#                         contain Pi; the Pi chat panel will be disabled at
-#                         runtime via piEnabled)
+#   STAGE_PI_BUNDLE=1     Force re-fetch + re-stage (default when invoking
+#                         this script: reuse cached tree if present)
+#   STAGE_PI_BUNDLE=0     Skip entirely
 #   ENVOYMESH_PI_VERSION  Override the pinned Pi version. Single source of
 #                         truth across build-desktop.{sh,ps1} +
 #                         fetch-pi-sidecar.{sh,ps1} + this script.
@@ -43,11 +44,12 @@ else
 fi
 DEST="${ROOT}/apps/tauri/src-tauri/resources/pi"
 
-# Escape hatch: skip Pi staging entirely.
-if [ "${STAGE_PI_BUNDLE:-1}" = "0" ]; then
-  echo "  ⚠ STAGE_PI_BUNDLE=0 — skipping Pi sidecar staging."
-  echo "    The bundle will NOT contain Pi; the Pi chat panel will be"
-  echo "    disabled at runtime (piEnabled defaults false on slim builds)."
+# Phase EA — require explicit opt-in (npm run stage:pi sets STAGE_PI_BUNDLE=1).
+if [ "${STAGE_PI_BUNDLE:-0}" != "1" ]; then
+  echo "  ⚠ STAGE_PI_BUNDLE is not 1 — skipping Pi sidecar staging."
+  echo "    Product builds omit Pi. Maintainer opt-in:"
+  echo "      STAGE_PI_BUNDLE=1 bash scripts/stage-tauri-pi-bundle.sh"
+  echo "      npm run stage:pi -w @envoymesh/tauri"
   exit 0
 fi
 

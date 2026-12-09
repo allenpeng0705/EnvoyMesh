@@ -54,7 +54,7 @@ export const piMessages = {
     emptyBody:
       "Ask Pi to write code, refactor a file, explain an error, or run a shell command. Pi runs locally on this machine — it does not access your mesh contacts or knowledge.",
     disabledHint: "Pi is disabled. Enable it in Settings → AI.",
-    notInstalledHint: "Pi sidecar not bundled (slim build).",
+    notInstalledHint: "Pi is not installed. Install the Pi CLI on this computer to use it.",
 
     // Composer.
     promptPlaceholder: "Ask Pi to code, refactor, or explain…",

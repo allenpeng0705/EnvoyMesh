@@ -13,6 +13,7 @@
  * subprocess per ask).
  */
 export type ExtAgentSidecarKind =
+  | "envoy-harness"
   | "pi"
   | "hermes"
   | "openhuman"
@@ -25,6 +26,7 @@ export type ExtAgentSidecarKind =
   | "codewhale";
 
 export const EXT_AGENT_SIDECAR_KINDS: readonly ExtAgentSidecarKind[] = [
+  "envoy-harness",
   "pi",
   "hermes",
   "openhuman",

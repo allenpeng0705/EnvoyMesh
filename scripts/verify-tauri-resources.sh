@@ -87,10 +87,8 @@ if [ ! -e "$RES/openclaw/node_modules/openclaw/dist" ]; then
 fi
 echo "  OpenClaw node_modules/openclaw/ self-reference OK"
 
-# Pi agent sidecar (Phase 49). Optional on slim builds — tauri.conf.slim.json
-# omits resources/pi/**/* and the build is invoked with STAGE_PI_BUNDLE=0 or
-# build-desktop.ps1 -SkipPi. So only require Pi when the resources/pi/ dir
-# actually exists; if it's absent, the Pi chat panel is disabled at runtime.
+# Pi agent sidecar — optional (Phase EA). Release builds omit resources/pi.
+# Only validate the tree when a maintainer staged it (STAGE_PI_BUNDLE=1).
 PI_DIR="$RES/pi"
 PI_CLI="$PI_DIR/node_modules/@earendil-works/pi-coding-agent/dist/cli.js"
 if [ -d "$PI_DIR" ]; then
@@ -98,11 +96,6 @@ if [ -d "$PI_DIR" ]; then
   require_file "$PI_DIR/node_modules/@earendil-works/pi-coding-agent/dist/index.js" "Pi SDK entry (node_modules/@earendil-works/pi-coding-agent/dist/index.js)"
   require_file "$PI_DIR/node_modules/@earendil-works/pi-coding-agent/package.json" "Pi package.json"
   require_dir_nonempty "$PI_DIR/node_modules/@earendil-works" "Pi @earendil-works packages (pi-ai, pi-agent-core, pi-tui)"
-  # fd/rg — without these, GUI launches hang on Pi's GitHub auto-download.
-  # Check both the native name (macOS/Linux) and the .exe form (Windows).
-  # The Windows case is the default because most contributors are on Windows;
-  # the uname-based dispatch is unreliable when invoked from WSL bash on
-  # Windows (uname -s reports "Linux" but the actual binary is fd.exe).
   for bin_name in fd rg; do
     found=""
     for candidate in "$PI_DIR/bin/$bin_name" "$PI_DIR/bin/$bin_name.exe"; do
@@ -119,8 +112,6 @@ if [ -d "$PI_DIR" ]; then
   if [ -f "$pi_version_file" ]; then
     echo "  Pi version:    $(cat "$pi_version_file")"
   fi
-  # Pi folder picker is a custom Tauri command — must be in capabilities ACL
-  # or Social shows "Command pick_directory not allowed by ACL".
   CAP_FILE="$ROOT/apps/tauri/src-tauri/capabilities/default.json"
   if [ ! -f "$CAP_FILE" ]; then
     fail "missing Tauri capabilities at $CAP_FILE"
@@ -130,8 +121,8 @@ if [ -d "$PI_DIR" ]; then
   fi
   echo "  Pi folder picker ACL (allow-pick-directory)"
 else
-  # Slim build (no Pi bundled) — acceptable. The runtime disables the Pi panel.
-  warn "Pi sidecar not bundled (slim build) — Pi chat panel will be disabled at runtime"
+  # Phase EA default — Pi is a user-installed optional CLI.
+  warn "Pi sidecar not bundled (default) — install Pi CLI on the home computer to use Pi"
 fi
 
 require_file "$SOCIAL_DIST" "built Social UI (apps/social/src/dist)"

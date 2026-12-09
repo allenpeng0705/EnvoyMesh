@@ -61,7 +61,7 @@
   "autonomySummaryUnavailable": "ダイジェストは現在利用できません。",
   "meAiModel": "AI モデル",
   "mePiAgent": "コーディングエージェント",
-  "mePiAgentHint": "Pi と Envoy Harness の設定",
+  "mePiAgentHint": "組み込み Envoy と任意の Pi・外部 CLI",
   "meDarkMode": "ダークモード",
   "meDarkModeHint": "システム設定に従う",
   "mePushNotifications": "プッシュ通知",
@@ -92,7 +92,7 @@
   "meUnpairConfirmBodyNamed": "このデバイス上の {name} の接続を切断し、ローカルのチャットとデータをすべて削除します。",
   "meTeamJobs": "チームジョブ",
   "meAiModelHint": "このホームノードのアシスタントが使うプロバイダー",
-  "mePiAgentHintLong": "ホームノードのローカルコーディングエージェント（Pi と Envoy Harness）",
+  "mePiAgentHintLong": "ホームの組み込み Envoy と任意の Pi・外部 CLI の状態",
   "mePushNotificationsHintLong": "アプリがバックグラウンドのとき、新着メッセージ・連絡先リクエスト・承認の通知を受け取ります。",
   "meRecentTeamJobsHintLong": "ホームノードに公開されたジョブレポートを表示",
   "meActiveTeamJobsHintLong": "ホームノードで進行中のチームジョブを監視",
@@ -480,8 +480,8 @@
   "settingsAiEngineSaved": "AI エンジンを保存しました",
   "settingsNotConnectedNode": "ホームノードに未接続",
   "settingsPiState": "状態: {state}",
-  "settingsPiBuiltIn": "ローカルコーディングエージェント",
-  "settingsPiLocalOnly": "Pi は Terminal と Ext Agent 向け。Envoy Harness はコーディングチャットを担当し、Terminal でも常に使えます。",
+  "settingsPiBuiltIn": "ホームコンピュータのコーディングツール",
+  "settingsPiLocalOnly": "Envoy Harness は Coding と Ext Agent の組み込みです。Pi はホームに Pi CLI を入れたときだけ任意で使えます。",
   "settingsPiEnabled": "Pi を有効化",
   "settingsPiOverrideHint": "Pi モデル上書き（任意）。クリアすると AI モデル設定を継承。",
   "settingsPiModelName": "モデル名",
@@ -805,6 +805,8 @@
   "chainsPinDone": "レポートをピン留めしました（90日のクリーンアップ後も保持）",
   "chainsUnpinDone": "レポートのピン留めを解除しました",
   "settingsAiModelEnvoyLocalStandby": "Envoy Local はホームノードのアクティブなプロバイダーです。タップして Local を管理するか、下にクラウド プロバイダーをスタンバイとして保存してください。",
+  "settingsAiModelStrataInUse": "Strata を使用中",
+  "settingsAiModelStrataStandby": "Strata（大型ローカルモデル）がホームパソコンの使用中プロバイダーです。デスクトップの 設定 → AI で管理するか、下にクラウドを保存して切り替えてください。",
   "settingsEnvoyLocalIntro": "ホームコンピューターの llama.cpp を制御します。モデルのダウンロードはそちらで行われます — このスマホには決してダウンロードされません。",
   "settingsEnvoyLocalStatusHeading": "状態",
   "settingsEnvoyLocalInUse": "使用中",
@@ -1149,7 +1151,7 @@
   "termQuickHelp": "/help",
   "termQuickCancel": "/cancel",
   "settingsPiCodingBackend": "使用中のエンジン",
-  "settingsPiCodingBackendPi": "Pi（サイドカー）",
+  "settingsPiCodingBackendPi": "Pi（任意 CLI）",
   "settingsPiCodingBackendEh": "envoy-harness (ACP)",
   "settingsPiCodingBackendHint": "コーディングチャットと承認を受け取るエンジン。他方の設定は消えません。",
   "settingsPiCodingBackendSaved": "使用中エンジンを更新しました",
@@ -1300,7 +1302,7 @@
   "chainsStartReliabilityFallbackRuntimeSkill": "このスキルを持つワーカー",
   "chainsStartReliabilityFallbackPrior": "汎用事前分布（履歴なし）",
   "settingsPiSectionTitle": "Pi",
-  "settingsPiSectionHint": "Terminal と Ext Agent 向けサイドカー — 有効化とモデル上書き",
+  "settingsPiSectionHint": "ホームに Pi CLI があるときの任意設定 — 有効化とモデル上書き",
   "settingsEhSectionTitle": "Envoy Harness",
   "settingsEhSectionHint": "コーディングチャットを担当し Terminal でも常に使用可 — 自動実行（プロジェクトは Envoy チャット）",
   "settingsEhAutoRunPolicy": "Envoy Harness 自動実行",
@@ -1600,7 +1602,7 @@
   "codingHarnessChecking": "Checking…",
   "codingHarnessNotReady": "Not ready",
   "codingHarnessProbeUnknown": "Check install",
-  "codingHarnessProbeHint": "Envoy/Pi are built in. Other tools are CLIs on your home computer — Coding just uses them. Ready / Not ready shows whether each is available.",
+  "codingHarnessProbeHint": "このホームパソコンで準備完了のエージェントだけが表示されます。他は 設定 → AI → コーディングツール でインストールまたは確認してください。",
   "codingHarnessHowToFix": "How to fix",
   "codingHarnessResolveTitle": "Set up {name}",
   "@codingHarnessResolveTitle": {
@@ -1624,11 +1626,11 @@
   "codingHarnessCmdCopied": "Command copied",
   "codingHarnessOpenDocs": "Open docs",
   "codingHarnessOurGap": "This is a product limit — there is nothing to install on your computer for this agent.",
-  "codingAgentsSettingsTitle": "Coding tools",
-  "codingAgentsSettingsIntro": "Envoy and Pi are built into EnvoyMesh. Other tools (Claude Code, Codex, Cursor, …) live on your home computer — Coding just uses them. This page only checks Ready / Not ready.",
-  "codingAgentsRecheck": "Check again",
-  "codingAgentsPiSettings": "Pi settings",
-  "codingAgentsOnMachine": "On this machine · {ready}/{total} ready",
+  "codingAgentsSettingsTitle": "コーディングツール",
+  "codingAgentsSettingsIntro": "Envoy は EnvoyMesh にコーディング用として組み込まれています。Pi とその他のツールはホームパソコン上の任意 CLI で、準備完了時にコーディングが使います。このページは準備完了 / 未準備のみを確認します。",
+  "codingAgentsRecheck": "再確認",
+  "codingAgentsPiSettings": "Pi 設定",
+  "codingAgentsOnMachine": "この端末 · {ready}/{total} 準備完了",
   "@codingAgentsOnMachine": {
     "placeholders": {
       "ready": {
@@ -1639,7 +1641,7 @@
       }
     }
   },
-  "codingAgentsGroupBuiltIn": "In EnvoyMesh · {ready}/{total} ready",
+  "codingAgentsGroupBuiltIn": "EnvoyMesh 内 · {ready}/{total} 準備完了",
   "@codingAgentsGroupBuiltIn": {
     "placeholders": {
       "ready": {
@@ -1650,7 +1652,18 @@
       }
     }
   },
-  "codingAgentsGroupExternal": "Used by Coding (not part of EnvoyMesh) · {ready}/{total} ready",
+  "codingAgentsGroupOptional": "任意 · {ready}/{total} 準備完了",
+  "@codingAgentsGroupOptional": {
+    "placeholders": {
+      "ready": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "codingAgentsGroupExternal": "コーディングで使用（EnvoyMesh 外）· {ready}/{total} 準備完了",
   "@codingAgentsGroupExternal": {
     "placeholders": {
       "ready": {
@@ -1661,7 +1674,7 @@
       }
     }
   },
-  "codingAgentsExternalHint": "Install and sign in to these CLIs yourself. EnvoyMesh does not configure them — it only runs them when you pick one in Coding.",
+  "codingAgentsExternalHint": "これらの CLI は自分でインストールしてサインインしてください。EnvoyMesh は設定せず、コーディングで選んだときだけ実行します。",
   "codingStatusIdle": "Idle",
   "piEmptyTitle": "Pi — your local coding agent",
   "piEmptyBody": "Ask Pi to write code, refactor a file, explain an error, or run a shell command. Pi runs on your home computer — it does not access your mesh contacts or knowledge.",
@@ -1696,7 +1709,7 @@
     }
   },
   "piDisabledHint": "Pi is disabled. Enable it in Settings → AI.",
-  "piNotInstalledHint": "Pi sidecar not bundled (slim build).",
+  "piNotInstalledHint": "ホームパソコンに Pi がインストールされていません。Pi CLI をインストールすると使えます。",
   "piErrorHint": "Pi is not ready: {error}",
   "@piErrorHint": {
     "placeholders": {

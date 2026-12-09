@@ -254,7 +254,7 @@ export function PiCodingPanel({
           status.state === "disabled"
             ? t("pi.disabledHint", "Pi is disabled. Enable it in Settings → AI.")
             : status.state === "not-installed"
-              ? t("pi.notInstalledHint", "Pi sidecar not bundled (slim build).")
+              ? t("pi.notInstalledHint", "Pi is not installed. Install the Pi CLI on this computer to use it.")
               : status.error
                 ? t("pi.errorHint", `Pi is not ready: ${status.error}`)
                 : t("pi.startingHint", "Pi is starting — try again in a moment.")

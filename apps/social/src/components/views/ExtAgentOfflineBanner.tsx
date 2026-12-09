@@ -4,7 +4,7 @@
  * Phase 55D.1 — when the probe surfaces an install state of
  * `not-installed` / `unsupported` / `unknown`, the banner renders the
  * shared `ExtAgentInstallGuideCard` (same component the chat switcher
- * and the Settings panel use). Built-in Pi / HomeClaw / Hermes /
+ * and the Settings panel use). Built-in Envoy / HomeClaw / Hermes /
  * OpenHuman that are installed but offline get the existing simple
  * one-line hint + Recheck button.
  */
@@ -37,7 +37,7 @@ export function ExtAgentOfflineBanner() {
   const [status, setStatus] = useState<ExtAgentReachability | null>(null)
   const [checking, setChecking] = useState(false)
 
-  const activeId = bridgeStatus?.activeExtAgentId ?? "pi"
+  const activeId = bridgeStatus?.activeExtAgentId ?? "envoy-harness"
   const bridgeEnabled = bridgeStatus?.enabled === true
 
   /**

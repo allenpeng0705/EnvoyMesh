@@ -122,7 +122,7 @@
   "codingHarnessOpenDocs": "Open docs",
   "codingHarnessOurGap": "This is a product limit — there is nothing to install on your computer for this agent.",
   "codingAgentsSettingsTitle": "Coding tools",
-  "codingAgentsSettingsIntro": "Envoy and Pi are built into EnvoyMesh. Other tools (Claude Code, Codex, Cursor, …) live on your home computer — Coding just uses them. This page only checks Ready / Not ready.",
+  "codingAgentsSettingsIntro": "Envoy is built into EnvoyMesh for Coding. Pi and other tools are optional CLIs on your home computer — Coding just uses them when Ready. This page only checks Ready / Not ready.",
   "codingAgentsRecheck": "Check again",
   "codingAgentsPiSettings": "Pi settings",
   "codingAgentsOnMachine": "On this machine · {ready}/{total} ready",
@@ -134,6 +134,13 @@
   },
   "codingAgentsGroupBuiltIn": "In EnvoyMesh · {ready}/{total} ready",
   "@codingAgentsGroupBuiltIn": {
+    "placeholders": {
+      "ready": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "codingAgentsGroupOptional": "Optional · {ready}/{total} ready",
+  "@codingAgentsGroupOptional": {
     "placeholders": {
       "ready": { "type": "int" },
       "total": { "type": "int" }
@@ -293,7 +300,7 @@
     }
   },
   "piDisabledHint": "Pi is disabled. Enable it in Settings → AI.",
-  "piNotInstalledHint": "Pi sidecar not bundled (slim build).",
+  "piNotInstalledHint": "Pi is not installed on your home computer. Install the Pi CLI to use it.",
   "piErrorHint": "Pi is not ready: {error}",
   "@piErrorHint": {
     "placeholders": {
@@ -461,7 +468,7 @@
   "meEnvoyLocal": "Envoy Local",
   "meEnvoyLocalHint": "Home-node local model (download & start on the computer)",
   "mePiAgent": "Coding tools",
-  "mePiAgentHint": "Built-in Envoy/Pi plus external CLIs Coding can use",
+  "mePiAgentHint": "Built-in Envoy plus optional Pi and external CLIs Coding can use",
   "meDarkMode": "Dark mode",
   "meDarkModeHint": "Follow system setting",
   "mePushNotifications": "Push notifications",
@@ -535,7 +542,7 @@
   "meTeamJobs": "Team jobs",
   "meStartTeamJobHint": "Preview a plan and launch on the home node",
   "meAiModelHint": "Provider used for the assistant on this home node",
-  "mePiAgentHintLong": "See built-in Envoy/Pi and whether external CLIs Coding can use are Ready",
+  "mePiAgentHintLong": "See built-in Envoy and whether optional Pi or external CLIs Coding can use are Ready",
   "mePushNotificationsHintLong": "Get notified about new messages, contact requests, and approvals when the app is in the background.",
   "meRecentTeamJobsHintLong": "View job reports published on the home node",
   "meActiveTeamJobsHintLong": "Monitor in-progress team jobs on the home node",
@@ -1396,16 +1403,16 @@
       }
     }
   },
-  "settingsPiBuiltIn": "Local coding agents",
-  "settingsPiLocalOnly": "Pi is for Terminal and Ext Agent. Envoy Harness powers coding chat and is always available in Terminal.",
+  "settingsPiBuiltIn": "Coding tools on your home computer",
+  "settingsPiLocalOnly": "Envoy Harness is built-in for Coding and the Ext Agent chat assistant. Pi is optional if you install the Pi CLI on your home computer.",
   "settingsPiEnabled": "Enable Pi",
   "settingsPiCodingBackend": "Active engine",
-  "settingsPiCodingBackendPi": "Pi (sidecar)",
+  "settingsPiCodingBackendPi": "Pi (optional CLI)",
   "settingsPiCodingBackendEh": "envoy-harness (ACP)",
   "settingsPiCodingBackendHint": "Which engine receives coding chat and approvals. Does not erase the other engine's settings.",
   "settingsPiCodingBackendSaved": "Active engine updated",
   "settingsPiSectionTitle": "Pi",
-  "settingsPiSectionHint": "Sidecar coding agent for Terminal and Ext Agent — enable and model override",
+  "settingsPiSectionHint": "Optional when the Pi CLI is installed on your home computer — enable and model override",
   "settingsEhSectionTitle": "Envoy Harness",
   "settingsEhSectionHint": "Powers coding chat and is always available in Terminal — auto-run policy (project folder is in the Envoy chat)",
   "settingsEhAutoRunPolicy": "Envoy Harness auto-run",
@@ -2136,6 +2143,8 @@
   },
   "commonYouName": "You",
   "settingsAiModelEnvoyLocalStandby": "Envoy Local is the active provider on the home node. Tap to manage Local, or save a cloud provider below as standby.",
+  "settingsAiModelStrataInUse": "Strata in use",
+  "settingsAiModelStrataStandby": "Strata (big local models) is the active provider on the home computer. Manage it in Settings → AI on the desktop app, or save a cloud provider below to switch.",
   "settingsEnvoyLocalIntro": "Control llama.cpp on the home computer. Models download there — never onto this phone.",
   "settingsEnvoyLocalStatusHeading": "Status",
   "settingsEnvoyLocalInUse": "In use",

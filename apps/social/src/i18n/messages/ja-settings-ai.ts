@@ -4,8 +4,9 @@ export const jaAiSettingsMessages = {
   codingAgents: {
     heading: "コーディングツール",
     intro:
-      "Envoy と Pi は EnvoyMesh に内蔵されています。その他のツールはこのコンピューター上の CLI で、Coding はそれらを呼び出すだけです。注目のツールはここに、完全なカタログは下にあります。",
+      "Envoy は Coding 用に EnvoyMesh に内蔵されています。Pi とその他のツールは任意の CLI で、準備完了のときだけ Coding が使います。",
     groupBuiltIn: "EnvoyMesh 内 · {ready}/{total} 準備完了",
+    groupOptional: "任意 · {ready}/{total} 準備完了",
     groupExternal: "Coding で使用（注目）· {ready}/{total} 準備完了",
     groupCatalogue: "カタログ · {total}",
     catalogueReady: "{ready} 件準備完了",
@@ -333,10 +334,10 @@ export const jaAiSettingsMessages = {
     iconEh: "EH",
     piAgent: "コーディングエージェント",
     piAgentDesc:
-      "このマシンにはローカルのコーディングエージェントが2つあります。Envoy Harness はコーディングチャットを担当し、Terminal でも常に使えます。Pi は Terminal と Ext Agent 向けです。メッシュの連絡先や知識にはアクセスしません — それは組み込み OpenClaw の役割です。",
+      "Envoy Harness は Coding と Ext Agent チャットの組み込みエンジンです。Pi は任意で、このコンピュータに Pi CLI を入れたときだけ使えます。メッシュの連絡先や知識にはアクセスしません — それは組み込み OpenClaw の役割です。",
     piSectionTitle: "Pi",
-    piSectionDesc: "Terminal と Ext Agent 向けのサイドカーコーディングエージェント。有効化・自動実行・モデル上書きは Pi 専用です。",
-    piAgentNotInstalled: "Pi サイドカーがバンドルされていません(スリムビルド)。コーディングチャットは Envoy Harness のままです。Terminal で Pi を使うにはフルビルドを入れてください。",
+    piSectionDesc: "Pi CLI が入っているときの任意コーディングエージェント。有効化・自動実行・モデル上書きは Pi 専用です。",
+    piAgentNotInstalled: "このコンピュータに Pi は入っていません。Coding や Ext Agent で使うには Pi CLI をインストールしてください。組み込み Envoy はそのまま使えます。",
     piStatusReady: "準備完了",
     piStatusStarting: "起動中…",
     piStatusStopped: "停止",

@@ -167,15 +167,10 @@ export function buildPiRuntimeDeps(host: any): PiRuntimeDeps {
 // ---------------------------------------------------------------------------
 
 /**
- * True when Pi is enabled in config AND the bundled sidecar is discoverable
- * on disk. Default: true when the sidecar exists (full builds); false
- * otherwise (slim builds, missing staging, dev with no Pi on disk).
- *
- * Slim-build defence (Phase 49): on Windows slim builds the staged tree
- * has no resources/pi/ (tauri.conf.slim.json omits it to stay under the
- * NSIS 2 GB cap). The runtime now treats that as "Pi disabled" rather
- * than letting the Social UI render the Pi panel while the underlying
- * runtime silently no-ops with "sidecar not found".
+ * True when Pi is enabled in config AND `discoverPiCli()` finds a CLI
+ * (user install on PATH / npm-global, maintainer-staged resources/pi, or
+ * ENVOYMESH_PI_CLI). Phase EA: release builds omit bundled Pi — missing
+ * CLI ⇒ treated as disabled rather than a silent no-op panel.
  *
  * Order matters: explicit `piEnabled: false` short-circuits BEFORE the
  * filesystem probe so users who turned Pi off in Settings → AI aren't
@@ -222,8 +217,8 @@ async function startPiInner(state: PiRuntimeStateMutable, deps: PiRuntimeDeps): 
   if (!state.cliPath) {
     const discovered = discoverPiCli(deps.getRepoRoot?.())
     if (!discovered) {
-      recordError(state, "Pi sidecar not found — slim build or fetch-pi-sidecar.sh not run")
-      log("warn", "sidecar not found (slim build or staging skipped)")
+      recordError(state, "Pi CLI not found — install Pi on this computer or set ENVOYMESH_PI_CLI")
+      log("warn", "Pi CLI not found (optional; install CLI or STAGE_PI_BUNDLE=1 for maintainers)")
       return false
     }
     state.cliPath = discovered.cliPath

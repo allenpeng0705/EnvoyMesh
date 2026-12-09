@@ -136,7 +136,7 @@ export async function ensurePiTerminalSession(
     return {
       ok: false,
       code: "no_sidecar",
-      reason: "Pi sidecar not found — slim build or fetch-pi-sidecar.sh not run.",
+      reason: "Pi CLI not found — install Pi on this computer or set ENVOYMESH_PI_CLI.",
     }
   }
 

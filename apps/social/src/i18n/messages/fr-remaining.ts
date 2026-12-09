@@ -1071,7 +1071,7 @@ export const frRemainingMessages = {
     emptyResponse: "Pi a renvoyé une réponse vide.",
     emptyTitle: "Pi — votre agent de code local",
     errorHint: "Pi n'est pas prêt.",
-    notInstalledHint: "Sidecar Pi non inclus (build léger).",
+    notInstalledHint: "Pi n’est pas installé. Installez la CLI Pi sur cet ordinateur.",
     promptAriaLabel: "Invite Pi",
     promptPlaceholder: "Demandez à Pi de coder, refactoriser ou expliquer…",
     proposalAllowed: "Autorisé",

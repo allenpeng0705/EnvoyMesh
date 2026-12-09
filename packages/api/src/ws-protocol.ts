@@ -782,7 +782,7 @@ export interface NodeConfig {
    */
   envoyLocalStrata?: import("./envoy-local-strata.js").EnvoyLocalStrataConfig;
   /**
-   * Phase 49 — whether the built-in Pi local coding agent is enabled.
+   * Phase 49 / EA — whether the optional Pi coding agent is enabled (user-installed CLI).
    * Default: true on full builds; false on Windows slim builds (where the
    * Pi sidecar is omitted). Pi is local-only — no mesh.* tool access.
    */
@@ -1871,7 +1871,7 @@ export interface UpdateNodeConfigParams {
   bridgeEnabled?: boolean;
   /** Enable/disable the built-in OpenClaw agent (EnvoyAI). Default: true (Phase 32, D1C). */
   openclawEnabled?: boolean;
-  /** Phase 49 — enable/disable the built-in Pi local coding agent. */
+  /** Phase 49 / EA — enable/disable the optional Pi coding agent. */
   piEnabled?: boolean;
   /** Phase 49 — Pi agent settings (model override, permission policy, allowlist). */
   piSettings?: PiSettings;

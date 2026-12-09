@@ -71,19 +71,8 @@ jobs:
       - name: Stage OpenClaw + bundled skills for Tauri
         run: bash scripts/stage-tauri-openclaw-bundle.sh
 
-      - name: Cache Pi tools (fd + ripgrep)
-        # Avoid flaky GitHub release downloads on every CI run. Key includes
-        # pinned tool versions from fetch-pi-tools.sh defaults.
-        uses: actions/cache@v4
-        with:
-          path: apps/tauri/src-tauri/resources/pi/bin
-          key: pi-tools-${{ runner.os }}-${{ runner.arch }}-fd10.2.0-rg14.1.1
-
-      - name: Stage Pi coding-agent sidecar for Tauri
-        # resources/pi/* is gitignored except .keep — without this step, Ext Agent
-        # Pi has no CLI in the DMG/EXE and silently fails while EnvoyAI/OpenClaw works.
-        # Also fetches fd/rg into resources/pi/bin (cached above when possible).
-        run: bash scripts/stage-tauri-pi-bundle.sh
+      # Phase EA — Pi is optional (user-installed CLI). Do not stage resources/pi
+      # for release. Maintainers: STAGE_PI_BUNDLE=1 bash scripts/stage-tauri-pi-bundle.sh
 
       - name: Fetch Kubo sidecar (full bundles)
         run: bash scripts/fetch-kubo-sidecar.sh
@@ -96,7 +85,7 @@ jobs:
           # CI may not have AuthKey / SA in the workspace; do not fail the release on that.
           REQUIRE_PUSH_CREDENTIALS: "0"
 
-      - name: Verify Tauri resources (Node + OpenClaw + Pi + Social)
+      - name: Verify Tauri resources (Node + OpenClaw + EH + Social)
         run: bash scripts/verify-tauri-resources.sh
 
       - name: Build + publish signed release (updater artifacts + latest.json)

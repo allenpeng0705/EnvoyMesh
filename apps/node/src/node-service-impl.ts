@@ -5499,6 +5499,12 @@ class NodeServiceImpl implements NodeService {
     },
   );
 
+  /**
+   * Depth counter for Ext Agent → EH asks. While > 0, tool permissions are
+   * auto-denied (no `eh:permission` UI) so Ext Agent chat never hangs.
+   */
+  private _ehExtAgentAskDepth = 0;
+
   /** EH tool permissions (`session/request_permission`) — not Pi `pi:proposal`. */
   private readonly _ehPermissionBridge = new ToolPermissionBridge(
     (_event, payload) => {
@@ -5520,6 +5526,7 @@ class NodeServiceImpl implements NodeService {
         this._ehChatRuntime.chatIdForSession(sessionId),
       onResolved: (requestId, status) =>
         this._resolveEhTimelineInteraction(requestId, status),
+      autoDeny: () => this._ehExtAgentAskDepth > 0,
     },
   );
 
@@ -6929,7 +6936,7 @@ class NodeServiceImpl implements NodeService {
         snap?.activeExtAgentId ?? bridgeCfg?.activeExtAgent,
       ) ??
       agents[0];
-    const agentId = active?.id ?? requested ?? "pi";
+    const agentId = active?.id ?? requested ?? "envoy-harness";
     const sessionKey = this._bridgeAskSessionKey();
     const streamSessionId = params.streamSessionId?.trim() || "";
 
@@ -7654,7 +7661,8 @@ class NodeServiceImpl implements NodeService {
       pendingByChatId[item.chatId] = true;
     }
     return summarizeEhChats({
-      chats,
+      // Hide Ext Agent bridge workspace from the Coding sidebar (Phase EA).
+      chats: chats.filter((c) => !c.id.startsWith("__ext_agent__:")),
       sessionStore,
       sessionByCwd,
       agentStateByChatId,
@@ -9840,6 +9848,63 @@ class NodeServiceImpl implements NodeService {
       emitPushHint: true,
       sessionId: opts?.sessionId,
     })
+  }
+
+  /**
+   * Ext Agent adapter path (active Ext Agent = Envoy / envoy-harness).
+   * Bridge already emits `chat:message` after the sidecar replies — do NOT
+   * emit a parallel Coding-sidebar push. Tools are auto-denied via
+   * `_ehExtAgentAskDepth` so Ext Agent chat never waits on `eh:permission`.
+   */
+  async sendToEnvoyHarnessForExtAgent(text: string): Promise<string> {
+    this._ehExtAgentAskDepth += 1;
+    try {
+      const chatId = await this._ensureExtAgentBridgeChat();
+      const { turnId } = await this.startEnvoyHarnessTurn(text, {
+        chatId,
+        unattended: true,
+        continuationPhases: 0,
+      });
+      const active = this._ehChatRuntime.getTurn(turnId);
+      if (active === undefined) {
+        throw new Error("envoy_harness_turn_lost");
+      }
+      const result = await active.resultPromise;
+      if (!result.ok) {
+        if (result.cancelled === true) {
+          throw new Error("envoy_harness_cancelled");
+        }
+        throw new Error(result.error ?? "envoy_harness_turn_failed");
+      }
+      return stripModelThinking(result.text ?? "");
+    } finally {
+      this._ehExtAgentAskDepth = Math.max(0, this._ehExtAgentAskDepth - 1);
+    }
+  }
+
+  /** Hidden EH chat for Ext Agent bridge turns (not shown in Coding sidebar). */
+  private async _ensureExtAgentBridgeChat(): Promise<string> {
+    const chatId = "__ext_agent__:bridge";
+    const { chats } = await this._loadEhChatState();
+    const existing = findEhChatById(chats, chatId);
+    if (existing) return chatId;
+
+    const { mkdir } = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    const cwd = join(this._productDir, "ext-agent-workspace");
+    await mkdir(cwd, { recursive: true });
+    const now = new Date().toISOString();
+    const chat: import("@envoymesh/api").EhChatTask = {
+      id: chatId,
+      cwd: normalizeEhTaskCwd(cwd),
+      title: "Ext Agent",
+      createdAt: now,
+      lastUsedAt: now,
+    };
+    await this.updateNodeConfig({
+      envoyHarnessChats: sortEhChats([chat, ...chats]),
+    });
+    return chatId;
   }
 
   /**
@@ -15956,11 +16021,11 @@ class NodeServiceImpl implements NodeService {
         (requested ? agents.find((a) => a.id === requested) : undefined) ??
         resolveActiveExtAgent(agents, status?.activeExtAgentId) ??
         agents[0];
-      const agentId = active?.id ?? requested ?? "pi";
+      const agentId = active?.id ?? requested ?? "envoy-harness";
       return {
         agentId,
         agentName: active?.name ?? agentId,
-        builtIn: agentId === "pi",
+        builtIn: agentId === "envoy-harness",
         reachable: false,
         hint: "Ext Agent chat is disabled for this family profile.",
         checkedAt: new Date().toISOString(),
@@ -15984,7 +16049,7 @@ class NodeServiceImpl implements NodeService {
       matched ??
       resolveActiveExtAgent(agents, status.activeExtAgentId) ??
       agents[0];
-    const agentId = active?.id ?? requested ?? "pi";
+    const agentId = active?.id ?? requested ?? "envoy-harness";
     const agentName = active?.name ?? agentId;
     const agentUrl = active?.url ?? status.agentUrl ?? "";
     return probeExtAgentReachability({ agentId, agentName, agentUrl });
@@ -16014,7 +16079,7 @@ class NodeServiceImpl implements NodeService {
       (!requested
         ? (resolveActiveExtAgent(agents, status.activeExtAgentId) ?? agents[0])
         : undefined);
-    const agentId = matched?.id ?? requested ?? fallback?.id ?? "pi";
+    const agentId = matched?.id ?? requested ?? fallback?.id ?? "envoy-harness";
     const agentName = matched?.name ?? fallback?.name ?? agentId;
     const sessionKey = this._bridgeAskSessionKey();
     const sessionModelOk = this._extAgentSupportsSessionModel(agentId);
@@ -16077,7 +16142,7 @@ class NodeServiceImpl implements NodeService {
         : undefined) ??
       resolveActiveExtAgent(agents, status.activeExtAgentId) ??
       agents[0];
-    const agentId = active?.id ?? requested ?? "pi";
+    const agentId = active?.id ?? requested ?? "envoy-harness";
     const supports = this._extAgentSupportsSessionModel(agentId);
     if (!supports) {
       return { agentId, supportsSessionModel: false };
@@ -16132,7 +16197,7 @@ class NodeServiceImpl implements NodeService {
         : undefined) ??
       resolveActiveExtAgent(agents, status.activeExtAgentId) ??
       agents[0];
-    const agentId = active?.id ?? requested ?? "pi";
+    const agentId = active?.id ?? requested ?? "envoy-harness";
     const usesProjectPath = extAgentUsesProjectPath(agentId);
     if (!usesProjectPath) {
       return { agentId, usesProjectPath: false };
@@ -16161,7 +16226,7 @@ class NodeServiceImpl implements NodeService {
         : undefined) ??
       resolveActiveExtAgent(agents, status.activeExtAgentId) ??
       agents[0];
-    const agentId = active?.id ?? requested ?? "pi";
+    const agentId = active?.id ?? requested ?? "envoy-harness";
     if (!extAgentUsesProjectPath(agentId)) {
       return { agentId, usesProjectPath: false };
     }
@@ -19893,12 +19958,24 @@ class NodeServiceImpl implements NodeService {
           ? active
           : active === "hermes" || active === "openhuman"
             ? active
-            : "pi";
-      try {
-        const piStatus = await this.getPiStatus();
-        if (piStatus.enabled) return { runtime, skills: [...PI_SKILLS] };
-      } catch {
-        /* fall through to the canonical default */
+            : active === "envoy-harness" || !active
+              ? "envoy-harness"
+              : active === "pi"
+                ? "pi"
+                : "envoy-harness";
+      if (runtime === "pi") {
+        try {
+          const piStatus = await this.getPiStatus();
+          if (piStatus.enabled) return { runtime, skills: [...PI_SKILLS] };
+        } catch {
+          /* fall through */
+        }
+        return { runtime, skills: [...PI_SKILLS] };
+      }
+      // Envoy / other Ext engines — AN skill list stays Pi-shaped for now when
+      // Pi was selected; EH uses its own skill catalog.
+      if (runtime === "envoy-harness") {
+        return { runtime, skills: [...ENVOY_HARNESS_RUNTIME_SKILLS] };
       }
       return { runtime, skills: [...PI_SKILLS] };
     }

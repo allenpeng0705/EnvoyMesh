@@ -2102,12 +2102,9 @@ export async function buildChainOrchestratorDeps(
       listRuntimes: () => {
         const runtimes: AgentRuntime[] = [];
         if (deps.isOpenClawReady()) runtimes.push("openclaw");
-        if (deps.isPiReady()) runtimes.push("pi");
-        // v1.16 — cross-model-on-same-runtime: when the node's own
-        // envoy-harness runtime is ready, it joins the verify pool so a
-        // worker on envoy-harness can be cross-verified by envoy-harness
-        // with a different model.
+        // Phase EA — prefer EH as second doctor when Pi CLI is absent.
         if (deps.isEnvoyHarnessReady()) runtimes.push("envoy-harness");
+        if (deps.isPiReady()) runtimes.push("pi");
         return runtimes;
       },
       buildAdapter: (runtime, subtask) => {

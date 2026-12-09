@@ -1954,8 +1954,9 @@ function ModelProviderSettings({
     const mp = nodeConfig?.modelProviders;
     if (!mp) return;
     const inferred = inferModelProviderPreset(mp);
-    // Legacy: envoy-local used to live in modelProviders — treat as unset here.
-    if (inferred.id === "envoy-local") {
+    // Envoy Local / Strata are managed in their own cards — do not load them
+    // into the generic Model Provider form (picker omits those presets).
+    if (inferred.id === "envoy-local" || inferred.id === "envoy-local-strata") {
       setPresetId("disabled");
       setModelEndpoint("");
       setModelName("");

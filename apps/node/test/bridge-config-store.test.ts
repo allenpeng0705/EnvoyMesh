@@ -51,7 +51,8 @@ describe("bridge-config-store", () => {
     const profileDir = await mkdtemp(join(tmpdir(), "envoy-bridge-"));
     try {
       const cfg = await loadBridgeConfigFromProfile(profileDir);
-      expect(cfg.activeExtAgent).toBe("pi");
+      expect(cfg.activeExtAgent).toBe("envoy-harness");
+      expect(cfg.extAgents?.some((a) => a.id === "envoy-harness")).toBe(true);
       expect(cfg.extAgents?.some((a) => a.id === "pi")).toBe(true);
       expect(cfg.extAgents?.some((a) => a.id === "openhuman")).toBe(true);
     } finally {
