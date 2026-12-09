@@ -3056,8 +3056,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsPiSectionTitle => 'Pi';
 
   @override
-  String get settingsPiSectionHint =>
-      '家庭电脑已安装 Pi CLI 时可选 — 启用与模型覆盖';
+  String get settingsPiSectionHint => '家庭电脑已安装 Pi CLI 时可选 — 启用与模型覆盖';
 
   @override
   String get settingsEhSectionTitle => 'Envoy Harness';

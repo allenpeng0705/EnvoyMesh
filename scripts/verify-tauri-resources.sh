@@ -187,12 +187,23 @@ if [ "${STAGE_ENVOY_HARNESS:-}" != "0" ] || [ "${ENVOYMESH_ALLOW_BROKEN_HARNESS_
     fail "@envoymesh/agent-adapter missing from resources/node/node_modules — required by envoy-harness-adapter"
   fi
 fi
-node_mb="$(du -sm "$RES/node" 2>/dev/null | awk '{print $1}')"
-openclaw_mb="$(du -sm "$RES/openclaw" 2>/dev/null | awk '{print $1}')"
-runtime_mb="$(du -sm "$RES/node-runtime" 2>/dev/null | awk '{print $1}')"
-pi_mb="$(du -sm "$RES/pi" 2>/dev/null | awk '{print $1}')"
-envoy_harness_mb="$(du -sm "$RES/envoy-harness" 2>/dev/null | awk '{print $1}')"
-envoy_harness_adapter_mb="$(du -sm "$RES/envoy-harness-adapter" 2>/dev/null | awk '{print $1}')"
+# Phase EA: resources/pi is absent by default. Under `set -o pipefail`, a bare
+# `du … | awk` on a missing path exits the script with no error message after
+# the "Pi sidecar not bundled" warn — which is exactly the Mac release fail.
+du_mb() {
+  local path="$1"
+  if [ ! -d "$path" ]; then
+    echo ""
+    return 0
+  fi
+  du -sm "$path" 2>/dev/null | awk '{print $1}'
+}
+node_mb="$(du_mb "$RES/node")"
+openclaw_mb="$(du_mb "$RES/openclaw")"
+runtime_mb="$(du_mb "$RES/node-runtime")"
+pi_mb="$(du_mb "$RES/pi")"
+envoy_harness_mb="$(du_mb "$RES/envoy-harness")"
+envoy_harness_adapter_mb="$(du_mb "$RES/envoy-harness-adapter")"
 
 echo "  node-runtime:  ${runtime_mb:-?} MB"
 echo "  node:          ${node_mb:-?} MB"

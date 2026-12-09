@@ -677,7 +677,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get piDisabledHint => 'Pi is disabled. Enable it in Settings → AI.';
 
   @override
-  String get piNotInstalledHint => '홈 컴퓨터에 Pi가 설치되어 있지 않습니다. Pi CLI를 설치하면 사용할 수 있습니다.';
+  String get piNotInstalledHint =>
+      '홈 컴퓨터에 Pi가 설치되어 있지 않습니다. Pi CLI를 설치하면 사용할 수 있습니다.';
 
   @override
   String piErrorHint(String error) {

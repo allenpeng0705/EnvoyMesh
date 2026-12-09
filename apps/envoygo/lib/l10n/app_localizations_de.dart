@@ -684,7 +684,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get piDisabledHint => 'Pi is disabled. Enable it in Settings → AI.';
 
   @override
-  String get piNotInstalledHint => 'Pi ist auf Ihrem Heimcomputer nicht installiert. Installieren Sie die Pi-CLI, um sie zu nutzen.';
+  String get piNotInstalledHint =>
+      'Pi ist auf Ihrem Heimcomputer nicht installiert. Installieren Sie die Pi-CLI, um sie zu nutzen.';
 
   @override
   String piErrorHint(String error) {
@@ -1171,7 +1172,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get mePiAgent => 'Coding-Agenten';
 
   @override
-  String get mePiAgentHint => 'Eingebautes Envoy plus optionales Pi und externe CLIs';
+  String get mePiAgentHint =>
+      'Eingebautes Envoy plus optionales Pi und externe CLIs';
 
   @override
   String get meDarkMode => 'Dunkelmodus';

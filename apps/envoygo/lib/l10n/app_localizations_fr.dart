@@ -683,7 +683,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get piDisabledHint => 'Pi is disabled. Enable it in Settings → AI.';
 
   @override
-  String get piNotInstalledHint => 'Pi n’est pas installé sur votre ordinateur domestique. Installez la CLI Pi pour l’utiliser.';
+  String get piNotInstalledHint =>
+      'Pi n’est pas installé sur votre ordinateur domestique. Installez la CLI Pi pour l’utiliser.';
 
   @override
   String piErrorHint(String error) {

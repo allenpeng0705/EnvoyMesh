@@ -2217,7 +2217,7 @@ abstract class AppLocalizations {
   /// No description provided for @mePiAgentHint.
   ///
   /// In en, this message translates to:
-  /// **'Built-in Envoy/Pi plus external CLIs Coding can use'**
+  /// **'Built-in Envoy plus optional Pi and external CLIs Coding can use'**
   String get mePiAgentHint;
 
   /// No description provided for @meDarkMode.
@@ -5841,13 +5841,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsPiBuiltIn.
   ///
   /// In en, this message translates to:
-  /// **'Local coding agents'**
+  /// **'Coding tools on your home computer'**
   String get settingsPiBuiltIn;
 
   /// No description provided for @settingsPiLocalOnly.
   ///
   /// In en, this message translates to:
-  /// **'Pi is for Terminal and Ext Agent. Envoy Harness powers coding chat and is always available in Terminal.'**
+  /// **'Envoy Harness is built-in for Coding and the Ext Agent chat assistant. Pi is optional if you install the Pi CLI on your home computer.'**
   String get settingsPiLocalOnly;
 
   /// No description provided for @settingsPiEnabled.
@@ -5865,7 +5865,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsPiCodingBackendPi.
   ///
   /// In en, this message translates to:
-  /// **'Pi (sidecar)'**
+  /// **'Pi (optional CLI)'**
   String get settingsPiCodingBackendPi;
 
   /// No description provided for @settingsPiCodingBackendEh.
@@ -5895,7 +5895,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsPiSectionHint.
   ///
   /// In en, this message translates to:
-  /// **'Sidecar coding agent for Terminal and Ext Agent — enable and model override'**
+  /// **'Optional when the Pi CLI is installed on your home computer — enable and model override'**
   String get settingsPiSectionHint;
 
   /// No description provided for @settingsEhSectionTitle.

@@ -677,7 +677,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get piDisabledHint => 'Pi is disabled. Enable it in Settings → AI.';
 
   @override
-  String get piNotInstalledHint => 'ホームパソコンに Pi がインストールされていません。Pi CLI をインストールすると使えます。';
+  String get piNotInstalledHint =>
+      'ホームパソコンに Pi がインストールされていません。Pi CLI をインストールすると使えます。';
 
   @override
   String piErrorHint(String error) {
@@ -3117,8 +3118,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsPiSectionTitle => 'Pi';
 
   @override
-  String get settingsPiSectionHint =>
-      'ホームに Pi CLI があるときの任意設定 — 有効化とモデル上書き';
+  String get settingsPiSectionHint => 'ホームに Pi CLI があるときの任意設定 — 有効化とモデル上書き';
 
   @override
   String get settingsEhSectionTitle => 'Envoy Harness';
