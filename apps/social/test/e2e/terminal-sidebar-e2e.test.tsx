@@ -78,7 +78,9 @@ describe("E2E Terminal sidebar", () => {
     renderSidebar();
     expect(await screen.findByText("Build")).toBeDefined();
     expect(screen.getByText("1 / 8 running")).toBeDefined();
-    expect(screen.getByTestId("terminals-open-coding")).toBeDefined();
+    expect(screen.getByText("Sessions")).toBeDefined();
+    expect(screen.getByTestId("terminals-new")).toBeDefined();
+    expect(screen.queryByTestId("terminals-open-coding")).toBeNull();
   });
 
   it("hides Pi and Envoy Harness sessions from the shell list", async () => {

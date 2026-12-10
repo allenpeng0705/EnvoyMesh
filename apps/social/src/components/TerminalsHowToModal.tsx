@@ -1,6 +1,7 @@
 /**
- * End-user guide for Terminals — plain shell, Envoy, and Pi.
- * Opened from the Terminals sidebar header.
+ * End-user guide for Terminals — plain shell on the home node.
+ * Coding agents (Envoy Harness, optional Pi, …) live in the Coding tab.
+ * Opened from the Terminals panel toolbar.
  */
 
 import { ModalPortal } from "./ModalPortal.js";
@@ -87,32 +88,17 @@ export function TerminalsHowToModal({ onClose }: TerminalsHowToModalProps) {
             />
 
             <ExampleSection
-              title={t("terminals.howTo.envoyTitle")}
-              mode={t("terminals.howTo.envoyMode")}
-              goal={t("terminals.howTo.envoyGoal")}
-              flowTitle={t("terminals.howTo.envoyFlowTitle")}
+              title={t("terminals.howTo.codingTitle")}
+              mode={t("terminals.howTo.codingMode")}
+              goal={t("terminals.howTo.codingGoal")}
+              flowTitle={t("terminals.howTo.codingFlowTitle")}
               steps={[
-                t("terminals.howTo.envoyStep1"),
-                t("terminals.howTo.envoyStep2"),
-                t("terminals.howTo.envoyStep3"),
-                t("terminals.howTo.envoyStep4"),
-                t("terminals.howTo.envoyStep5"),
+                t("terminals.howTo.codingStep1"),
+                t("terminals.howTo.codingStep2"),
+                t("terminals.howTo.codingStep3"),
+                t("terminals.howTo.codingStep4"),
               ]}
-              result={t("terminals.howTo.envoyResult")}
-            />
-
-            <ExampleSection
-              title={t("terminals.howTo.piTitle")}
-              mode={t("terminals.howTo.piMode")}
-              goal={t("terminals.howTo.piGoal")}
-              flowTitle={t("terminals.howTo.piFlowTitle")}
-              steps={[
-                t("terminals.howTo.piStep1"),
-                t("terminals.howTo.piStep2"),
-                t("terminals.howTo.piStep3"),
-                t("terminals.howTo.piStep4"),
-              ]}
-              result={t("terminals.howTo.piResult")}
+              result={t("terminals.howTo.codingResult")}
             />
 
             <p className="howto-modal__tip">{t("terminals.howTo.tip")}</p>

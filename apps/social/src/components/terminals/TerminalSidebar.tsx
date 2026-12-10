@@ -8,7 +8,6 @@ import {
   useTerminalSessions,
 } from "../../hooks/useNodeService.js";
 import { saveAssistantLinkedTerminalSessionId } from "../../lib/storage.js";
-import { openCoding } from "../../lib/open-coding-nav.js";
 import { useT } from "../../context/I18nContext.js";
 import { ConfirmDialog } from "../ConfirmDialog.js";
 
@@ -100,20 +99,13 @@ export function TerminalSidebar({
   return (
     <aside className="terminal-sidebar" data-testid="terminal-sidebar">
       <div className="terminal-sidebar-header">
-        <div className="terminal-sidebar-header-actions">
-          <button
-            type="button"
-            className="secondary terminal-sidebar-mode-btn"
-            disabled={disabled}
-            onClick={() => openCoding({ startNew: true })}
-            title={t(
-              "terminals.openCodingTitle",
-              "Open Coding for Pi, Envoy Harness, and other coding agents",
-            )}
-            data-testid="terminals-open-coding"
-          >
-            {t("terminals.openCoding", "Coding")}
-          </button>
+        <div className="terminal-sidebar-banner">
+          <div className="terminal-sidebar-banner-copy">
+            <h3>{t("terminals.sessions")}</h3>
+            <p className="terminal-sidebar-banner-hint">
+              {t("terminals.bannerHint", "Shell on your home computer")}
+            </p>
+          </div>
           <button
             type="button"
             className="primary terminal-sidebar-new"
@@ -123,7 +115,7 @@ export function TerminalSidebar({
             title={t("terminals.newAria", t("terminals.new"))}
             data-testid="terminals-new"
           >
-            +
+            <span aria-hidden="true">+</span>
           </button>
         </div>
       </div>

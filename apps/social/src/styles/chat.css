@@ -2376,12 +2376,6 @@
   color: var(--color-danger, #b91c1c);
 }
 
-.terminal-sidebar-header-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .terminal-session-empty {
   display: flex;
   flex-direction: column;
@@ -2398,20 +2392,73 @@
 }
 
 .terminal-sidebar-header {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--color-primary) 10%, transparent) 0%,
+      color-mix(in srgb, var(--color-surface) 92%, var(--color-primary)) 48%,
+      var(--color-surface) 100%
+    );
+}
+
+.terminal-sidebar-banner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  box-sizing: border-box;
-  /* Match .primary min-height (44px) + vertical padding so headers align. */
-  min-height: calc(44px + 2 * var(--space-3));
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--color-border-subtle);
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 18%, var(--color-border-subtle));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--color-text) 4%, transparent);
+}
+
+.terminal-sidebar-banner-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .terminal-sidebar-header h3 {
   margin: 0;
   font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--color-text);
+  line-height: 1.2;
+}
+
+.terminal-sidebar-banner-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Beat `button.primary` (element+class) so the + stays a compact square. */
+button.primary.terminal-sidebar-new {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: var(--radius-md);
+  font-size: 1.35rem;
+  font-weight: 500;
+  line-height: 1;
 }
 
 .terminal-sidebar-error {
@@ -2642,7 +2689,7 @@
   justify-content: space-between;
   gap: var(--space-2);
   box-sizing: border-box;
-  /* Same height as .terminal-sidebar-header (Sessions). */
+  /* Align with the Sessions banner row (not the full header stack). */
   min-height: calc(44px + 2 * var(--space-3));
   padding: var(--space-3) var(--space-4);
   background: var(--color-surface);
