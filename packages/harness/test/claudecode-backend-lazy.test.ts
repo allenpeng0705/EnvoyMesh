@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createClaudeCodeBackend } from "../src/claudecode-backend.js";
+import { ClaudeCodeBackend } from "../src/claudecode-backend.js";
 
 async function flushMicrotasks(): Promise<void> {
   await new Promise((r) => setImmediate(r));
@@ -14,7 +14,9 @@ describe("ClaudeCodeBackend lazy SDK load (7×24)", () => {
     };
     process.on("unhandledRejection", onUnhandled);
     try {
-      const backend = createClaudeCodeBackend({
+      // Use the concrete class — factory returns ExtAgentBackend where
+      // probe/start are optional / absent on the interface.
+      const backend = new ClaudeCodeBackend({
         authReady: async () => true,
       });
       // Constructor must not start a floating rejected import.
@@ -51,7 +53,7 @@ describe("ClaudeCodeBackend lazy SDK load (7×24)", () => {
     };
     process.on("unhandledRejection", onUnhandled);
     try {
-      const backend = createClaudeCodeBackend({
+      const backend = new ClaudeCodeBackend({
         authReady: async () => true,
       });
       const p = backend.probe();
@@ -71,7 +73,7 @@ describe("ClaudeCodeBackend lazy SDK load (7×24)", () => {
     };
     process.on("unhandledRejection", onUnhandled);
     try {
-      const backend = createClaudeCodeBackend({
+      const backend = new ClaudeCodeBackend({
         authReady: async () => true,
         queryFn: () => {
           throw new Error("claudecode backend: @anthropic-ai/claude-agent-sdk is not installed");
@@ -94,7 +96,7 @@ describe("ClaudeCodeBackend lazy SDK load (7×24)", () => {
     };
     process.on("unhandledRejection", onUnhandled);
     try {
-      const backend = createClaudeCodeBackend({
+      const backend = new ClaudeCodeBackend({
         authReady: async () => true,
       });
       for (let i = 0; i < 5; i++) {
