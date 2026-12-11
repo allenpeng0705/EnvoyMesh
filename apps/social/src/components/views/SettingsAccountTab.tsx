@@ -8,7 +8,12 @@ import { ConfirmDialog } from "../ConfirmDialog.js";
 import { ShareContactCard } from "../discover/ShareContactCard.js";
 import { AutonomyDigestPanel } from "./settings/AutonomyDigestPanel.js";
 import { PublicIcon, PrivateIcon } from "../../icons.js";
-import type { CreateHumanProfileInput } from "@envoymesh/api";
+import type { CreateHumanProfileInput, HomeBackupStatus } from "@envoymesh/api";
+import {
+  isTauriShell,
+  pickTauriFiles,
+  relaunchTauriApp,
+} from "../../lib/tauri-shell.js";
 
 /**
  * SettingsAccountTab — combined Account panel.
@@ -188,6 +193,135 @@ export function SettingsAccountTab() {
       },
     });
   }, [nodeService, refreshNodeConfig, t, showToast]);
+
+  const [backupStatus, setBackupStatus] = useState<HomeBackupStatus | null>(null);
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [restoreBusy, setRestoreBusy] = useState(false);
+  const [restorePath, setRestorePath] = useState("");
+  const [restoreReady, setRestoreReady] = useState(false);
+  const tauriShell = isTauriShell();
+
+  const refreshBackupStatus = useCallback(async () => {
+    try {
+      const status = await nodeService.getHomeBackupStatus();
+      setBackupStatus(status);
+      setRestoreReady(status.pendingRestore);
+    } catch {
+      /* node may be offline during settings open */
+    }
+  }, [nodeService]);
+
+  useEffect(() => {
+    void refreshBackupStatus();
+  }, [refreshBackupStatus]);
+
+  const handleBackupNow = useCallback(async () => {
+    setBackupBusy(true);
+    try {
+      const result = await nodeService.createHomeBackup({ kind: "manual" });
+      if (!result.ok) {
+        showToast(
+          t("settings.account.privacy.dataManagement.backupFailed", { reason: result.reason }),
+          "error",
+        );
+        return;
+      }
+      showToast(
+        t("settings.account.privacy.dataManagement.backupOk", { file: result.fileName }),
+        "success",
+      );
+      await refreshBackupStatus();
+    } catch (e) {
+      showToast(
+        t("settings.account.privacy.dataManagement.backupFailed", {
+          reason: e instanceof Error ? e.message : String(e),
+        }),
+        "error",
+      );
+    } finally {
+      setBackupBusy(false);
+    }
+  }, [nodeService, refreshBackupStatus, showToast, t]);
+
+  const runRestore = useCallback(
+    async (archivePath: string) => {
+      const trimmed = archivePath.trim();
+      if (!trimmed) return;
+      setConfirm({
+        title: t("settings.account.privacy.dataManagement.restoreConfirmTitle"),
+        message: t("settings.account.privacy.dataManagement.restoreConfirmMessage"),
+        variant: "destructive",
+        onConfirm: async () => {
+          setConfirm(null);
+          setRestoreBusy(true);
+          try {
+            const result = await nodeService.restoreHomeBackup({ archivePath: trimmed });
+            if (!result.ok) {
+              showToast(
+                t("settings.account.privacy.dataManagement.restoreFailed", {
+                  reason: result.reason,
+                }),
+                "error",
+              );
+              return;
+            }
+            setRestoreReady(true);
+            showToast(t("settings.account.privacy.dataManagement.restoreStaged"), "success");
+            await refreshBackupStatus();
+          } catch (e) {
+            showToast(
+              t("settings.account.privacy.dataManagement.restoreFailed", {
+                reason: e instanceof Error ? e.message : String(e),
+              }),
+              "error",
+            );
+          } finally {
+            setRestoreBusy(false);
+          }
+        },
+      });
+    },
+    [nodeService, refreshBackupStatus, showToast, t],
+  );
+
+  const handleRestorePick = useCallback(async () => {
+    if (tauriShell) {
+      const picked = await pickTauriFiles({
+        title: t("settings.account.privacy.dataManagement.restore"),
+        defaultPath: backupStatus?.backupsDir,
+      });
+      if (!picked.ok) {
+        showToast(
+          t("settings.account.privacy.dataManagement.restoreFailed", { reason: picked.error }),
+          "error",
+        );
+        return;
+      }
+      const path = picked.paths?.[0];
+      if (!path) return;
+      setRestorePath(path);
+      await runRestore(path);
+      return;
+    }
+    if (!restorePath.trim()) {
+      showToast(t("settings.account.privacy.dataManagement.restoreNeedDesktop"), "error");
+      return;
+    }
+    await runRestore(restorePath);
+  }, [backupStatus?.backupsDir, restorePath, runRestore, showToast, t, tauriShell]);
+
+  const handleRestartAfterRestore = useCallback(async () => {
+    const result = await relaunchTauriApp();
+    if (!result.ok) {
+      showToast(t("settings.account.privacy.dataManagement.restartHint"), "error");
+    }
+  }, [showToast, t]);
+
+  const lastAutoLabel = backupStatus?.latestAuto
+    ? t("settings.account.privacy.dataManagement.lastAutoBackup", {
+        when: new Date(backupStatus.latestAuto.createdAt).toLocaleString(),
+      })
+    : t("settings.account.privacy.dataManagement.noAutoBackup");
 
   return (
     <>
@@ -370,6 +504,76 @@ export function SettingsAccountTab() {
 
       {/* Trust Mode toggle lives in Settings → Network (Trust & Matching)
           to avoid a duplicate write to the same `trustModeEnabled` field. */}
+
+      <section className="settings-section">
+        <h3>{t("settings.account.privacy.dataManagement.backupTitle")}</h3>
+        <p className="section-desc">
+          {t("settings.account.privacy.dataManagement.backupDesc")}
+        </p>
+        <p className="settings-hint">{lastAutoLabel}</p>
+        {backupStatus?.backupsDir ? (
+          <p className="settings-hint">
+            {t("settings.account.privacy.dataManagement.backupsFolder", {
+              path: backupStatus.backupsDir,
+            })}
+          </p>
+        ) : null}
+        <div className="settings-buttons">
+          <button
+            type="button"
+            className="settings-button"
+            disabled={backupBusy || restoreBusy}
+            onClick={() => void handleBackupNow()}
+          >
+            {backupBusy
+              ? t("settings.account.privacy.dataManagement.backupBusy")
+              : t("settings.account.privacy.dataManagement.backupNow")}
+          </button>
+          <button
+            type="button"
+            className="settings-button"
+            disabled={backupBusy || restoreBusy}
+            onClick={() => void handleRestorePick()}
+          >
+            {restoreBusy
+              ? t("settings.account.privacy.dataManagement.restoreBusy")
+              : t("settings.account.privacy.dataManagement.restore")}
+          </button>
+        </div>
+        {!tauriShell ? (
+          <div className="settings-form-row" style={{ marginTop: "12px" }}>
+            <p className="settings-hint">
+              {t("settings.account.privacy.dataManagement.restoreNeedDesktop")}
+            </p>
+            <input
+              className="settings-input"
+              value={restorePath}
+              onChange={(e) => setRestorePath(e.target.value)}
+              placeholder={t("settings.account.privacy.dataManagement.restorePathPlaceholder")}
+            />
+          </div>
+        ) : null}
+        {restoreReady ? (
+          <div className="settings-buttons" style={{ marginTop: "12px" }}>
+            <p className="settings-hint">
+              {t("settings.account.privacy.dataManagement.restoreStaged")}
+            </p>
+            {tauriShell ? (
+              <button
+                type="button"
+                className="settings-save-btn"
+                onClick={() => void handleRestartAfterRestore()}
+              >
+                {t("settings.account.privacy.dataManagement.restartNow")}
+              </button>
+            ) : (
+              <p className="settings-hint">
+                {t("settings.account.privacy.dataManagement.restartHint")}
+              </p>
+            )}
+          </div>
+        ) : null}
+      </section>
 
       <section className="settings-section">
         <h3>{t("settings.account.privacy.dataManagement.title")}</h3>

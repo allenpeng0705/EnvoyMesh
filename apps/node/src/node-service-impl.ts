@@ -610,6 +610,7 @@ import {
 import { decodePairingToken } from "@envoymesh/api/core";
 import {
   getHomeFsInfo as readHomeFsInfo,
+  homeForProfileDir,
   isProductScope,
   isValidProductName,
   pairingAppMismatch,
@@ -619,6 +620,14 @@ import {
   productScopeKey,
   resolveHomeFsDirectory,
 } from "@envoymesh/node-core";
+import {
+  createHomeBackupArchive,
+  homeBackupNeedsCatchUp,
+  pickLatestAuto,
+  listHomeBackupFiles,
+  readHomeBackupStatus,
+  stageHomeBackupRestore,
+} from "./home-backup.js";
 import { discoverObsidianVaults as scanObsidianVaults } from "./discover-obsidian-vaults.js";
 import {
   isDesktopAppId,
@@ -1915,6 +1924,12 @@ class NodeServiceImpl implements NodeService {
   private _taskRuntimeStore: TaskRuntimeStateStore | undefined;
   private _inboundGuard: InboundMessageGuard | undefined;
   private _taskDispatcher: ReturnType<typeof createTaskDispatcher> | undefined;
+
+  private _homeBackupInProgress = false;
+  /** Serializes manual + automatic backups so they cannot overlap. */
+  private _homeBackupChain: Promise<unknown> = Promise.resolve();
+  private _homeBackupTimer: ReturnType<typeof setInterval> | undefined;
+  private _homeBackupCatchUpTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** Bootstrap peer IDs to exclude from discovery UI (set during start). */
   _bootstrapPeerIdSet: Set<string> = new Set();
@@ -14746,6 +14761,127 @@ class NodeServiceImpl implements NodeService {
     );
   }
 
+  private _homeDirForBackup(): string {
+    return homeForProfileDir(this._profileDir);
+  }
+
+  async getHomeBackupStatus(): Promise<import("@envoymesh/api").HomeBackupStatus> {
+    this._denyFamilySession("Home backup is limited to the node owner");
+    return readHomeBackupStatus({
+      homeDir: this._homeDirForBackup(),
+      backupInProgress: this._homeBackupInProgress,
+    });
+  }
+
+  private async _withHomeBackupLock<T>(work: () => Promise<T>): Promise<T> {
+    const run = this._homeBackupChain.then(async () => {
+      this._homeBackupInProgress = true;
+      try {
+        return await work();
+      } finally {
+        this._homeBackupInProgress = false;
+      }
+    });
+    // Keep the chain alive even if work rejects.
+    this._homeBackupChain = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  async createHomeBackup(
+    params?: import("@envoymesh/api").CreateHomeBackupParams,
+  ): Promise<import("@envoymesh/api").CreateHomeBackupResult> {
+    this._denyFamilySession("Home backup is limited to the node owner");
+    if (!hasProfileDir(this._profileDir)) {
+      return { ok: false, reason: "Home profile is not configured yet." };
+    }
+    return this._withHomeBackupLock(() =>
+      createHomeBackupArchive({
+        homeDir: this._homeDirForBackup(),
+        kind: params?.kind === "auto" ? "auto" : "manual",
+      }),
+    );
+  }
+
+  async restoreHomeBackup(
+    params: import("@envoymesh/api").RestoreHomeBackupParams,
+  ): Promise<import("@envoymesh/api").RestoreHomeBackupResult> {
+    this._denyFamilySession("Home restore is limited to the node owner");
+    if (!hasProfileDir(this._profileDir)) {
+      return { ok: false, reason: "Home profile is not configured yet." };
+    }
+    const archivePath = typeof params?.archivePath === "string" ? params.archivePath.trim() : "";
+    if (!archivePath) {
+      return { ok: false, reason: "Choose a backup file to restore." };
+    }
+    return stageHomeBackupRestore({
+      homeDir: this._homeDirForBackup(),
+      archivePath,
+    });
+  }
+
+  /**
+   * Daily auto backup + catch-up shortly after start when missing/stale.
+   * Safe to call once after the node is up.
+   */
+  startHomeBackupMaintenance(): void {
+    if (!hasProfileDir(this._profileDir)) return;
+    if (this._homeBackupTimer || this._homeBackupCatchUpTimer) return;
+
+    const runAutoIfNeeded = async (reason: string) => {
+      if (!hasProfileDir(this._profileDir)) return;
+      try {
+        const result = await this._withHomeBackupLock(async () => {
+          const files = await listHomeBackupFiles(this._homeDirForBackup());
+          const latestAuto = pickLatestAuto(files);
+          if (!homeBackupNeedsCatchUp(latestAuto)) return null;
+          return createHomeBackupArchive({
+            homeDir: this._homeDirForBackup(),
+            kind: "auto",
+          });
+        });
+        if (!result) return;
+        if (result.ok) {
+          console.log(
+            `[home-backup] auto backup (${reason}): ${result.fileName} (${result.sizeBytes} bytes)`,
+          );
+        } else {
+          console.warn(`[home-backup] auto backup failed (${reason}): ${result.reason}`);
+        }
+      } catch (err) {
+        console.warn(
+          `[home-backup] auto backup error (${reason}):`,
+          err instanceof Error ? err.message : err,
+        );
+      }
+    };
+
+    // After the node is quiet enough for a consistent archive.
+    this._homeBackupCatchUpTimer = setTimeout(() => {
+      this._homeBackupCatchUpTimer = undefined;
+      void runAutoIfNeeded("startup-catch-up");
+    }, 15_000);
+    this._homeBackupCatchUpTimer.unref?.();
+
+    // Hourly age check so a long-running process still refreshes daily.
+    this._homeBackupTimer = setInterval(() => {
+      void runAutoIfNeeded("daily-schedule");
+    }, 60 * 60 * 1000);
+    this._homeBackupTimer.unref?.();
+  }
+
+  stopHomeBackupMaintenance(): void {
+    if (this._homeBackupCatchUpTimer) {
+      clearTimeout(this._homeBackupCatchUpTimer);
+      this._homeBackupCatchUpTimer = undefined;
+    }
+    if (this._homeBackupTimer) {
+      clearInterval(this._homeBackupTimer);
+      this._homeBackupTimer = undefined;
+    }
+  }
 
   private _refreshBridgeStatusFromConfig(bridgeCfg: BridgeConfig): void {
     const fields = bridgeConfigToStatusFields(bridgeCfg);

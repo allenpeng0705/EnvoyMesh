@@ -152,6 +152,7 @@ import { parseNodeArgs, applyPersistedDiscoveryConfig, type NodeArgs } from "./a
 import { buildOutboundCliEnvelopes } from "./cli-actions.js";
 import { deliverOutboundEnvelope, deliverOutboundExpectReply } from "./mesh-outbound-helper.js";
 import { createInboundMessageGuard, peerIdFromRelayTarget } from "./inbound-guard.js";
+import { shouldRecordAsNodeFatal } from "./node-fatal-policy.js";
 import {
   chatSenderActorFromEnvelope,
   resolveEmpSupportedCapabilities,
@@ -207,6 +208,7 @@ import { resolveNodeArgsTargetsByOwnerId } from "./owner-targeting.js";
 import { createTaskDispatcher, isA2ATaskIntent, type DispatcherDecision } from "./task-dispatcher.js";
 import { installEnvoyDataTransferReceiver } from "./data-transfer-inbound.js";
 import { createNodeService, NodeServiceImpl } from "./node-service-impl.js";
+import { applyPendingHomeRestoreIfAny } from "./home-backup.js";
 import { createNodeConfigStore } from "./node-config-store.js";
 import { WsServer } from "@envoymesh/host-connect";
 import { createHostNodeService } from "./host-node-adapter.js";
@@ -450,18 +452,42 @@ if (!nodeLock.acquired) {
   );
 }
 
+// Apply staged restore *before* productDir / profile load so layout and identity
+// match the restored tree (not the empty home that may have been created on install).
+try {
+  const restored = await applyPendingHomeRestoreIfAny(homeDir);
+  if (restored.applied) {
+    console.log(`[home-backup] ${restored.detail ?? "restore applied"}`);
+  } else if (restored.detail) {
+    console.warn(`[home-backup] ${restored.detail}`);
+  }
+} catch (err) {
+  console.error(
+    `[home-backup] pending restore failed: ${err instanceof Error ? err.message : String(err)}`,
+  );
+  writeSync(
+    2,
+    `\nEnvoyMesh could not finish restoring a backup in \u201c${homeDir}\u201d.\n` +
+      `Nothing else was started. Fix or remove the staged restore, then try again.\n`,
+  );
+  process.exit(4);
+}
+
+// Re-inspect after restore so "damaged" / product layout reflect the restored home.
+const postRestoreInspection = await inspectProfile(args.profileDir);
+
 // Damaged is reported *after* the ownership check, never before. Running against a
 // home another process holds showed why: a node that is still starting has not
 // written every file yet, so the profile reads as "damaged" — and telling the user
 // their profile is incomplete invites them to start a new identity beside a healthy
 // one. "EnvoyMesh is already using this profile" is the true headline.
 const damaged =
-  homeInspection.state === "damaged"
+  postRestoreInspection.state === "damaged"
     ? describeProfileSituation({
         product: "EnvoyMesh",
         home: homeDir,
         profileDir: args.profileDir,
-        inspection: homeInspection,
+        inspection: postRestoreInspection,
         // The whole marker, not just the app name: "created last week, last used
         // yesterday by EnvoyMesh 0.5.0" is what the design promises the user sees.
         marker: homeMarker,
@@ -719,6 +745,9 @@ const nodeService = createNodeService(
   profile,
   vaultDirForNode,
 );
+if (nodeService instanceof NodeServiceImpl) {
+  nodeService.startHomeBackupMaintenance();
+}
 // Phase 31I — push must init on every startup (not only first-time initNode).
 // Without this, dispatchChatPush silently no-ops (`initialized === false`)
 // and tokens never persist to push-tokens.json.
@@ -5366,6 +5395,11 @@ async function shutdown(): Promise<void> {
     }
     if (nodeService instanceof NodeServiceImpl) {
       try {
+        nodeService.stopHomeBackupMaintenance();
+      } catch {
+        /* ok */
+      }
+      try {
         await nodeService.stopOpenClaw?.();
       } catch {
         /* ok */
@@ -6824,12 +6858,32 @@ function recordNodeFatalError(label: string, reason: unknown): void {
 }
 
 process.on("uncaughtException", (error: Error) => {
+  // Soft Claude/SDK install gaps must not burn the fatal budget
+  // (see node-fatal-policy.ts) — otherwise ≥3 → exit → reconnect loop.
+  if (!shouldRecordAsNodeFatal(error)) {
+    console.warn(
+      "[node] soft ext-agent install gap (not fatal for home node):",
+      error.message,
+    );
+    return;
+  }
   recordNodeFatalError("uncaughtException", error);
-  console.error("[node] UNCAUGHT EXCEPTION — recorded for health watchdog:", error.message, error.stack);
+  console.error(
+    "[node] UNCAUGHT EXCEPTION — recorded for health watchdog:",
+    error.message,
+    error.stack,
+  );
 });
 
 process.on("unhandledRejection", (reason: unknown) => {
   const msg = reason instanceof Error ? reason.message : String(reason);
+  if (!shouldRecordAsNodeFatal(reason)) {
+    console.warn(
+      "[node] soft ext-agent install gap (not fatal for home node):",
+      msg,
+    );
+    return;
+  }
   recordNodeFatalError("unhandledRejection", reason);
   console.error("[node] UNHANDLED REJECTION — recorded for health watchdog:", msg);
 });

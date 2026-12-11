@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildLivenessWatchdogScript,
+  DEFAULT_LIVENESS_PROBE_TIMEOUT_MS,
   isHomeNodeLivenessWatchdogEnabled,
 } from "../src/home-node-liveness-watchdog.js";
 
@@ -14,13 +15,28 @@ describe("home-node-liveness-watchdog", () => {
     expect(isHomeNodeLivenessWatchdogEnabled({ ENVOYMESH_LIVENESS_WATCHDOG: "0" }, true)).toBe(true);
   });
 
+  it("defaults probe timeout high enough to survive brief dialQueue stalls", () => {
+    // Regression: 3s timeouts SIGKILL'd ~6h uptime nodes with dialQueue~40–60
+    // and eventLoopLag≈0. Need ≥8s before consecutive fails accumulate.
+    expect(DEFAULT_LIVENESS_PROBE_TIMEOUT_MS).toBeGreaterThanOrEqual(8_000);
+    const script = buildLivenessWatchdogScript({
+      port: 3030,
+      parentPid: 1,
+      graceMs: 90_000,
+      intervalMs: 10_000,
+      timeoutMs: DEFAULT_LIVENESS_PROBE_TIMEOUT_MS,
+      maxFails: 3,
+    });
+    expect(script).toContain(String(DEFAULT_LIVENESS_PROBE_TIMEOUT_MS));
+  });
+
   it("embeds probe settings into the sibling script", () => {
     const script = buildLivenessWatchdogScript({
       port: 4030,
       parentPid: 12345,
       graceMs: 90_000,
       intervalMs: 10_000,
-      timeoutMs: 3_000,
+      timeoutMs: 8_000,
       maxFails: 3,
     });
     expect(script).toContain("4030");

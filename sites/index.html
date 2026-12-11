@@ -2080,7 +2080,8 @@
     <a href="#downloads">Download</a>
     <div class="mobile-nav-actions">
       <a href="index-zh.html" class="btn btn-secondary">中文</a>
-      <a href="EnvoyMesh_GuideBook_0.4.0.html" class="btn btn-secondary">Read Guidebook</a>
+      <a href="EnvoyMesh_GuideBook.html" class="btn btn-secondary">Read Guidebook</a>
+      <a href="EnvoyMesh_GuideBook.pdf" class="btn btn-secondary">PDF</a>
       <a href="https://github.com/allenpeng0705/EnvoyMesh" target="_blank" class="btn btn-primary">View on GitHub</a>
     </div>
   </div>
@@ -2427,7 +2428,7 @@
           <div class="feature-body">
             <div class="feature-icon purple">🔗</div>
             <h3>Ext Agent</h3>
-            <p>Connect with external agents through EnvoyMesh. Access HomeClaw, Hermes, OpenHuman, and other AI agents in one unified interface:</p>
+            <p>Chat with a second engine beside EnvoyAI. <strong>Envoy</strong> is the built-in default (chat-safe). You can also connect HomeClaw, Hermes, OpenHuman, and other HTTP agents:</p>
             <div style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px;">
               <a href="https://www.homeclaw.cn/" target="_blank" style="padding: 6px 12px; background-color: rgba(168, 85, 247, 0.15); border-radius: 6px; font-size: 0.8rem; text-decoration: none; color: #a855f7;">HomeClaw</a>
               <a href="https://hermes-agent.nousresearch.com/" target="_blank" style="padding: 6px 12px; background-color: rgba(168, 85, 247, 0.15); border-radius: 6px; font-size: 0.8rem; text-decoration: none; color: #a855f7;">Hermes</a>
@@ -2452,7 +2453,7 @@
           <div class="feature-body">
             <div class="feature-icon cyan">🛠️</div>
             <h3>Envoy Harness</h3>
-            <p>Coding agent on your home node — see tool activity, approve risky steps, review diffs, and recover after disconnects. Same semantic timeline in Chat and Terminal. <span style="color:#22d3ee;font-size:0.85rem;">Beta</span></p>
+            <p>Built-in coding agent on your home node (also the default Ext Agent) — see tool activity, approve risky steps, review diffs, and recover after disconnects. Use it from the <strong>Coding</strong> tab. <span style="color:#22d3ee;font-size:0.85rem;">Beta</span></p>
           </div>
         </div>
         <div class="feature-card with-shot">
@@ -2502,17 +2503,17 @@
           <div class="feature-body">
             <div class="feature-icon green">⌨️</div>
             <h3>Terminal Access</h3>
-            <p>Open a full shell to your home machine from the desktop app or remotely from EnvoyGo. Run commands, manage files, and control your node.</p>
+            <p>Open a plain shell to your home machine from Social or EnvoyGo (<strong>+</strong> in Terminals). Coding agents live in the <strong>Coding</strong> tab — not the Terminals session list.</p>
           </div>
         </div>
         <div class="feature-card with-shot">
-          <div class="shot-frame desktop" data-caption="Pi coding agent on remote devices">
-            <img src="screens/desktop/english/pi_terminal.png" alt="Pi coding agent" loading="lazy">
+          <div class="shot-frame desktop" data-caption="Optional Pi coding agent">
+            <img src="screens/desktop/english/pi_terminal.png" alt="Optional Pi coding agent" loading="lazy">
           </div>
           <div class="feature-body">
             <div class="feature-icon orange">🥧</div>
-            <h3>Pi Coding Agent</h3>
-            <p>Connect to remote devices like a Raspberry Pi. Run a coding agent that can edit files, execute programs, and develop software on remote hardware.</p>
+            <h3>Optional Pi</h3>
+            <p>Install the Pi CLI on your home computer if you want it — listed under Coding tools → Optional. Release desktop builds no longer bundle Pi; Envoy Harness remains the built-in coding path.</p>
           </div>
         </div>
         <div class="feature-card with-shot">
@@ -2783,7 +2784,7 @@
         <div>
           <span class="harness-badge">Beta · Desktop Social + Terminal</span>
           <h2>Envoy Harness</h2>
-          <p style="color: var(--text-secondary); font-size: 1.05rem; line-height: 1.8; margin-bottom: 8px;">Coding agent on your home node — see what the agent is doing, approve risky steps, review diffs, and recover from disconnects. One semantic timeline in Chat and Terminal.</p>
+          <p style="color: var(--text-secondary); font-size: 1.05rem; line-height: 1.8; margin-bottom: 8px;">Built-in coding agent on your home node (also the default Ext Agent) — see what the agent is doing, approve risky steps, review diffs, and recover from disconnects. Use it from the <strong>Coding</strong> tab.</p>
           <ul class="harness-features">
             <li>Conversation-first timeline: messages, tool activity, approvals, file changes, completion</li>
             <li>Safe by default: permission dock shows scope and risk before tools run</li>
@@ -2804,9 +2805,9 @@
     <div class="container">
       <div class="harness-grid">
         <div>
-          <span class="harness-badge" style="background-color: rgba(34, 211, 238, 0.15); color: #22d3ee;">Available · Coding in Social (0.6.0)</span>
+          <span class="harness-badge" style="background-color: rgba(34, 211, 238, 0.15); color: #22d3ee;">Available · Coding in Social</span>
           <h2>Coding</h2>
-          <p style="color: var(--text-secondary); font-size: 1.05rem; line-height: 1.8; margin-bottom: 8px;">Projects and tasks on your home computer. Pick a ready agent — Envoy Harness, Pi, Claude Code, Codex, Cursor, and more — then chat, approve tools, and review changes in one place. Install and check other agents in Settings.</p>
+          <p style="color: var(--text-secondary); font-size: 1.05rem; line-height: 1.8; margin-bottom: 8px;">Projects and tasks on your home computer. Pick a ready agent — built-in Envoy Harness, plus Claude Code, Codex, Cursor, optional Pi, and more when installed — then chat, approve tools, and review changes in one place. Check Ready / Not ready under Settings → AI → Coding tools.</p>
           <ul class="harness-features">
             <li>Project defaults for new tasks; each task can keep its own agent</li>
             <li>Only ready agents appear when you start work; Settings lists every tool for install</li>
@@ -2869,7 +2870,7 @@
               <div class="tier-icon owner">👑</div>
               <div>
                 <h4>Owner — Full Power</h4>
-                <p>Everything EnvoyMesh offers: AI, bots, Ext Agent, terminal, Pi, vault, mesh contacts, node settings, and family admin.</p>
+                <p>Everything EnvoyMesh offers: AI, bots, Ext Agent, terminal, Coding, vault, mesh contacts, node settings, and family admin.</p>
               </div>
             </div>
             <div class="family-tier">
@@ -3252,7 +3253,8 @@
       <div class="nav-actions" style="justify-content: center;">
         <a href="https://github.com/allenpeng0705/EnvoyMesh" target="_blank" class="btn btn-primary">View on GitHub</a>
         <a href="https://github.com/allenpeng0705/envoy-harness" target="_blank" class="btn btn-secondary">envoy-harness</a>
-        <a href="EnvoyMesh_GuideBook_0.4.0.html" class="btn btn-secondary">Read Guidebook</a>
+        <a href="EnvoyMesh_GuideBook.html" class="btn btn-secondary">Read Guidebook</a>
+        <a href="EnvoyMesh_GuideBook.pdf" class="btn btn-secondary">PDF</a>
       </div>
     </div>
   </section>
@@ -3266,7 +3268,8 @@
       </div>
       <ul class="footer-links">
         <li><a href="https://github.com/allenpeng0705/EnvoyMesh" target="_blank">GitHub</a></li>
-        <li><a href="EnvoyMesh_GuideBook_0.4.0.html">Guidebook</a></li>
+        <li><a href="EnvoyMesh_GuideBook.html">Guidebook</a></li>
+        <li><a href="EnvoyMesh_GuideBook.pdf">Guidebook PDF</a></li>
         <li><a href="#coding-tab">Coding</a></li>
         <li><a href="envoydev/">EnvoyDev</a></li>
         <li><a href="envoyhome/">EnvoyHome</a></li>

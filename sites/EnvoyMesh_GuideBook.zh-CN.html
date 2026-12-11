@@ -1,8 +1,8 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EnvoyMesh 指南 0.2.2</title><meta name="author" content="EnvoyMesh"><meta name="subject" content="面向终端用户的完整指南与网站内容体系"><meta name="description" content="EnvoyMesh 完整指南：涵盖私聊、个人 AI、外部智能体、智能体网络与协作任务、知识、互操作、安全与运维。"><style>:root{--page-bg:#f7f7f6;--section-bg:#f0f0ee;--card-bg:#e8e7e2;--header-fill:#645a3a;--cover-block:#6b634d;--border:#d0c9b3;--accent:#3d5a45;--text-primary:#1e1d1b;--text-muted:#6d6a63}
-@page{size:A4;margin:18mm 17mm 19mm;@top-left{content:"ENVOYMESH 指南";color:#6d6a63;font-size:8.5pt;letter-spacing:.08em}@top-right{content:"完整指南版";color:#6d6a63;font-size:8.5pt;letter-spacing:.08em}@bottom-left{content:"Version 0.2.2";color:#6d6a63;font-size:8pt}@bottom-right{content:counter(page);color:#1e1d1b;font-size:8pt}}
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EnvoyMesh 指南</title><meta name="author" content="EnvoyMesh"><meta name="subject" content="面向终端用户的完整指南与网站内容体系"><meta name="description" content="EnvoyMesh 完整指南：涵盖私聊、个人 AI、外部智能体、智能体网络与协作任务、知识、互操作、安全与运维。"><style>:root{--page-bg:#f7f7f6;--section-bg:#f0f0ee;--card-bg:#e8e7e2;--header-fill:#645a3a;--cover-block:#6b634d;--border:#d0c9b3;--accent:#3d5a45;--text-primary:#1e1d1b;--text-muted:#6d6a63}
+@page{size:A4;margin:18mm 17mm 19mm;@top-left{content:"ENVOYMESH 指南";color:#6d6a63;font-size:8.5pt;letter-spacing:.08em}@top-right{content:"持续更新完整指南";color:#6d6a63;font-size:8.5pt;letter-spacing:.08em}@bottom-left{content:"持续更新";color:#6d6a63;font-size:8pt}@bottom-right{content:counter(page);color:#1e1d1b;font-size:8pt}}
 @page:first{margin:0;@top-left{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-right{content:none}}
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--page-bg);color:var(--text-primary)}body{font-family:"PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", -apple-system, BlinkMacSystemFont, sans-serif;font-size:10pt;line-height:1.7}
-.cover{height:297mm;padding:25mm 23mm 22mm;position:relative;background:var(--page-bg);break-after:page}.cover:before{content:"";position:absolute;left:0;top:0;bottom:0;width:10mm;background:var(--cover-block)}.cover:after{content:"0.2.2";position:absolute;right:19mm;bottom:16mm;font-size:48pt;font-weight:750;letter-spacing:-.05em;color:var(--border)}
+.cover{height:297mm;padding:25mm 23mm 22mm;position:relative;background:var(--page-bg);break-after:page}.cover:before{content:"";position:absolute;left:0;top:0;bottom:0;width:10mm;background:var(--cover-block)}.cover:after{content:"持续";position:absolute;right:19mm;bottom:16mm;font-size:48pt;font-weight:750;letter-spacing:-.05em;color:var(--border)}
 .cover-kicker{margin-top:11mm;color:var(--accent);font-size:10pt;font-weight:750;letter-spacing:.18em;text-transform:uppercase}.cover h1{margin:27mm 0 4mm;max-width:150mm;font-size:44pt;line-height:.98;letter-spacing:-.045em;font-weight:780}.cover .edition{font-size:18pt;color:var(--cover-block);font-weight:600}.cover .rule{width:34mm;height:1.2mm;margin:15mm 0 10mm;background:var(--accent)}.cover .summary{width:130mm;padding:7mm 8mm;background:var(--section-bg);border-left:1.3mm solid var(--header-fill);font-size:12pt;line-height:1.7}.cover .meta{margin-top:12mm;color:var(--text-muted);font-size:9.5pt;line-height:1.65}
 .content{max-width:176mm;margin:0 auto}.content>h1:first-child,.content>h1:first-child+p,.content>h1:first-child+p+p,.content>h1:first-child+p+p+p,.content>h1:first-child+p+p+p+p,.content>h1:first-child+p+p+p+p+blockquote{display:none}
 h1{font-size:27pt;line-height:1.1;letter-spacing:-.025em;margin:0 0 8mm}h2{font-size:20pt;line-height:1.15;margin:8mm 0 5mm;padding:4mm 0 2.5mm;border-bottom:.6mm solid var(--accent);break-after:avoid;break-before:page}h2:first-of-type{break-before:auto}h3{font-size:14pt;line-height:1.25;margin:7mm 0 3mm;color:var(--cover-block);break-after:avoid}h4{font-size:10.8pt;line-height:1.3;margin:4.8mm 0 1.5mm;color:var(--accent);break-after:avoid}
@@ -12,15 +12,14 @@ strong{font-weight:720}code{font-family:"SFMono-Regular",Consolas,monospace;font
 a{color:var(--accent);text-decoration:none}figure{display:block;width:100%;margin:2.5em auto;break-inside:avoid}figure svg{width:100%;height:auto}figcaption{text-align:center;font-size:9pt;color:var(--text-muted);margin-top:0.6em}
 .browser-toc{display:none}.back-top{display:none}
 @media screen{html{background:#d9d8d4}.browser-toc{display:block;position:fixed;left:0;top:0;bottom:0;width:270px;overflow:auto;padding:18px 15px;background:#f0f0ee;border-right:1px solid var(--border);z-index:10}.browser-toc strong{display:block;margin-bottom:12px}.browser-toc a{display:block;padding:4px 5px;font-size:12px}.browser-toc .toc-l3{padding-left:17px;color:var(--text-muted)}body{width:210mm;margin:0 auto 0 calc(270px + (100vw - 270px - 210mm)/2);box-shadow:0 0 22px rgba(0,0,0,.14)}.back-top{display:block;position:fixed;right:16px;bottom:16px;background:var(--header-fill);color:white;padding:8px 11px;border-radius:4px;z-index:12}}
-@media screen and (max-width:1100px){.browser-toc{display:none}body{margin:0 auto}.back-top{display:block}}@media print{.browser-toc,.back-top{display:none}}</style></head><body id="top"><nav class="browser-toc"><strong>EnvoyMesh 指南</strong><a class="toc-l2" href="#如何阅读本指南">如何阅读本指南</a><a class="toc-l2" href="#功能状态标签">功能状态标签</a><a class="toc-l2" href="#本指南使用的产品术语">本指南使用的产品术语</a><a class="toc-l2" href="#第一部分--认识-envoymesh">第一部分 — 认识 EnvoyMesh</a><a class="toc-l2" href="#第二部分--安装和入门">第二部分 — 安装和入门</a><a class="toc-l2" href="#第三部分--人员个人资料和对话">第三部分 — 人员、个人资料和对话</a><a class="toc-l2" href="#第四部分--您的个人-ai">第四部分 — 您的个人 AI</a><a class="toc-l2" href="#第五部分--知识库和网络">第五部分 — 知识、库和网络</a><a class="toc-l2" href="#第六部分--外部智能体">第六部分 — 外部智能体</a><a class="toc-l2" href="#附录-a--术语表">附录 A — 术语表</a><a class="toc-l2" href="#附录-b--功能和平台矩阵">附录 B — 功能和平台矩阵</a><a class="toc-l2" href="#附录-c--快速参考卡片">附录 C — 快速参考卡片</a><a class="toc-l2" href="#附录-d--隐私和安全检查清单">附录 D — 隐私和安全检查清单</a><a class="toc-l3" href="#e1-当前可用功能">E.1 当前可用功能</a><a class="toc-l3" href="#e2-计划中功能">E.2 计划中功能</a><a class="toc-l3" href="#e3-搁置功能">E.3 搁置功能</a><a class="toc-l3" href="#e4-外部兼容性">E.4 外部兼容性</a><a class="toc-l2" href="#附录-e--状态和路线图边界">附录 E — 状态和路线图边界</a></nav><div class="content"><h1>EnvoyMesh 指南</h1>
-<p><strong>版本：</strong> 0.2.2<br>
-<strong>版本类型：</strong> 完整指南版<br>
-<strong>修订日期：</strong> 2026-08-05<br>
-<strong>语言：</strong> <a href="EnvoyMesh_GuideBook_0.2.2.md">English</a> · <a href="EnvoyMesh_GuideBook_0.2.2.zh-CN.md">简体中文</a> (<a href="EnvoyMesh_GuideBook_0.2.2.html">HTML</a> · <a href="EnvoyMesh_GuideBook_0.2.2.zh-CN.html">中文 HTML</a>)<br>
+@media screen and (max-width:1100px){.browser-toc{display:none}body{margin:0 auto}.back-top{display:block}}@media print{.browser-toc,.back-top{display:none}}</style></head><body id="top"><nav class="browser-toc"><strong>EnvoyMesh 指南</strong><a class="toc-l2" href="#如何阅读本指南">如何阅读本指南</a><a class="toc-l2" href="#功能状态标签">功能状态标签</a><a class="toc-l2" href="#本指南使用的产品术语">本指南使用的产品术语</a><a class="toc-l2" href="#第一部分--认识-envoymesh">第一部分 — 认识 EnvoyMesh</a><a class="toc-l2" href="#第二部分--安装和入门">第二部分 — 安装和入门</a><a class="toc-l2" href="#第三部分--人员个人资料和对话">第三部分 — 人员、个人资料和对话</a><a class="toc-l2" href="#第四部分--您的个人-ai">第四部分 — 您的个人 AI</a><a class="toc-l2" href="#第五部分--知识库和网络">第五部分 — 知识、库和网络</a><a class="toc-l2" href="#第六部分--外部智能体">第六部分 — 外部智能体</a><a class="toc-l2" href="#附录-a--术语表">附录 A — 术语表</a><a class="toc-l2" href="#附录-b--功能和平台矩阵">附录 B — 功能和平台矩阵</a><a class="toc-l2" href="#附录-c--快速参考卡片">附录 C — 快速参考卡片</a><a class="toc-l2" href="#附录-d--隐私和安全检查清单">附录 D — 隐私和安全检查清单</a><a class="toc-l2" href="#030-新增与更新2026-08-27">0.3.0 新增与更新（2026-08-27）</a><a class="toc-l2" href="#040-新增与更新2026-09-01">0.4.0 新增与更新（2026-09-01）</a><a class="toc-l3" href="#e1-当前可用功能">E.1 当前可用功能</a><a class="toc-l3" href="#e2-计划中功能">E.2 计划中功能</a><a class="toc-l3" href="#e3-搁置功能">E.3 搁置功能</a><a class="toc-l3" href="#e4-外部兼容性">E.4 外部兼容性</a><a class="toc-l2" href="#附录-e--状态和路线图边界">附录 E — 状态和路线图边界</a></nav><div class="content"><h1>EnvoyMesh 指南</h1>
+<p><strong>版本类型：</strong> 持续更新的完整指南<br>
+<strong>修订日期：</strong> 2026-12-10<br>
+<strong>语言：</strong> <a href="EnvoyMesh_GuideBook.md">English</a> · <a href="EnvoyMesh_GuideBook.zh-CN.md">简体中文</a> · <a href="EnvoyMesh_GuideBook.html">HTML</a> · <a href="EnvoyMesh_GuideBook.pdf">PDF</a> · <a href="EnvoyMesh_GuideBook.zh-CN.html">中文 HTML</a> · <a href="EnvoyMesh_GuideBook.zh-CN.pdf">中文 PDF</a><br>
 <strong>受众：</strong> 最终用户和潜在用户（第一部分至第十四部分）；网站编辑、支持团队和操作员（第十五部分和标记为 Operator 的主题）<br>
 <strong>目的：</strong> EnvoyMesh 的完整最终用户指南 — 它是什么、如何在桌面和 EnvoyGo 上安装和使用它、身份和信任如何工作，以及如何安全地操作网络、智能体、中继和高级功能。</p>
 <blockquote>
-<p><strong>完整指南版本。</strong> 本指南反映了修订日期时 EnvoyMesh 0.2.2 存储库的状态。它是为最终用户编写的，而不是作为内容大纲存根。功能状态可能因平台和部署而异 — 在生产环境中依赖它之前，请验证您构建中的每个 Beta 或实验性功能（发行说明、设置标签和附录 J）。</p>
+<p><strong>持续更新指南。</strong> 文件名不含产品版本号；随产品演进就地修订（HTML/PDF：<code>scripts/generate-guidebook-html.js</code>、<code>scripts/generate-guidebook-pdf.sh</code>）。功能状态可能因平台和部署而异 — 在生产环境中依赖之前，请验证构建中的每个 Beta 或实验性功能（发行说明、设置标签和附录 J）。本修订对应产品快照：桌面 <strong>1.0.3</strong> / EnvoyGo <strong>1.9.2+55</strong>。英文版对 Phase EA（Ext Agent 默认 Envoy、Coding / Terminals 拆分、Pi 可选）的表述更完整。</p>
 </blockquote>
 <h2 id="如何阅读本指南">如何阅读本指南</h2>
 <ul>
@@ -43,10 +42,11 @@ a{color:var(--accent);text-decoration:none}figure{display:block;width:100%;margi
 </ul>
 <h2 id="本指南使用的产品术语">本指南使用的产品术语</h2>
 <ul>
-<li><strong>EnvoyAI / OpenClaw</strong> 是 EnvoyMesh 中包含的更丰富的捆绑智能体集成。</li>
-<li><strong>HomeClaw</strong> 和 <strong>Hermes</strong> 是内置的外部智能体兼容性预设。</li>
-<li><strong>OpenHuman</strong> 是内置兼容性预设，默认为禁用。</li>
-<li>HomeClaw、Hermes 和 OpenHuman 的智能体端代码由各自的项目维护；EnvoyMesh 提供桥接、预设、策略边界和网格工具。</li>
+<li><strong>EnvoyAI / OpenClaw</strong> 是 EnvoyMesh 自带的网格感知助手（联系人、知识库、聊天）。</li>
+<li><strong>Ext Agent（Envoy）</strong> 是默认内置外部智能体引擎 — 聊天安全的 Envoy Harness（Phase EA）。可在 设置 → AI → AI Engine 切换到 HomeClaw、Hermes、OpenHuman 或自定义 HTTP 智能体。</li>
+<li><strong>HomeClaw</strong>、<strong>Hermes</strong>、<strong>OpenHuman</strong> 为外部智能体兼容性预设；智能体端代码由各自项目维护，EnvoyMesh 提供桥接、预设、策略边界和网格工具。</li>
+<li><strong>Coding（编程）页签</strong> 承载编程智能体（内置 <strong>Envoy Harness</strong>，以及已安装的 Claude Code、Codex、Cursor、OpenCode、可选 <strong>Pi</strong> 等）。普通 Shell 留在 <strong>Terminals（终端）</strong>。</li>
+<li><strong>Pi</strong> 为可选编程 CLI — 需自行安装；桌面发行包<strong>不</strong>捆绑 Pi。</li>
 <li><strong>Agent Network</strong>（智能体网络）意味着绑定联系人允许其选择加入的本地智能体进行协作。它不是公共智能体市场。</li>
 <li><strong>Team jobs</strong>（团队任务）是多智能体协作的面向用户的名称。源代码和较旧的文档可能将这些工作流程称为<strong>链</strong>。</li>
 <li><strong>EnvoyGo</strong> 是当前的移动产品：与主 EnvoyMesh 节点配对的瘦客户端。早期的 Capacitor 移动树（进程内全节点）是遗留实验，不是主要的移动应用程序。作为全网格节点运行 EnvoyGo 本身已搁置（附录 J.6）。</li>
@@ -66,7 +66,7 @@ a{color:var(--accent);text-decoration:none}figure{display:block;width:100%;margi
 <h4>1.5 直接连接和可选中继</h4>
 <p>EnvoyMesh 首先尝试直接对等节点路径。当 NAT、防火墙或移动网络阻止该路径时，可选中继提供会合和转发功能，而不会成为应用程序大脑。</p>
 <h4>1.6 个人智能体和外部智能体</h4>
-<p>EnvoyAI 是基于捆绑的 OpenClaw 的助手。单独的桥可以连接 HomeClaw、Hermes、OpenHuman 或自定义 HTTP 智能体，而无需向外部进程提供原始 P2P 密钥。</p>
+<p>EnvoyAI 是基于捆绑 OpenClaw 的助手（网格联系人、知识库、聊天）。Ext Agent 桥默认使用 <strong>Envoy</strong>（聊天安全）。可切换到 HomeClaw、Hermes、OpenHuman 或自定义 HTTP 智能体，而无需向外部进程提供原始 P2P 密钥。编程智能体（Envoy Harness、可选 Pi 及其他 CLI）在 <strong>Coding</strong> 页签，不在 Terminals。</p>
 <h4>1.7 可信多智能体协作</h4>
 <p>智能体网络允许绑定的所有者将其本地智能体选择加入团队任务。请求节点计划工作，合格的工作者在本地执行，协调器组合带有归属的结果。</p>
 <h4>1.8 开放协议和互操作性</h4>
@@ -1114,6 +1114,25 @@ npm run node:dev -- --profile ./data/relay --relay-server --listen /ip4/0.0.0.0/
 <li>[ ] 在 WAN 环境中使用加密隧道</li>
 </ul>
 <hr>
+<h2 id="030-新增与更新2026-08-27">0.3.0 新增与更新（2026-08-27）</h2>
+<p>本附录补充完整英文指南（<code>EnvoyMesh_GuideBook.md</code>）中对应小节要点。详细步骤请参阅英文版对应章节编号。</p>
+<h3 id="envoy-harnessbeta">Envoy Harness（Beta）</h3>
+<p><strong>Envoy Harness</strong> 是在主节点上运行的编程智能体体验：编辑文件、运行测试、审查 diff、断线后恢复。桌面 Social（Chat 侧栏）与 Terminal 共用语义时间线；EnvoyGo 可监控、批准与回答提问，但不是完整 IDE。高风险工具调用与 EnvoyAI 一样进入主节点审批队列（见英文指南 §25.11–25.13、§28.11、§78.11–78.13）。</p>
+<h3 id="知识库--envoy-local-嵌入与恢复">知识库 — Envoy Local 嵌入与恢复</h3>
+<p>桌面默认使用主节点上的 <strong>Envoy Local</strong> 嵌入 sidecar（Qwen3-Embedding），无需云端嵌入 API 密钥。若块过大或 sidecar 卡住，<strong>重新索引</strong>会自动缩小并重试、必要时重启嵌入进程，仅跳过仍失败的文档（英文指南 §29.10–29.11）。从旧版本升级后请运行一次 <strong>知识库 → 重新索引</strong>。</p>
+<h3 id="智能体网络--团队任务与推测执行">智能体网络 — 团队任务与推测执行</h3>
+<p><strong>团队任务（Team jobs）</strong> 是面向用户的名称；代码与旧文档可能仍称「链」。在链默认设置中启用 <strong>speculation（推测执行）</strong> 时，编排器可对单步并行尝试多种方案，仍受 mandate 预算与审批约束（Beta，§55.11）。EnvoyGo 上的团队任务与 Harness 均为监控/只读或批准为主，完整编排请在桌面 Social 完成（§60.9）。</p>
+<hr>
+<h2 id="040-新增与更新2026-09-01">0.4.0 新增与更新（2026-09-01）</h2>
+<h3 id="envoy-market市集">Envoy Market（市集）</h3>
+<p><strong>Envoy Market</strong> 是主节点上的 <strong>人类店铺与挂牌市场</strong>（英文指南 Part XVI），与智能体网络的「工作者市场」不同。每位主人在 <strong>我的店铺</strong> 创建挂牌（标题、价格、照片、分类），选择 <strong><code>public</code></strong>（默认，陌生人可搜索）或 <strong><code>bonds</code></strong>（仅联系人可见），并在 <strong>市集 → 浏览</strong> 搜索全网与绑定店铺的挂牌。</p>
+<ul>
+<li><strong>询价聊天</strong>：对挂牌发起 <strong>listing-scoped</strong> 会话，无需先加好友；聊得好可再 <strong>加为联系人</strong>。</li>
+<li><strong>EnvoyAI 短名单</strong>：与 UI 共用搜索 API，可让 EnvoyAI 帮你找 2–3 个选项。</li>
+<li><strong>状态</strong>：可标记 <strong>预留 / 已售</strong>；<strong>0.4.0 无应用内支付或托管</strong> — 线下成交后更新状态即可。</li>
+<li><strong>Social 标签页</strong>：动态 · 博客 · <strong>市集</strong> · 发现 · 探索（浏览器）。</li>
+</ul>
+<hr>
 <h2 id="附录-e--状态和路线图边界">附录 E — 状态和路线图边界</h2>
 <h3 id="e1-当前可用功能">E.1 当前可用功能</h3>
 <ul>
@@ -1125,8 +1144,10 @@ npm run node:dev -- --profile ./data/relay --relay-server --listen /ip4/0.0.0.0/
 <li>外部智能体桥（HomeClaw、Hermes）</li>
 <li>保险库和库</li>
 <li>RAG 知识检索</li>
+<li><strong>Envoy Market（市集）</strong> — 店铺、挂牌、搜索、询价聊天</li>
 <li>团队任务</li>
 <li>终端访问</li>
+<li>Envoy Harness（Beta，桌面 Social + Terminal）</li>
 <li>浏览器（基本功能）</li>
 <li>私人和社区中继</li>
 </ul>
@@ -1136,7 +1157,7 @@ npm run node:dev -- --profile ./data/relay --relay-server --listen /ip4/0.0.0.0/
 <li>完整浏览器功能（第 45C-E 阶段）</li>
 <li>提要推送通知（第 45E 阶段）</li>
 <li>全球声誉系统</li>
-<li>商业和支付功能</li>
+<li>应用内支付 / 托管（市集 ADR 已预留钩子）</li>
 <li>Filecoin 持久性</li>
 <li>完整的分层中继图</li>
 </ul>

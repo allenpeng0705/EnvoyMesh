@@ -7,7 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-10
+
+### Added
+
+- **Home Backup & Restore** (Settings → Account): manual Backup / Restore, daily automatic backup (one latest `EnvoyMesh-auto-*.tar.gz`), catch-up on start when missing or older than 24h; restore stages then applies on relaunch.
+
 ### Changed
+
+**Docs / sites sync (1.0.3)**
+- README + README.zh-CN: Coding / Terminals / Ext Agent / milestones match Phase EA (Envoy built-in; Pi optional unbundled) and shipped Phase 71.
+- `sites/index.html` + `sites/index-zh.html`: Ext Agent, Harness, Terminals, optional Pi, Coding, Family owner copy updated; Coding badge no longer pins stale 0.6.0.
+- Roadmap: Phase 71 marked Implemented; QuickStart Terminals section clarifies shell vs Coding tab.
+- **Living guidebook:** `EnvoyMesh_GuideBook.md` / `.zh-CN.md` (no version in the filename); HTML + PDF at `sites/EnvoyMesh_GuideBook*.{html,pdf}` (also mirrored at repo root); README + site index link to HTML and PDF; `scripts/generate-guidebook-pdf.sh` (Chromium headless). Removed versioned archives (`_0.2.2` / `_0.3.0` / `_0.4.0` md/html/pdf).
+- `sites/SITES_UPDATE_1.0.3.md` checklist for deploy hygiene.
+
+**Terminals UI**
+- Social Terminals sidebar: removed duplicate Coding shortcut; Sessions banner + lone `+` for new shells; How-to points agents to the Coding tab.
 
 **Phase EA — Envoy as built-in Ext Agent; Pi optional (unbundled)**
 - **One built-in assistant:** Ext Agent default is **Envoy** (`envoy-harness` on `:8030`), chat-safe (tools auto-denied). Coding primary remains Envoy Harness.

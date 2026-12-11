@@ -1931,6 +1931,18 @@ export class DirectCallClient implements NodeServiceClient {
     return this._ns.getSetupSponsorFriendStatus();
   }
 
+  async getHomeBackupStatus() {
+    return this._ns.getHomeBackupStatus();
+  }
+
+  async createHomeBackup(params?: Parameters<NodeService["createHomeBackup"]>[0]) {
+    return this._ns.createHomeBackup(params);
+  }
+
+  async restoreHomeBackup(params: Parameters<NodeService["restoreHomeBackup"]>[0]) {
+    return this._ns.restoreHomeBackup(params);
+  }
+
   async runSetupSponsorFriend(input?: { forceBypassGuards?: boolean }) {
     return this._ns.runSetupSponsorFriend(input);
   }

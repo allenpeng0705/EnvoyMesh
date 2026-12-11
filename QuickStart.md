@@ -531,7 +531,7 @@ Full design: [`docs/agent_network.md`](docs/agent_network.md).
 
 ## Terminals (Phase 30)
 
-EnvoyMesh Terminals provide chat-integrated remote shell access to your home node from anywhere — including from the mobile app.
+EnvoyMesh Terminals provide chat-integrated **plain shell** access to your home node from anywhere — including from EnvoyGo. Use **+** to create a session. Coding agents (Envoy Harness, optional Pi, Claude Code, …) live in the **Coding** tab, not the Terminals session list.
 
 ### Architecture
 

@@ -1,6 +1,6 @@
 {
   "name": "@envoymesh/social",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "type": "module",
   "private": true,
   "scripts": {
@@ -10,11 +10,11 @@
   },
   "dependencies": {
     "@envoymesh/agent-catalog": "file:../../../envoy-harness/packages/agent-catalog",
-    "@envoymesh/api": "1.0.2",
+    "@envoymesh/api": "1.0.3",
     "@envoymesh/envoy-harness-client": "file:../../../envoy-harness/packages/envoy-harness-client",
     "@envoymesh/envoy-harness-ehui": "file:../../../envoy-harness/packages/envoy-harness-ehui",
-    "@envoymesh/protocol": "1.0.2",
-    "@envoymesh/rag": "1.0.2",
+    "@envoymesh/protocol": "1.0.3",
+    "@envoymesh/rag": "1.0.3",
     "@tauri-apps/plugin-process": "^2.3.1",
     "@tauri-apps/plugin-updater": "^2.10.1",
     "@xterm/addon-fit": "^0.11.0",

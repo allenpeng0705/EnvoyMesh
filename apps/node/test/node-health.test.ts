@@ -218,4 +218,42 @@ describe("node health", () => {
     expect(state.consecutiveRestartRequests).toBe(0);
     expect(state.counters.restartRequested).toBe(0);
   });
+  it("ignores fatal errors outside the 5-minute window", () => {
+    // Multi-hour uptime must not accumulate ancient fatals into an exit.
+    const result = evaluateNodeHealth({
+      now: () => now,
+      startedAtMs,
+      meshStarted: true,
+      listenAddrs: ["/ip4/127.0.0.1/tcp/4001/p2p/node-a"],
+      relayPeerCount: 1,
+      recentFatalErrors: [
+        { at: now - 6 * 60_000, message: "unhandledRejection: stale-1" },
+        { at: now - 7 * 60_000, message: "unhandledRejection: stale-2" },
+        { at: now - 8 * 60_000, message: "unhandledRejection: stale-3" },
+        { at: now - 30_000, message: "unhandledRejection: recent-only" },
+      ],
+      previous: createInitialNodeHealthState(),
+    });
+    expect(result.snapshot.recentFatalErrorCount).toBe(1);
+    expect(result.snapshot.actions).not.toContain("exit-for-supervisor");
+    expect(result.snapshot.status).not.toBe("critical");
+  });
+
+  it("does not exit on a single brief lag spike (dial storm)", () => {
+    // dialQueue storms showed lag≈0 most samples; when lag does spike once,
+    // one tick must not kill the node.
+    const result = evaluateNodeHealth({
+      now: () => now,
+      startedAtMs,
+      meshStarted: true,
+      listenAddrs: ["/ip4/127.0.0.1/tcp/4001/p2p/node-a"],
+      relayPeerCount: 1,
+      recentFatalErrors: [],
+      previous: createInitialNodeHealthState(),
+      eventLoopLagMs: 5_000,
+      exitOnSustainedLag: true,
+    });
+    expect(result.snapshot.actions).not.toContain("exit-for-supervisor");
+    expect(result.state.consecutiveHighLag).toBe(1);
+  });
 });

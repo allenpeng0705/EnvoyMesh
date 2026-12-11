@@ -56,7 +56,7 @@ EnvoyMesh is a TypeScript-first, owner-controlled, peer-to-peer agent network. F
 
 **Active product epic:** [Phase 64D — AN release sign-off](#phase-64--agent-network-multi-home-reliability-remote-assigner-recovery) `[~]` (human per-OS / a11y / threat). **Next product pull (may ship incrementally during 64D):** [Phase 69 — Dual-mode EnvoyAI autonomy](#phase-69--dual-mode-envoyai-autonomy-chat--background) `[~]`.
 
-**Last shipped:** [Phase 68 — Coding tab](#phase-68--coding-tab-social--envoygo) `[x]` — Social **C1–C7**, EnvoyGo parity, **[68-FH](#68-fh--family-harness-alignment-envoyhome--envoycoder)** P0–P2 (waves 0–4). Prior: **Phase 67** AN product UX Wave 3.
+**Last shipped:** [Phase EA](#phase-ea--eh-as-built-in-ext-agent-pi-optional-unbundled) `[x]` (Envoy Ext default; Pi optional unbundled) · [Phase 71 — Strata](#phase-71--envoy-local-strata-engine-tier) `[x]` · prior [Phase 68 — Coding tab](#phase-68--coding-tab-social--envoygo) `[x]` (Social **C1–C7**, EnvoyGo, **68-FH**). Desktop **1.0.3** / EnvoyGo **1.9.2+55**.
 
 **Still tracked in archive (not deleted):** Phase 26 DID WAN gateway, Phase 39 EnvoyAI calls, Phase 45F HTTP gateway, Phase 41 partial AN UX — open those sections in the archived file if you resume them.
 
@@ -110,7 +110,7 @@ Shipped vs gap (see [alignment-review](./alignment-review.md) for narrative). Up
 
 Milestone: **Phases 0–48 shipped for interop bridges** — Core protocol through Phase 47 Team job iteration + Phase 48 A2A/MCP bridges (48A–48D.5). Older banner detail (Phases 0–42 Voice/Agent Network stack) still applies as foundation. See [a2a-mcp-interop-design.md](./a2a-mcp-interop-design.md), [agent-network-iteration.md](./agent-network-iteration.md), [satellite-app-adr.md](./satellite-app-adr.md), and [agent_network.md](./agent_network.md).
 
-**Last shipped:** **Phase 68 — Coding tab** `[x]` (C0–C7 + **68-FH** waves 0–4). Before that: **Phase 67** AN product UX Wave 3
+**Last shipped:** **Phase EA** `[x]` · **Phase 71** `[x]` · prior **Phase 68 — Coding tab** `[x]` (C0–C7 + **68-FH**). Desktop **1.0.3** / EnvoyGo **1.9.2+55**
 (`[x]` 67-0 → 67C); Phases 64–66; Phase 63 Market.
 
 **Active epic:** **Phase 64D — Agent Network release sign-off** `[~]`  

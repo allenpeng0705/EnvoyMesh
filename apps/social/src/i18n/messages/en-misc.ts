@@ -1298,6 +1298,28 @@ export const privacySettingsMessages = {
     title: "Data Management",
     desc: "Control your personal data and storage.",
     clearAllData: "Clear All Data",
+    backupTitle: "Backup & Restore",
+    backupDesc:
+      "Save your identity, chats, Library, and settings into one file. Automatic backups keep the latest copy daily.",
+    backupNow: "Backup",
+    backupBusy: "Backing up…",
+    restore: "Restore",
+    restoreBusy: "Preparing restore…",
+    lastAutoBackup: "Latest automatic backup: {{when}}",
+    noAutoBackup: "No automatic backup yet — one will be created soon.",
+    backupsFolder: "Backups folder: {{path}}",
+    backupOk: "Backup saved as {{file}}",
+    backupFailed: "Backup failed: {{reason}}",
+    restoreConfirmTitle: "Restore this backup?",
+    restoreConfirmMessage:
+      "After you relaunch EnvoyMesh, this backup replaces the current home on this computer. Pair EnvoyGo again if your phone disconnects.",
+    restoreStaged:
+      "Restore is ready. Relaunch EnvoyMesh to finish. Your previous home is kept under the backups folder.",
+    restoreFailed: "Restore failed: {{reason}}",
+    restoreNeedDesktop: "Choose a backup file in the desktop app, or paste its full path below.",
+    restorePathPlaceholder: "Full path to EnvoyMesh-*.tar.gz",
+    restartNow: "Relaunch now",
+    restartHint: "Quit and reopen EnvoyMesh to finish the restore.",
   },
   sharing: {
     title: "Knowledge Sharing",

@@ -1075,6 +1075,13 @@ export interface NodeServiceClient {
   runSetupSponsorFriend(input?: {
     forceBypassGuards?: boolean;
   }): Promise<import("@envoymesh/api").RunSetupSponsorFriendResult>;
+  getHomeBackupStatus(): Promise<import("@envoymesh/api").HomeBackupStatus>;
+  createHomeBackup(
+    params?: import("@envoymesh/api").CreateHomeBackupParams,
+  ): Promise<import("@envoymesh/api").CreateHomeBackupResult>;
+  restoreHomeBackup(
+    params: import("@envoymesh/api").RestoreHomeBackupParams,
+  ): Promise<import("@envoymesh/api").RestoreHomeBackupResult>;
   listRelays(): Promise<RelayConfig[]>;
   addRelay(addr: string, level?: number, region?: string): Promise<RelayConfig>;
   removeRelay(relayId: string): Promise<void>;
@@ -3396,6 +3403,21 @@ function createWsNodeServiceClient(
       }) as Promise<
         import("@envoymesh/api").RunSetupSponsorFriendResult
       >;
+    },
+    async getHomeBackupStatus() {
+      return wsClient.rpc("getHomeBackupStatus") as Promise<
+        import("@envoymesh/api").HomeBackupStatus
+      >;
+    },
+    async createHomeBackup(params?: import("@envoymesh/api").CreateHomeBackupParams) {
+      return wsClient.rpc("createHomeBackup", (params ?? {}) as Record<string, unknown>, {
+        timeoutMs: 10 * 60_000,
+      }) as Promise<import("@envoymesh/api").CreateHomeBackupResult>;
+    },
+    async restoreHomeBackup(params: import("@envoymesh/api").RestoreHomeBackupParams) {
+      return wsClient.rpc("restoreHomeBackup", params as unknown as Record<string, unknown>, {
+        timeoutMs: 10 * 60_000,
+      }) as Promise<import("@envoymesh/api").RestoreHomeBackupResult>;
     },
     async listRelays() { return wsClient.rpc("listRelays"); },
     async addRelay(addr: string, level?: number, region?: string) { return wsClient.rpc("addRelay", { addr, level, region }); },

@@ -132,14 +132,29 @@ export function startExtAgentHttpServer(
     const url = req.url?.split("?")[0] ?? "/";
     if (req.method === "GET" && (url === "/status" || url === "/")) {
       void (async () => {
-        const up = backend.probe ? await backend.probe() : true;
-        sendJson(res, 200, {
-          status: "OK",
-          kind: backend.kind,
-          backend: backend.label,
-          bridge_url: listen.bridgeSendUrl,
-          backend_reachable: up,
-        });
+        try {
+          const up = backend.probe ? await backend.probe() : true;
+          sendJson(res, 200, {
+            status: "OK",
+            kind: backend.kind,
+            backend: backend.label,
+            bridge_url: listen.bridgeSendUrl,
+            backend_reachable: up,
+          });
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.error(`[ext-agent:${backend.kind}] /status failed:`, msg);
+          if (!res.headersSent) {
+            sendJson(res, 200, {
+              status: "OK",
+              kind: backend.kind,
+              backend: backend.label,
+              bridge_url: listen.bridgeSendUrl,
+              backend_reachable: false,
+              error: msg.slice(0, 200),
+            });
+          }
+        }
       })();
       return;
     }

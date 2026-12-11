@@ -16,6 +16,9 @@ const refreshHumanProfile = vi.fn();
 const updateNodeConfig = vi.fn();
 const clearAllUserData = vi.fn();
 const getAutonomyDigest = vi.fn();
+const getHomeBackupStatus = vi.fn();
+const createHomeBackup = vi.fn();
+const restoreHomeBackup = vi.fn();
 
 let humanProfile: Record<string, unknown> | null = {
   displayName: "Alice",
@@ -36,6 +39,9 @@ const mockNodeService = partialNodeService({
   updateNodeConfig,
   clearAllUserData,
   getAutonomyDigest,
+  getHomeBackupStatus,
+  createHomeBackup,
+  restoreHomeBackup,
   getCircuitReservationStatus: vi.fn().mockResolvedValue({
     state: "none",
     live: false,
@@ -78,6 +84,28 @@ beforeEach(() => {
   getProfile.mockResolvedValue({ owner: { ownerId: "envoy:owner:abc" } });
   updateNodeConfig.mockResolvedValue(undefined);
   clearAllUserData.mockResolvedValue(undefined);
+  getHomeBackupStatus.mockResolvedValue({
+    backupsDir: "/tmp/backups",
+    latestAuto: null,
+    needsCatchUp: true,
+    backupInProgress: false,
+    pendingRestore: false,
+  });
+  createHomeBackup.mockResolvedValue({
+    ok: true,
+    kind: "manual",
+    fileName: "EnvoyMesh-manual-test.tar.gz",
+    absolutePath: "/tmp/backups/EnvoyMesh-manual-test.tar.gz",
+    sizeBytes: 100,
+    createdAt: new Date().toISOString(),
+    prunedAutoFiles: [],
+  });
+  restoreHomeBackup.mockResolvedValue({
+    ok: true,
+    requiresRestart: true,
+    message: "ok",
+    archivePath: "/tmp/backups/x.tar.gz",
+  });
   refreshNodeConfig.mockResolvedValue(undefined);
   refreshHumanProfile.mockResolvedValue(undefined);
   getAutonomyDigest.mockResolvedValue({

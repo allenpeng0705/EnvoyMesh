@@ -2080,7 +2080,8 @@
     <a href="#downloads">下载</a>
     <div class="mobile-nav-actions">
       <a href="index.html" class="btn btn-secondary">English</a>
-      <a href="EnvoyMesh_GuideBook_0.4.0.zh-CN.html" class="btn btn-secondary">阅读使用指南</a>
+      <a href="EnvoyMesh_GuideBook.zh-CN.html" class="btn btn-secondary">阅读使用指南</a>
+      <a href="EnvoyMesh_GuideBook.zh-CN.pdf" class="btn btn-secondary">PDF</a>
       <a href="https://github.com/allenpeng0705/EnvoyMesh" target="_blank" class="btn btn-primary">在 GitHub 上查看</a>
     </div>
   </div>
@@ -2404,7 +2405,7 @@
           <div class="feature-body">
             <div class="feature-icon purple">🔗</div>
             <h3>外部智能体</h3>
-            <p>通过 EnvoyMesh 连接外部智能体。在统一界面中访问 HomeClaw、Hermes、OpenHuman 等 AI 智能体：</p>
+            <p>在 EnvoyAI 之外使用第二引擎。内置默认是 <strong>Envoy</strong>（聊天安全）。也可连接 HomeClaw、Hermes、OpenHuman 等 HTTP 智能体：</p>
             <div style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px;">
               <a href="https://www.homeclaw.cn/" target="_blank" style="padding: 6px 12px; background-color: rgba(168, 85, 247, 0.15); border-radius: 6px; font-size: 0.8rem; text-decoration: none; color: #a855f7;">HomeClaw</a>
               <a href="https://hermes-agent.nousresearch.com/" target="_blank" style="padding: 6px 12px; background-color: rgba(168, 85, 247, 0.15); border-radius: 6px; font-size: 0.8rem; text-decoration: none; color: #a855f7;">Hermes</a>
@@ -2429,7 +2430,7 @@
           <div class="feature-body">
             <div class="feature-icon cyan">🛠️</div>
             <h3>Envoy Harness</h3>
-            <p>主节点上的编程智能体——查看工具活动、批准敏感操作、审查 diff、断线后恢复。Chat 与 Terminal 共用同一时间线。<span style="color:#22d3ee;font-size:0.85rem;">Beta</span></p>
+            <p>主节点上的内置编程智能体（也是默认 Ext Agent）——查看工具活动、批准敏感操作、审查 diff、断线后恢复。请在 <strong>编程</strong> 页使用。<span style="color:#22d3ee;font-size:0.85rem;">Beta</span></p>
           </div>
         </div>
         <div class="feature-card with-shot">
@@ -2479,17 +2480,17 @@
           <div class="feature-body">
             <div class="feature-icon green">⌨️</div>
             <h3>终端访问</h3>
-            <p>从桌面应用或通过 EnvoyGo 远程打开家庭机器的完整 Shell。运行命令、管理文件、控制你的节点。</p>
+            <p>从 Social 或 EnvoyGo 打开家用电脑上的普通 Shell（终端页 <strong>+</strong>）。编程代理在 <strong>编程</strong> 页——不在终端会话列表中。</p>
           </div>
         </div>
         <div class="feature-card with-shot">
-          <div class="shot-frame desktop" data-caption="远程设备上的 Pi 编程智能体">
-            <img src="screens/desktop/chinese/pi_terminal.png" alt="Pi 编程智能体" loading="lazy">
+          <div class="shot-frame desktop" data-caption="可选 Pi 编程智能体">
+            <img src="screens/desktop/chinese/pi_terminal.png" alt="可选 Pi 编程智能体" loading="lazy">
           </div>
           <div class="feature-body">
             <div class="feature-icon orange">🥧</div>
-            <h3>Pi 编程智能体</h3>
-            <p>连接到树莓派等远程设备。运行编程智能体，可编辑文件、执行程序并在远程硬件上开发软件。</p>
+            <h3>可选 Pi</h3>
+            <p>若需要可在家用电脑安装 Pi CLI——见 编程工具 → 可选。发行版桌面包不再捆绑 Pi；内置编程路径仍是 Envoy Harness。</p>
           </div>
         </div>
         <div class="feature-card with-shot">
@@ -2760,7 +2761,7 @@
         <div>
           <span class="harness-badge">Beta · 桌面 Social + Terminal</span>
           <h2>Envoy Harness</h2>
-          <p style="color: var(--text-secondary); font-size: 1.05rem; line-height: 1.8; margin-bottom: 8px;">在您的主节点上运行的编程智能体——清楚看到智能体在做什么、批准敏感操作、审查 diff、断线后恢复。Chat 与 Terminal 共用同一时间线。</p>
+          <p style="color: var(--text-secondary); font-size: 1.05rem; line-height: 1.8; margin-bottom: 8px;">在您的主节点上运行的内置编程智能体（也是默认 Ext Agent）——清楚看到智能体在做什么、批准敏感操作、审查 diff、断线后恢复。请在 <strong>编程</strong> 页使用。</p>
           <ul class="harness-features">
             <li>对话优先的时间线：消息、工具活动、审批、文件变更、完成状态</li>
             <li>默认安全：权限面板在工具运行前展示范围与风险</li>
@@ -2781,9 +2782,9 @@
     <div class="container">
       <div class="harness-grid">
         <div>
-          <span class="harness-badge" style="background-color: rgba(34, 211, 238, 0.15); color: #22d3ee;">可用 · Social 编程（0.6.0）</span>
+          <span class="harness-badge" style="background-color: rgba(34, 211, 238, 0.15); color: #22d3ee;">可用 · Social 编程</span>
           <h2>编程（Coding）</h2>
-          <p style="color: var(--text-secondary); font-size: 1.05rem; line-height: 1.8; margin-bottom: 8px;">在家用电脑上管理项目与任务。选择已就绪的智能体——Envoy Harness、Pi、Claude Code、Codex、Cursor 等——在同一处对话、批准工具并审查改动。其他工具在设置中安装与检查。</p>
+          <p style="color: var(--text-secondary); font-size: 1.05rem; line-height: 1.8; margin-bottom: 8px;">在家用电脑上管理项目与任务。选择已就绪的智能体——内置 Envoy Harness，以及本机已安装的 Claude Code、Codex、Cursor、可选 Pi 等——在同一处对话、批准工具并审查改动。在 设置 → AI → 编程工具 查看就绪状态。</p>
           <ul class="harness-features">
             <li>项目默认用于新建任务；每个任务可保留自己的智能体</li>
             <li>开始工作时只列出已就绪的智能体；设置页列出全部工具供安装</li>
@@ -2846,7 +2847,7 @@
               <div class="tier-icon owner">👑</div>
               <div>
                 <h4>所有者——完整权限</h4>
-                <p>EnvoyMesh 的全部能力：AI、机器人、外部智能体、终端、Pi、保险箱、网络联系人、节点设置以及家庭管理。</p>
+                <p>EnvoyMesh 的全部能力：AI、机器人、外部智能体、终端、编程、保险箱、网络联系人、节点设置以及家庭管理。</p>
               </div>
             </div>
             <div class="family-tier">
@@ -3229,7 +3230,8 @@
       <div class="nav-actions" style="justify-content: center;">
         <a href="https://github.com/allenpeng0705/EnvoyMesh" target="_blank" class="btn btn-primary">在 GitHub 上查看</a>
         <a href="https://github.com/allenpeng0705/envoy-harness" target="_blank" class="btn btn-secondary">envoy-harness</a>
-        <a href="EnvoyMesh_GuideBook_0.4.0.zh-CN.html" class="btn btn-secondary">阅读使用指南</a>
+        <a href="EnvoyMesh_GuideBook.zh-CN.html" class="btn btn-secondary">阅读使用指南</a>
+        <a href="EnvoyMesh_GuideBook.zh-CN.pdf" class="btn btn-secondary">PDF</a>
       </div>
     </div>
   </section>
@@ -3243,7 +3245,8 @@
       </div>
       <ul class="footer-links">
         <li><a href="https://github.com/allenpeng0705/EnvoyMesh" target="_blank">GitHub</a></li>
-        <li><a href="EnvoyMesh_GuideBook_0.4.0.zh-CN.html">使用指南</a></li>
+        <li><a href="EnvoyMesh_GuideBook.zh-CN.html">使用指南</a></li>
+        <li><a href="EnvoyMesh_GuideBook.zh-CN.pdf">指南 PDF</a></li>
         <li><a href="#coding-tab">编程</a></li>
         <li><a href="envoydev/index-zh.html">EnvoyDev</a></li>
         <li><a href="envoyhome/index-zh.html">EnvoyHome</a></li>

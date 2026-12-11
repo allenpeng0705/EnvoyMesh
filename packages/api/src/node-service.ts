@@ -2039,6 +2039,24 @@ export interface NodeService extends CoreNodeService {
     forceBypassGuards?: boolean;
   }): Promise<import("./setup-sponsor-friend.js").RunSetupSponsorFriendResult>;
 
+  /** Status of automatic / manual home backups under `<home>/backups/`. */
+  getHomeBackupStatus(): Promise<import("./home-backup.js").HomeBackupStatus>;
+
+  /**
+   * Create a home backup archive (identity, vault, chats, config).
+   * Automatic backups keep only the latest auto file.
+   */
+  createHomeBackup(
+    params?: import("./home-backup.js").CreateHomeBackupParams,
+  ): Promise<import("./home-backup.js").CreateHomeBackupResult>;
+
+  /**
+   * Stage a restore from an archive on disk. Requires an app restart to apply.
+   */
+  restoreHomeBackup(
+    params: import("./home-backup.js").RestoreHomeBackupParams,
+  ): Promise<import("./home-backup.js").RestoreHomeBackupResult>;
+
   /**
    * List configured relays
    */

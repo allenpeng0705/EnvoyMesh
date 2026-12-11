@@ -1,13 +1,12 @@
 # EnvoyMesh 指南
 
-**版本：** 0.2.2  
-**版本类型：** 完整指南版  
-**修订日期：** 2026-08-05  
-**语言：** [English](EnvoyMesh_GuideBook_0.2.2.md) · [简体中文](EnvoyMesh_GuideBook_0.2.2.zh-CN.md) ([HTML](EnvoyMesh_GuideBook_0.2.2.html) · [中文 HTML](EnvoyMesh_GuideBook_0.2.2.zh-CN.html))  
+**版本类型：** 持续更新的完整指南  
+**修订日期：** 2026-12-10  
+**语言：** [English](EnvoyMesh_GuideBook.md) · [简体中文](EnvoyMesh_GuideBook.zh-CN.md) · [HTML](sites/EnvoyMesh_GuideBook.html) · [PDF](sites/EnvoyMesh_GuideBook.pdf) · [中文 HTML](sites/EnvoyMesh_GuideBook.zh-CN.html) · [中文 PDF](sites/EnvoyMesh_GuideBook.zh-CN.pdf)  
 **受众：** 最终用户和潜在用户（第一部分至第十四部分）；网站编辑、支持团队和操作员（第十五部分和标记为 Operator 的主题）  
 **目的：** EnvoyMesh 的完整最终用户指南 — 它是什么、如何在桌面和 EnvoyGo 上安装和使用它、身份和信任如何工作，以及如何安全地操作网络、智能体、中继和高级功能。
 
-> **完整指南版本。** 本指南反映了修订日期时 EnvoyMesh 0.2.2 存储库的状态。它是为最终用户编写的，而不是作为内容大纲存根。功能状态可能因平台和部署而异 — 在生产环境中依赖它之前，请验证您构建中的每个 Beta 或实验性功能（发行说明、设置标签和附录 J）。
+> **持续更新指南。** 文件名不含产品版本号；随产品演进就地修订（HTML/PDF：`scripts/generate-guidebook-html.js`、`scripts/generate-guidebook-pdf.sh`）。功能状态可能因平台和部署而异 — 在生产环境中依赖之前，请验证构建中的每个 Beta 或实验性功能（发行说明、设置标签和附录 J）。本修订对应产品快照：桌面 **1.0.3** / EnvoyGo **1.9.2+55**。英文版对 Phase EA（Ext Agent 默认 Envoy、Coding / Terminals 拆分、Pi 可选）的表述更完整。
 
 ## 如何阅读本指南
 
@@ -30,10 +29,11 @@
 
 ## 本指南使用的产品术语
 
-- **EnvoyAI / OpenClaw** 是 EnvoyMesh 中包含的更丰富的捆绑智能体集成。
-- **HomeClaw** 和 **Hermes** 是内置的外部智能体兼容性预设。
-- **OpenHuman** 是内置兼容性预设，默认为禁用。
-- HomeClaw、Hermes 和 OpenHuman 的智能体端代码由各自的项目维护；EnvoyMesh 提供桥接、预设、策略边界和网格工具。
+- **EnvoyAI / OpenClaw** 是 EnvoyMesh 自带的网格感知助手（联系人、知识库、聊天）。
+- **Ext Agent（Envoy）** 是默认内置外部智能体引擎 — 聊天安全的 Envoy Harness（Phase EA）。可在 设置 → AI → AI Engine 切换到 HomeClaw、Hermes、OpenHuman 或自定义 HTTP 智能体。
+- **HomeClaw**、**Hermes**、**OpenHuman** 为外部智能体兼容性预设；智能体端代码由各自项目维护，EnvoyMesh 提供桥接、预设、策略边界和网格工具。
+- **Coding（编程）页签** 承载编程智能体（内置 **Envoy Harness**，以及已安装的 Claude Code、Codex、Cursor、OpenCode、可选 **Pi** 等）。普通 Shell 留在 **Terminals（终端）**。
+- **Pi** 为可选编程 CLI — 需自行安装；桌面发行包**不**捆绑 Pi。
 - **Agent Network**（智能体网络）意味着绑定联系人允许其选择加入的本地智能体进行协作。它不是公共智能体市场。
 - **Team jobs**（团队任务）是多智能体协作的面向用户的名称。源代码和较旧的文档可能将这些工作流程称为**链**。
 - **EnvoyGo** 是当前的移动产品：与主 EnvoyMesh 节点配对的瘦客户端。早期的 Capacitor 移动树（进程内全节点）是遗留实验，不是主要的移动应用程序。作为全网格节点运行 EnvoyGo 本身已搁置（附录 J.6）。
@@ -68,7 +68,7 @@ EnvoyMesh 首先尝试直接对等节点路径。当 NAT、防火墙或移动网
 
 #### 1.6 个人智能体和外部智能体
 
-EnvoyAI 是基于捆绑的 OpenClaw 的助手。单独的桥可以连接 HomeClaw、Hermes、OpenHuman 或自定义 HTTP 智能体，而无需向外部进程提供原始 P2P 密钥。
+EnvoyAI 是基于捆绑 OpenClaw 的助手（网格联系人、知识库、聊天）。Ext Agent 桥默认使用 **Envoy**（聊天安全）。可切换到 HomeClaw、Hermes、OpenHuman 或自定义 HTTP 智能体，而无需向外部进程提供原始 P2P 密钥。编程智能体（Envoy Harness、可选 Pi 及其他 CLI）在 **Coding** 页签，不在 Terminals。
 
 #### 1.7 可信多智能体协作
 
@@ -1654,6 +1654,37 @@ npm run node:dev -- --profile ./data/relay --relay-server --listen /ip4/0.0.0.0/
 
 ---
 
+## 0.3.0 新增与更新（2026-08-27）
+
+本附录补充完整英文指南（`EnvoyMesh_GuideBook.md`）中对应小节要点。详细步骤请参阅英文版对应章节编号。
+
+### Envoy Harness（Beta）
+
+**Envoy Harness** 是在主节点上运行的编程智能体体验：编辑文件、运行测试、审查 diff、断线后恢复。桌面 Social（Chat 侧栏）与 Terminal 共用语义时间线；EnvoyGo 可监控、批准与回答提问，但不是完整 IDE。高风险工具调用与 EnvoyAI 一样进入主节点审批队列（见英文指南 §25.11–25.13、§28.11、§78.11–78.13）。
+
+### 知识库 — Envoy Local 嵌入与恢复
+
+桌面默认使用主节点上的 **Envoy Local** 嵌入 sidecar（Qwen3-Embedding），无需云端嵌入 API 密钥。若块过大或 sidecar 卡住，**重新索引**会自动缩小并重试、必要时重启嵌入进程，仅跳过仍失败的文档（英文指南 §29.10–29.11）。从旧版本升级后请运行一次 **知识库 → 重新索引**。
+
+### 智能体网络 — 团队任务与推测执行
+
+**团队任务（Team jobs）** 是面向用户的名称；代码与旧文档可能仍称「链」。在链默认设置中启用 **speculation（推测执行）** 时，编排器可对单步并行尝试多种方案，仍受 mandate 预算与审批约束（Beta，§55.11）。EnvoyGo 上的团队任务与 Harness 均为监控/只读或批准为主，完整编排请在桌面 Social 完成（§60.9）。
+
+---
+
+## 0.4.0 新增与更新（2026-09-01）
+
+### Envoy Market（市集）
+
+**Envoy Market** 是主节点上的 **人类店铺与挂牌市场**（英文指南 Part XVI），与智能体网络的「工作者市场」不同。每位主人在 **我的店铺** 创建挂牌（标题、价格、照片、分类），选择 **`public`**（默认，陌生人可搜索）或 **`bonds`**（仅联系人可见），并在 **市集 → 浏览** 搜索全网与绑定店铺的挂牌。
+
+- **询价聊天**：对挂牌发起 **listing-scoped** 会话，无需先加好友；聊得好可再 **加为联系人**。
+- **EnvoyAI 短名单**：与 UI 共用搜索 API，可让 EnvoyAI 帮你找 2–3 个选项。
+- **状态**：可标记 **预留 / 已售**；**0.4.0 无应用内支付或托管** — 线下成交后更新状态即可。
+- **Social 标签页**：动态 · 博客 · **市集** · 发现 · 探索（浏览器）。
+
+---
+
 ## 附录 E — 状态和路线图边界
 
 ### E.1 当前可用功能
@@ -1666,8 +1697,10 @@ npm run node:dev -- --profile ./data/relay --relay-server --listen /ip4/0.0.0.0/
 - 外部智能体桥（HomeClaw、Hermes）
 - 保险库和库
 - RAG 知识检索
+- **Envoy Market（市集）** — 店铺、挂牌、搜索、询价聊天
 - 团队任务
 - 终端访问
+- Envoy Harness（Beta，桌面 Social + Terminal）
 - 浏览器（基本功能）
 - 私人和社区中继
 
@@ -1677,7 +1710,7 @@ npm run node:dev -- --profile ./data/relay --relay-server --listen /ip4/0.0.0.0/
 - 完整浏览器功能（第 45C-E 阶段）
 - 提要推送通知（第 45E 阶段）
 - 全球声誉系统
-- 商业和支付功能
+- 应用内支付 / 托管（市集 ADR 已预留钩子）
 - Filecoin 持久性
 - 完整的分层中继图
 

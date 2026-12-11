@@ -43,6 +43,9 @@ import { parseEhuiInvokeRequest } from "./agent-runtime-envoy/ehui-invoke.js";
  */
 const OWNER_ONLY_RPC_METHODS = new Set<string>([
   "updateNodeConfig",
+  "getHomeBackupStatus",
+  "createHomeBackup",
+  "restoreHomeBackup",
   "sendHello",
   "acceptHello",
   "declineHello",
@@ -940,6 +943,16 @@ export async function routeRpcMethod(
     case "runSetupSponsorFriend":
       return ns.runSetupSponsorFriend({
         forceBypassGuards: params.forceBypassGuards === true,
+      });
+    case "getHomeBackupStatus":
+      return ns.getHomeBackupStatus();
+    case "createHomeBackup":
+      return ns.createHomeBackup({
+        kind: params.kind === "auto" ? "auto" : params.kind === "manual" ? "manual" : undefined,
+      });
+    case "restoreHomeBackup":
+      return ns.restoreHomeBackup({
+        archivePath: String(params.archivePath ?? ""),
       });
     case "listRelays":
       return ns.listRelays();

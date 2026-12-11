@@ -124,10 +124,13 @@ export interface ClaudeCodeBackendOptions {
 
 /**
  * Lazy-load the SDK so a missing install surfaces a useful error at
- * `ask()` / `probe()` time, not at module import time. The package is
- * declared as a regular dep in `apps/node/package.json`, so this only
- * fires in dev (e.g. stripped CI build) or if a future refactor moves
- * the dep to `optionalDependencies`.
+ * `ask()` / `probe()` time, not at module import time.
+ *
+ * Packaged desktop builds may omit `@anthropic-ai/claude-agent-sdk` even
+ * though it is listed in `apps/node/package.json` (bundle size / native
+ * deps). Missing must never become an `unhandledRejection`: the home node
+ * treats ≥3 fatal errors in 5 minutes as `exit-for-supervisor` (Tauri
+ * respawn → Social “Reconnecting…” loop).
  */
 async function loadSdk(): Promise<typeof import("@anthropic-ai/claude-agent-sdk")> {
   try {
@@ -139,6 +142,9 @@ async function loadSdk(): Promise<typeof import("@anthropic-ai/claude-agent-sdk"
     );
   }
 }
+
+const SDK_MISSING_MESSAGE =
+  "claudecode backend: @anthropic-ai/claude-agent-sdk is not installed";
 
 function isAbortError(err: unknown): boolean {
   // The SDK exports `AbortError` as a class extending `Error`. We duck-type
@@ -271,14 +277,17 @@ export class ClaudeCodeBackend implements ExtAgentBackend {
   /** `sessionKey → claude session_id` cache. Lost on restart. */
   private readonly sessionIds = new Map<string, string>();
   /**
-   * Cached SDK import. Resolved only when actually needed (i.e. on
-   * `ask()` when no `queryFn` override is supplied). When a test
-   * injects a `queryFn` override, the SDK is never imported — the
-   * test can run without installing `@anthropic-ai/claude-agent-sdk`.
-   * `undefined` means "no loader needed, a queryFn is in use".
+   * Lazy SDK import — started on first `ask()` / `probe()` / `start()`,
+   * never in the constructor. Eager `loadSdk()` in the constructor
+   * rejected before any handler was attached whenever the package was
+   * missing → `unhandledRejection` → fatal-error budget → home-node exit.
+   *
+   * Settles to `null` on failure (never rejects) so a forgotten `await`
+   * cannot trip the process-level rejection handler. Failed loads clear
+   * the cache so a later install can succeed without restarting the node.
    */
-  private readonly sdkLoader:
-    | Promise<typeof import("@anthropic-ai/claude-agent-sdk") | undefined>
+  private sdkLoadPromise:
+    | Promise<typeof import("@anthropic-ai/claude-agent-sdk") | null>
     | undefined;
 
   constructor(opts: ClaudeCodeBackendOptions = {}) {
@@ -301,9 +310,27 @@ export class ClaudeCodeBackend implements ExtAgentBackend {
       (opts.queryFn
         ? async () => Boolean(this.apiKey?.trim())
         : () => isClaudeCodeAuthReady({ apiKey: this.apiKey }));
-    // Only kick off the SDK loader when there's no queryFn override.
-    // Tests that supply a queryFn can run without the SDK installed.
-    this.sdkLoader = opts.queryFn ? undefined : loadSdk();
+  }
+
+  /**
+   * Start (or reuse) the SDK import. **Never rejects** — returns `null`
+   * when the package is missing or the import fails.
+   */
+  private ensureSdkLoad(): Promise<
+    typeof import("@anthropic-ai/claude-agent-sdk") | null
+  > {
+    if (!this.sdkLoadPromise) {
+      this.sdkLoadPromise = loadSdk().then(
+        (sdk) => sdk,
+        (err) => {
+          this.sdkLoadPromise = undefined;
+          const msg = err instanceof Error ? err.message : String(err);
+          console.warn(`[claudecode] ${msg}`);
+          return null;
+        },
+      );
+    }
+    return this.sdkLoadPromise;
   }
 
   // -------------------------------------------------------------------------
@@ -326,24 +353,6 @@ export class ClaudeCodeBackend implements ExtAgentBackend {
       );
     }
 
-    // Resolve the query function. With a test-supplied `queryFn`
-    // override, the SDK is never loaded; without one, we wait for
-    // the lazy SDK loader (cached after first call).
-    let queryFn: (params: { prompt: string; options?: Options }) => Query;
-    if (this.queryFnOverride) {
-      queryFn = this.queryFnOverride;
-    } else {
-      const sdk = await this.sdkLoader;
-      // sdkLoader is `undefined` only if queryFn is set (caught
-      // above); this assertion narrows the type for TS.
-      if (!sdk) {
-        throw new Error(
-          "claudecode ask(): SDK loader is missing — this is a bug, please report",
-        );
-      }
-      queryFn = sdk.query;
-    }
-
     const cachedSessionId = this.sessionIds.get(sessionKey);
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), this.requestTimeoutMs);
@@ -353,6 +362,22 @@ export class ClaudeCodeBackend implements ExtAgentBackend {
     let streamedSoFar = "";
 
     try {
+      // Resolve the query function inside try so missing SDK becomes a
+      // normal ask() error (caught by Ext Agent HTTP bridge), never an
+      // unhandled rejection at process level.
+      let queryFn: (params: { prompt: string; options?: Options }) => Query;
+      if (this.queryFnOverride) {
+        queryFn = this.queryFnOverride;
+      } else {
+        const sdk = await this.ensureSdkLoad();
+        if (!sdk) {
+          throw new Error(
+            `${SDK_MISSING_MESSAGE}. Run \`npm install -g @anthropic-ai/claude-code\` and retry.`,
+          );
+        }
+        queryFn = sdk.query;
+      }
+
       const options: Options = {
         model:
           opts?.model?.trim() ||
@@ -458,25 +483,25 @@ export class ClaudeCodeBackend implements ExtAgentBackend {
     try {
       if (!(await this.authReadyFn())) return false;
       if (this.queryFnOverride) return true;
-      const sdk = await this.sdkLoader;
-      return !!sdk;
+      const sdk = await this.ensureSdkLoad();
+      return sdk !== null;
     } catch {
       return false;
     }
   }
 
   /**
-   * No-op. The SDK runs in-process — there is no supervisor to start.
-   * Exists for parity with the codex backend's `start()` so callers
-   * can treat all Ext Agent backends uniformly.
+   * Soft-warm the SDK when present. Missing install must **not** throw —
+   * Ext Agent sync / coding probes call `start()`; a throw becomes an
+   * unhandled rejection and burns the home-node fatal-error budget.
    */
   async start(): Promise<void> {
-    // Eagerly resolve the SDK module so a missing install fails here
-    // rather than on the first user message. (Cheap — module is cached
-    // after the first call.) Skipped when a `queryFn` override is
-    // supplied (test mode — no SDK needed).
-    if (!this.queryFnOverride && this.sdkLoader) {
-      await this.sdkLoader;
+    if (this.queryFnOverride) return;
+    const sdk = await this.ensureSdkLoad();
+    if (!sdk) {
+      console.warn(
+        `[claudecode] SDK not ready (Ext Agent stays Not ready): ${SDK_MISSING_MESSAGE}`,
+      );
     }
   }
 

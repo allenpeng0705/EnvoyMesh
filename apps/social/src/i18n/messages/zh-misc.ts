@@ -1138,6 +1138,28 @@ export const zhPrivacySettingsMessages = {
     title: "数据管理",
     desc: "管理您的个人数据和存储。",
     clearAllData: "清除所有数据",
+    backupTitle: "备份与恢复",
+    backupDesc:
+      "将身份、聊天、资料库与设置保存为一个文件。自动备份每天只保留最新一份。",
+    backupNow: "备份",
+    backupBusy: "正在备份…",
+    restore: "恢复",
+    restoreBusy: "正在准备恢复…",
+    lastAutoBackup: "最近一次自动备份：{{when}}",
+    noAutoBackup: "尚无自动备份——即将创建。",
+    backupsFolder: "备份文件夹：{{path}}",
+    backupOk: "备份已保存为 {{file}}",
+    backupFailed: "备份失败：{{reason}}",
+    restoreConfirmTitle: "用这份备份恢复？",
+    restoreConfirmMessage:
+      "重新启动 EnvoyMesh 后，这份备份会替换本机当前的主目录。若手机断开连接，请重新用二维码配对 EnvoyGo。",
+    restoreStaged:
+      "恢复已就绪。请重新启动 EnvoyMesh 以完成。原先的主目录会保留在备份文件夹中。",
+    restoreFailed: "恢复失败：{{reason}}",
+    restoreNeedDesktop: "请在桌面应用中选择备份文件，或在下方粘贴完整路径。",
+    restorePathPlaceholder: "EnvoyMesh-*.tar.gz 的完整路径",
+    restartNow: "立即重新启动",
+    restartHint: "请退出并重新打开 EnvoyMesh 以完成恢复。",
   },
   sharing: {
     title: "知识共享",

@@ -88,7 +88,10 @@ const NODE_GUARDIAN_POLL_INTERVAL: Duration = Duration::from_secs(2);
 /// Desktop Social WS port (Tauri home node). Alive-but-wedged detection.
 const NODE_LIVENESS_PORT: u16 = 3030;
 const NODE_LIVENESS_PROBE_INTERVAL: Duration = Duration::from_secs(10);
-const NODE_LIVENESS_PROBE_TIMEOUT: Duration = Duration::from_secs(2);
+// 8s matches the sibling Node watchdog: brief dialQueue contention can stall
+// GET /health for a few seconds while eventLoopLag stays near 0. A 2s budget
+// caused multi-hour reconnect loops on otherwise healthy nodes.
+const NODE_LIVENESS_PROBE_TIMEOUT: Duration = Duration::from_secs(8);
 const NODE_LIVENESS_FAILS_BEFORE_KILL: u32 = 3;
 const NODE_LIVENESS_STARTUP_GRACE: Duration = Duration::from_secs(90);
 
@@ -1845,6 +1848,9 @@ fn spawn_node_process(config: &NodeSpawnConfig) -> Result<Child, String> {
     // Tauri supervises the child: allow sustained event-loop lag to exit(2)
     // so the guardian can respawn a wedged home node overnight.
     command.env("ENVOYMESH_GUARDIAN_EXIT_ON_LAG", "1");
+    // Tauri already probes GET /health. A second sibling with a short timeout
+    // double-killed healthy multi-hour nodes under dial load (SIGKILL → reconnect).
+    command.env("ENVOYMESH_LIVENESS_WATCHDOG", "0");
 
     let log_file = config.node_log_file.clone();
     command.spawn().map_err(|e| {

@@ -34,6 +34,24 @@ export async function restartTauriNodeProcess(): Promise<{ ok: true } | { ok: fa
   }
 }
 
+/**
+ * Full desktop app relaunch (WebView + node). Needed after home restore so UI
+ * identity state is not left stale from the pre-restore session.
+ */
+export async function relaunchTauriApp(): Promise<{ ok: true } | { ok: false; reason: string }> {
+  if (!isTauriShell()) {
+    return { ok: false, reason: "not-tauri" };
+  }
+  try {
+    const { relaunch } = await import("@tauri-apps/plugin-process");
+    await relaunch();
+    return { ok: true };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return { ok: false, reason };
+  }
+}
+
 export type AppLogPaths = {
   logsDir: string;
   nodeLog: string;

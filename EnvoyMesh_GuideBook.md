@@ -1,13 +1,12 @@
 # EnvoyMesh Guidebook
 
-**Version:** 0.4.0  
-**Edition:** Complete Guidebook Edition  
-**Revised:** 2026-08-27  
-**Languages:** [English](EnvoyMesh_GuideBook_0.4.0.md) · [简体中文](EnvoyMesh_GuideBook_0.4.0.zh-CN.md) ([HTML](EnvoyMesh_GuideBook_0.4.0.html) · [中文 HTML](EnvoyMesh_GuideBook_0.4.0.zh-CN.html))  
+**Edition:** Living Complete Guidebook  
+**Revised:** 2026-12-10  
+**Languages:** [English](EnvoyMesh_GuideBook.md) · [简体中文](EnvoyMesh_GuideBook.zh-CN.md) · [HTML](sites/EnvoyMesh_GuideBook.html) · [PDF](sites/EnvoyMesh_GuideBook.pdf) · [中文 HTML](sites/EnvoyMesh_GuideBook.zh-CN.html) · [中文 PDF](sites/EnvoyMesh_GuideBook.zh-CN.pdf)  
 **Audience:** End users and prospective users (Parts I–XIV); website editors, support teams, and operators (Part XV and Operator-marked topics)  
 **Purpose:** A complete end-user guide to EnvoyMesh—what it is, how to install and use it on desktop and EnvoyGo, how identity and trust work, and how to operate networking, agents, relays, and advanced features safely.
 
-> **Complete Guidebook Edition.** This guide reflects the EnvoyMesh 0.4.0 repository state at the revision date. It is written for end users, not as a content-outline stub. Feature status can differ by platform and deployment—verify each Beta or Experimental capability in your build (release notes, Settings labels, and Appendix J) before relying on it in production.
+> **Living guide.** This file has no product version in the name. Update it in place as the product changes (HTML/PDF via `scripts/generate-guidebook-html.js` and `scripts/generate-guidebook-pdf.sh`). Feature status can differ by platform and deployment—verify each Beta or Experimental capability in your build (release notes, Settings labels, and Appendix J) before relying on it in production. Product snapshot at this revision: desktop **1.0.3** / EnvoyGo **1.9.2+55**.
 
 ## How to read this guide
 
@@ -30,10 +29,11 @@
 
 ## Product terminology used in this guide
 
-- **EnvoyAI / OpenClaw** is the richer bundled agent integration included with EnvoyMesh.
-- **HomeClaw** and **Hermes** are built-in external-agent compatibility presets.
-- **OpenHuman** is a built-in compatibility preset that is disabled by default.
-- Agent-side code for HomeClaw, Hermes, and OpenHuman is maintained by their respective projects; EnvoyMesh provides the bridge, presets, policy boundary, and mesh tools.
+- **EnvoyAI / OpenClaw** is the richer bundled agent integration included with EnvoyMesh (mesh-aware assistant).
+- **Ext Agent (Envoy)** is the default built-in external-agent engine — chat-safe Envoy Harness on the Ext Agent path (Phase EA). Connect HomeClaw, Hermes, OpenHuman, or a custom HTTP agent as another Ext Agent via Settings → AI → AI Engine.
+- **HomeClaw**, **Hermes**, and **OpenHuman** are external-agent compatibility presets; agent-side code is maintained by their respective projects. EnvoyMesh provides the bridge, presets, policy boundary, and mesh tools.
+- **Coding tab** is where coding agents live (built-in **Envoy Harness**, plus Claude Code, Codex, Cursor, OpenCode, optional **Pi**, and more when installed). Plain shells stay under **Terminals**.
+- **Pi** is an optional coding CLI — install it on the home computer if you want it; desktop packages do **not** bundle Pi.
 - **Agent Network** means bonded people allowing their opted-in local agents to collaborate. It is not a public agent marketplace.
 - **Team jobs** is the user-facing name for multi-agent collaboration. Source code and older documentation may call these workflows **chains**.
 - **EnvoyGo** is the current mobile product: a thin client that pairs to a home EnvoyMesh node. The earlier Capacitor mobile tree (in-process full node) is a legacy experiment and is not the primary mobile application. Running EnvoyGo itself as a full mesh node is parked (Appendix J.6).
@@ -68,7 +68,7 @@ EnvoyMesh first attempts a direct peer path. When NAT, firewalls, or mobility pr
 
 #### 1.6 Personal agents and external agents
 
-EnvoyAI is the bundled OpenClaw-based assistant. A separate bridge can connect HomeClaw, Hermes, OpenHuman, or a custom HTTP agent without giving that external process raw P2P keys.
+EnvoyAI is the bundled OpenClaw-based assistant (mesh contacts, vault, chat). The Ext Agent bridge defaults to **Envoy** (chat-safe). You can switch the bridge to HomeClaw, Hermes, OpenHuman, or a custom HTTP agent without giving that external process raw P2P keys. Coding agents (Envoy Harness, optional Pi, and other CLIs) live in the **Coding** tab, not in Terminals.
 
 #### 1.7 Trusted multi-agent collaboration
 
@@ -531,7 +531,7 @@ Team jobs appear where Agent Network is enabled. Your agent orchestrates work ac
 
 #### 11.8 Terminals
 
-Terminals attach to shell sessions on the home node via WebSocket, including from chat inline or the dedicated terminals view. Sessions require authentication through the node and respect your approval settings for agent command execution. Remote attach from EnvoyGo tunnels through the home JSON-RPC transport.
+Terminals are the plain remote shell on the home node (`+` starts a new session). Attach from the Terminals view or chat inline over WebSocket; EnvoyGo tunnels through home JSON-RPC. Sessions require authentication and respect approval settings for agent-driven commands. Coding agents are **not** listed here — open the **Coding** tab instead.
 
 #### 11.9 Approvals and activity
 
@@ -549,9 +549,9 @@ Settings controls discovery profiles, AI engines, external agent bridges, knowle
 
 Header badges show WebSocket/Social connectivity, mesh reachability, EnvoyAI gateway health, and external bridge state when configured. Yellow or red states mean you should fix connectivity before sending sensitive data. EnvoyGo shows a parallel connection indicator for home reachability.
 
-#### 11.13 Envoy Harness (Beta)
+#### 11.13 Coding tab (Envoy Harness)
 
-Open **Envoy Harness** from Social Chat (side panel) or the dedicated harness view in Terminal on desktop. The semantic timeline shows messages, compact tool activity, file changes, blocking approvals, and completion in one scrollable stream. On EnvoyGo you can monitor an active session, approve risky steps, answer agent questions, and redirect — not run a full IDE. Status: **Beta** on desktop Social and Terminal; mobile is monitor/approve where shipped.
+Open **Coding** from the main nav on desktop Social (and the Coding surface on EnvoyGo where shipped). Built-in **Envoy Harness** is the primary coding agent; Claude Code, Codex, Cursor, OpenCode, optional **Pi**, and other catalogued CLIs appear when installed and Ready under Settings → AI → Coding tools. The semantic timeline shows messages, tool activity, file changes, blocking approvals, and completion. On EnvoyGo you can monitor an active session, approve risky steps, answer agent questions, and redirect — not run a full IDE. Plain shells stay under **Terminals**.
 
 
 ### 12. Connect Your First Contact
@@ -954,9 +954,9 @@ The home node keeps a single mesh identity (`envoy:owner:…`) — the owner is 
 
 #### 20.10 Owner and family member roles
 
-The **owner** is the person who installed the node. They keep the full EnvoyMesh product: EnvoyAI, character bots, Ext Agent chat, terminal, Pi coding agent, vault, external mesh bonding, node settings, and family administration (create, rename, and delete member profiles; configure the model API key and infrastructure).
+The **owner** is the person who installed the node. They keep the full EnvoyMesh product: EnvoyAI, character bots, Ext Agent chat, Terminals, Coding tab (Envoy Harness and optional coding CLIs such as Pi when installed), vault, external mesh bonding, node settings, and family administration (create, rename, and delete member profiles; configure the model API key and infrastructure).
 
-A **family member** gets a focused subset: their own profile, their own AI and bot threads, Ext Agent chat, family direct and group chat, and push notifications. They do **not** get external mesh bonding, terminal, Pi, vault, or node settings. Each profile is locked to one device at pairing time — there is no profile switching within an app, which keeps each person's data and AI threads cleanly separated.
+A **family member** gets a focused subset: their own profile, their own AI and bot threads, Ext Agent chat, family direct and group chat, and push notifications. They do **not** get external mesh bonding, terminals, Coding, vault, or node settings. Each profile is locked to one device at pairing time — there is no profile switching within an app, which keeps each person's data and AI threads cleanly separated.
 
 #### 20.11 Invite a family member
 
@@ -977,7 +977,7 @@ All family members share the home node's model configuration and agent runtime �
 To keep the family experience focused and safe, member profiles are deliberately scoped down. A family member **cannot**:
 
 - Open a terminal to the home machine (owner-only)
-- Use the Pi coding agent (owner-only)
+- Use the Coding tab / coding agents (owner-only)
 - Browse the vault or Library (owner-only)
 - Bond with external mesh contacts or participate in mesh discovery (owner-only)
 - Change node, relay, or model settings (owner-only)
@@ -1002,7 +1002,7 @@ OpenClaw runs as a child process the node starts and supervises. Its gateway lis
 
 #### 21.3 How EnvoyAI differs from the external-agent bridge
 
-EnvoyAI is in-process with full ToolRegistry access. The external-agent bridge (default port `3031`) is an optional HTTP pipe to HomeClaw, Hermes, OpenHuman, or a custom agent in another process. You can run both engines (`both` mode) or either alone; the bridge agent never receives your libp2p keys.
+EnvoyAI is in-process with full ToolRegistry access (mesh contacts, vault, chat). The external-agent bridge (default listen port `3031`) defaults to the built-in **Envoy** Ext Agent (chat-safe). You can point the bridge at HomeClaw, Hermes, OpenHuman, or a custom HTTP agent instead. You can run both engines (`both` mode) or either alone; the bridge agent never receives your libp2p keys. Coding agents are separate — they live in the **Coding** tab.
 
 #### 21.4 What EnvoyAI can access
 
@@ -1182,15 +1182,15 @@ Full recent-chat injection into every OpenClaw turn is not complete—bonds and 
 
 #### 25.11 Envoy Harness overview
 
-**Envoy Harness** is the coding-agent experience for software tasks on your home node: edit files, run tests, review diffs, and recover after disconnects. It consumes the same bond policy, vault path safety, and audit trail as EnvoyAI — harness is not a separate trust bypass. Desktop Social and Terminal share one semantic timeline model; EnvoyGo mirrors control surfaces where shipped.
+**Envoy Harness** is the built-in coding-agent experience for software tasks on your home node: edit files, run tests, review diffs, and recover after disconnects. Open it from the **Coding** tab (primary surface). It consumes the same bond policy, vault path safety, and audit trail as EnvoyAI — harness is not a separate trust bypass. EnvoyGo mirrors monitor/approve control surfaces where shipped. Optional CLIs (Claude Code, Codex, Cursor, OpenCode, **Pi**, …) appear in Coding when installed; Pi is not bundled in desktop packages.
 
 #### 25.12 Harness timeline and approvals
 
-The harness timeline interleaves user messages, compact activity groups (tool calls and progress), blocking approval cards, change sets with diff summaries, and completion rows. The permission dock shows scope, risk, and permission lifetime before tools run. Approve or reject from Social, Terminal, or paired EnvoyGo; rejections are audited and the agent may retry with a narrower scope when supported.
+The harness timeline interleaves user messages, compact activity groups (tool calls and progress), blocking approval cards, change sets with diff summaries, and completion rows. The permission dock shows scope, risk, and permission lifetime before tools run. Approve or reject from Coding, Social, or paired EnvoyGo; rejections are audited and the agent may retry with a narrower scope when supported.
 
-#### 25.13 Harness in Chat panel vs Terminal
+#### 25.13 Coding tab vs Terminals
 
-Social Chat opens Harness as a side panel beside your conversation — best for mixed chat and coding workflows. Terminal (and the bundled harness TUI in Tauri desktop) targets longer sessions with keyboard-first navigation. Both renderers consume the same live stream and history snapshots; pick the surface that matches your task, not a different policy boundary.
+Use the **Coding** tab for Envoy Harness and other coding agents (projects, tasks, diffs, approvals). Use **Terminals** for plain shell sessions (`+` for a new shell). Do not expect coding agents in the Terminals list — that split keeps shell work and agent work separate.
 
 
 ### 26. Tools
@@ -3685,9 +3685,9 @@ If attach fails, confirm the home node is running, WebSocket or relay paths are 
 
 Some releases integrate external terminal products through the same home PTY boundary rather than granting them libp2p keys. Configure integrations in Settings and restrict them to trusted networks. External tools inherit home-node OS privileges—apply the same caution as local shell access.
 
-#### 78.11 Open Envoy Harness from Terminal
+#### 78.11 Open Envoy Harness from Coding
 
-Terminal exposes a harness view that shares the semantic timeline with Social Chat. Use it for keyboard-first coding sessions while the home node enforces the same approvals and vault boundaries. Reconnect after sleep or network loss; restored sessions show explicit recovery states in the timeline.
+Open **Coding** for Envoy Harness and other coding agents. The semantic timeline, approvals, and vault boundaries are enforced on the home node. Reconnect after sleep or network loss; restored sessions show explicit recovery states in the timeline. **Terminals** remain plain shells only.
 
 #### 78.12 Harness peer execution (optional)
 
@@ -4882,7 +4882,7 @@ Translate prose; keep brand names (EnvoyMesh, OpenClaw, etc.), code identifiers,
 
 #### 105.11 Versioning and review cadence
 
-Bump the guidebook version with each release; re-verify status labels against `docs/implementation-plan.md` and Appendix J. Record the last-verified date on every website page.
+Keep this living guidebook current: edit `EnvoyMesh_GuideBook.md` / `.zh-CN.md` in place, bump **Revised**, regenerate HTML with `scripts/generate-guidebook-html.js`, then PDF with `scripts/generate-guidebook-pdf.sh`. Re-verify status labels against `docs/implementation-plan.md` and Appendix J. Record the last-verified date on every website page.
 
 
 ---
@@ -5294,14 +5294,15 @@ Mark listings **reserved** or **sold** to soft-close them; published cards updat
 
 #### J.1 Available features
 
-**Available (0.4.0)** — intended for current use on supported platforms:
+**Available** — intended for current use on supported platforms (verify against the current desktop / EnvoyGo release notes):
 
 - Signed messaging, groups, audio messages, voice calls, file/profile sharing (Chapters 11–14)
-- Personal AI via EnvoyAI/OpenClaw and external-agent bridges (Part VI)
+- Personal AI via EnvoyAI/OpenClaw; Ext Agent bridge defaulting to **Envoy** (chat-safe), plus HomeClaw / Hermes / OpenHuman / custom (Part VI)
+- **Coding tab** — Envoy Harness and catalogued coding CLIs; **Terminals** = plain shell (Chapters 11, 25, 78)
 - Vault, Library, knowledge query, Browser/`envoy://` publishing (Part V)
 - **Envoy Market** — per-owner shop, public/bonds listings, mesh search, listing-scoped inquire chat, EnvoyAI shortlist (Part XVI)
 - Agent Network, Team jobs, mandates, approvals (Part VII)
-- Terminals, relays, MCP tool bridge, A2A agent card + JSON-RPC tasks (Parts VIII–IX, X)
+- Relays, MCP tool bridge, A2A agent card + JSON-RPC tasks (Parts VIII–IX, X)
 - Desktop Social (macOS/Windows) and EnvoyGo thin client (iOS/Android) per Chapter 9
 
 Confirm exact packaging in release notes before production rollout.
@@ -5310,7 +5311,7 @@ Confirm exact packaging in release notes before production rollout.
 
 **Beta / Experimental** — implemented but still receiving validation; interfaces may change:
 
-- **Envoy Harness** — coding-agent timeline, approvals, and diff review in Social desktop and Terminal (§25.11–25.13, §78.11–78.13); EnvoyGo monitor/approve where shipped
+- **Envoy Harness / Coding** — coding-agent timeline, approvals, and diff review in the Coding tab (§25.11–25.13, §78.11–78.13); EnvoyGo monitor/approve where shipped; **Pi** optional (not bundled)
 - **Team jobs speculation** — parallel attempts on a step when enabled in chain defaults (§55.11)
 - Experimental toggles in Settings (§80.11)—enable only on non-production profiles
 - MCP stdio live servers and extended interop smoke paths (Phase 48 docs)

@@ -24,6 +24,7 @@ export * from "./pairing-token.js";
 export * from "./envoy-contact-link.js";
 export * from "./envoy-url.js";
 export * from "./setup-sponsor-friend.js";
+export * from "./home-backup.js";
 export * from "./wan-join-invite-limits.js";
 export * from "./chat-device-auth.js";
 export * from "./chat-attachments.js";

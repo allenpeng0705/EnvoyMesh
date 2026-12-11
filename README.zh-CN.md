@@ -41,7 +41,7 @@ EnvoyMesh 定义了**一套基于 libp2p 的 mesh 协议**（家庭主节点之�
 **默认**主节点是独立桌面应用（macOS / Windows）。**无界面**主节点（LaunchAgent / 登录计划任务）仅给高级用户，可选。
 
 📖 **[快速入门指南](QuickStart.md)** — 几分钟即可上手运行。  
-📘 **[EnvoyMesh 完整指南 0.4.0](EnvoyMesh_GuideBook_0.4.0.zh-CN.md)**（[English](EnvoyMesh_GuideBook_0.4.0.md) · [HTML](sites/EnvoyMesh_GuideBook_0.4.0.zh-CN.html)）
+📘 **[EnvoyMesh 完整指南](EnvoyMesh_GuideBook.zh-CN.md)**（[English](EnvoyMesh_GuideBook.md) · [HTML](sites/EnvoyMesh_GuideBook.zh-CN.html) · [PDF](sites/EnvoyMesh_GuideBook.zh-CN.pdf) · [英文 HTML](sites/EnvoyMesh_GuideBook.html) · [英文 PDF](sites/EnvoyMesh_GuideBook.pdf)）— 持续更新（就地修订）
 
 ---
 
@@ -113,8 +113,8 @@ EnvoyMesh 定义了**一套基于 libp2p 的 mesh 协议**（家庭主节点之�
 
 ### AI 代理
 - **内置 AI（EnvoyAI / OpenClaw）** — 默认开启；随节点自动启动，端口 `:18789`。可访问 mesh（联系人、知识、聊天）。
-- **编程页（Coding）** — 项目、任务与编程代理集中在一处（见[编程（Coding）](#编程coding)）。内置 **Envoy Harness** 与 **Pi**；本机已安装时还可驱动 Claude Code、Codex、Cursor、OpenCode 等。
-- **外部代理桥接** — 连接 HomeClaw、Hermes、OpenHuman 或任何 HTTP 代理作为第二引擎。通过 Settings → AI → AI Engine 可选启用。
+- **编程页（Coding）** — 项目、任务与编程代理集中在一处（见[编程（Coding）](#编程coding)）。内置 **Envoy Harness**；本机已安装时还可驱动 Claude Code、Codex、Cursor、OpenCode、可选 **Pi** 等。
+- **外部代理桥接** — 内置 Ext Agent 默认为 **Envoy**（聊天安全）。可通过 Settings → AI → AI Engine 连接 HomeClaw、Hermes、OpenHuman 或任何 HTTP 代理。
 - **双引擎模式** — 仅内置、内置 + 外部、仅外部、无 AI。
 - **代理自主权** — 您的代理可以在安全规则内交友、搜索知识、执行任务。
 - **7 种语言界面** — English、简体中文、한국어、日本語、Français、Deutsch、Italiano。
@@ -212,7 +212,7 @@ EnvoyMesh **协作任务**（协议名：chains）让你的代理分解复杂工
 
 ### 移动与远程访问
 - **EnvoyGo（产品移动应用）** — Flutter 轻客户端，远程访问家庭节点：聊天、AI、终端、Browser、家庭网络、原生 WebRTC 语音通话。与 EnvoyDev Mobile 使用同一套家用电脑 ↔ 手机协议。[下载](#下载)。
-- **终端** — 聊天集成的远程 shell；桌面终端视图同时支持 Pi 与 Envoy Harness TUI。
+- **终端** — 聊天集成的远程 shell（`+` 新建会话）。编程代理在 **编程** 页，不在终端列表中。
 - **多设备身份** — 所有设备共享同一 owner ID。
 
 ### 家庭网络
@@ -229,14 +229,14 @@ EnvoyMesh **协作任务**（协议名：chains）让你的代理分解复杂工
 ### 它能做什么
 
 - **左侧项目，中间任务。** 将文件夹注册为项目，再在其下创建任务。每个任务有独立的代理、模型与对话记录。
-- **一个窗口，多种代理。** 内置 **Envoy Harness**（编程聊天 + 终端）与 **Pi**（终端 / Ext Agent）。本机已安装且就绪时，可驱动 Claude Code、Codex、GitHub Copilot、OpenCode、Cursor、DeepSeek 等。只装自己用的即可；在 **设置 → AI → 编程工具** 中查看就绪 / 未就绪。
+- **一个窗口，多种代理。** 内置 **Envoy Harness**（主编程代理）。本机已安装且就绪时，可驱动 Claude Code、Codex、GitHub Copilot、OpenCode、Cursor、DeepSeek、可选 **Pi** 等。只装自己用的即可；在 **设置 → AI → 编程工具** 中查看就绪 / 未就绪（Pi 在「可选」分组）。
 - **看见代理在做什么。** 实时对话含消息与工具调用；可关闭的 **变更** 面板展示文件差异。
 - **危险步骤前先审批。** 权限提示会说明范围，再执行工具。
 - **心跳与定时。** 对已有任务的周期性提示，或按 cron 新建任务并跑一次 — 与「协作任务」不是一回事。
 - **同伴审阅。** 从家节点邀请已建联联系人审阅某次编程任务。
-- **密钥留在代理侧。** EnvoyMesh 不代持您的模型密钥。外部 CLI 使用各自登录；Envoy / Pi 在未填模型时回退到 EnvoyMesh AI。
+- **密钥留在代理侧。** EnvoyMesh 不代持您的模型密钥。外部 CLI 使用各自登录；Envoy Harness / 可选 Pi 在未填模型时回退到 EnvoyMesh AI。
 
-编程代理**不能**访问 mesh 联系人或保险库知识 — 那仍由内置 OpenClaw（EnvoyAI）负责。从主导航打开编程页，或从终端页的编程快捷入口进入。
+编程代理**不能**访问 mesh 联系人或保险库知识 — 那仍由内置 OpenClaw（EnvoyAI）负责。从主导航打开 **编程** 页。普通 shell 仍在 **终端**。
 
 → 更完整的多智能体编程产品：**[EnvoyDev](https://www.envoymesh.cn/envoydev)**（[GitHub](https://github.com/allenpeng0705/EnvoyCoder)）。
 
@@ -1002,18 +1002,19 @@ EnvoyMesh/
 
 ## 当前状态
 
-**当前产品面：** Social（桌面，含 **编程** 页）+ **EnvoyGo**（手机）；**Envoy Harness** 负责编程聊天 / 终端，**Pi** 用于终端与 Ext Agent。同族应用：**[EnvoyDev](https://www.envoymesh.cn/envoydev)**（编程控制平面）、**[EnvoyHome](https://www.envoymesh.cn/envoyhome)**（家庭智能体）、**[Veda Notes](https://www.envoymesh.cn/veda-ai)**。动态中继名册（CN + US 社区枢纽）随桌面安装包种子分发。
+**当前产品面：** Social（桌面，含 **编程** 页）+ **EnvoyGo**（手机）。**Envoy Harness** 是内置编程代理，也是默认 Ext Agent（聊天安全）。**Pi** 为可选（在家用电脑安装 CLI；发行版桌面安装包不再捆绑）。同族应用：**[EnvoyDev](https://www.envoymesh.cn/envoydev)**（编程控制平面）、**[EnvoyHome](https://www.envoymesh.cn/envoyhome)**（家庭智能体）、**[Veda Notes](https://www.envoymesh.cn/veda-ai)**。动态中继名册（CN + US 社区枢纽）随桌面安装包种子分发。
 
-近期里程碑（完整列表见 [`docs/implementation-plan.md`](docs/implementation-plan.md)）：
+**当前桌面版本：** 见根目录 [`VERSION`](VERSION)（1.0.3+）。**EnvoyGo：** 见 [`apps/envoygo/pubspec.yaml`](apps/envoygo/pubspec.yaml)（1.9.2+）。
 
-- **Phase 31+** — EnvoyGo Flutter 轻客户端（产品移动端）
-- **Phase 42** — EnvoyGo 原生 WebRTC 语音
-- **Phase 44** — 知识库（笔记、敏感度、公共网格、Obsidian / MCP 插件）
-- **Phase 45** — Web 内容浏览（桌面 + EnvoyGo Browser）
-- **Phase 46** — 多中继舰队协调；**46E** 动态中继名册
-- **Phase 49** — Pi 本地编码助手（sidecar）
+近期里程碑（详见 [`docs/implementation-plan.md`](docs/implementation-plan.md) / [`docs/roadmap.md`](docs/roadmap.md)）：
+
+- **Phase EA** — Ext Agent 内置为 Envoy；Pi 可选 / 桌面包不再捆绑
+- **Phase 71** — Envoy Local Strata 引擎档位
+- **Phase 70** — Context Memory（可选）
 - **Phase 68** — 编程页（项目、任务、多 harness、变更面板、心跳 / 定时）
-- **编程代理 UX** — Envoy Harness = 编程聊天 + 终端；Pi = 终端 + Ext Agent；外部 CLI 见 设置 → AI → 编程工具
+- **Phase 49** — Pi 本地编码助手（运行时保留；打包改为可选）
+- **Phase 44–46** — 知识库、Browser、多中继 / 动态名册
+- **Phase 31+ / 42** — EnvoyGo 轻客户端；原生 WebRTC 语音
 
 更早的阶段（信任模式、Agent Network / 协作任务、舰队入职、终端、语音消息、家庭网络等）亦已发布 — 详见路线图。
 
@@ -1023,7 +1024,7 @@ EnvoyMesh/
 
 - **入门：** [**`QuickStart.md`**](QuickStart.md) — 安装、运行、移动、多机、桥接
 - **无界面主节点（高级）：** [docs/headless-home-node.md](docs/headless-home-node.md)
-- **终端用户指南：** [EnvoyMesh 完整指南 0.4.0](EnvoyMesh_GuideBook_0.4.0.zh-CN.md)（[English](EnvoyMesh_GuideBook_0.4.0.md) · [HTML](sites/EnvoyMesh_GuideBook_0.4.0.zh-CN.html)）
+- **终端用户指南：** [EnvoyMesh 完整指南](EnvoyMesh_GuideBook.zh-CN.md)（[English](EnvoyMesh_GuideBook.md) · [HTML](sites/EnvoyMesh_GuideBook.zh-CN.html) · [PDF](sites/EnvoyMesh_GuideBook.zh-CN.pdf)）
 - **下载 / 截图：** [官网](https://www.envoymesh.cn/) · [下载章节](#下载)
 - **核心概念：** [架构参考](AGENTS.md) · [高级设计](docs/high-level-design.md) · [安全模型](docs/security.md) · [两套协议](#两套协议) · [协议参考](docs/protocol-standard.md)
 - **AI 代理：** [桥接指南](docs/agent_bridge_guide.md) · [OpenClaw 设置](docs/openclaw-extension.md) · [AI Engine 配置](docs/agent-network-config.md)

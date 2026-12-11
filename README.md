@@ -41,7 +41,7 @@ Install **EnvoyMesh** on your computer (home node) and **EnvoyGo** on your phone
 The **default** home node is the standalone desktop app (macOS / Windows). A **headless** home node (LaunchAgent / logon task) is optional, for advanced operators only.
 
 📖 **[QuickStart.md](QuickStart.md)** — Get up and running in minutes.  
-📘 **[EnvoyMesh Guidebook 0.4.0](EnvoyMesh_GuideBook_0.4.0.md)** ([中文版](EnvoyMesh_GuideBook_0.4.0.zh-CN.md) · [HTML](sites/EnvoyMesh_GuideBook_0.4.0.html))
+📘 **[EnvoyMesh Guidebook](EnvoyMesh_GuideBook.md)** ([中文版](EnvoyMesh_GuideBook.zh-CN.md) · [HTML](sites/EnvoyMesh_GuideBook.html) · [PDF](sites/EnvoyMesh_GuideBook.pdf) · [中文 HTML](sites/EnvoyMesh_GuideBook.zh-CN.html) · [中文 PDF](sites/EnvoyMesh_GuideBook.zh-CN.pdf)) — living guide (updated in place)
 
 ---
 
@@ -113,8 +113,8 @@ Pair EnvoyGo to your home node via QR. Requires a running EnvoyMesh desktop inst
 
 ### AI Agent
 - **Built-in AI (EnvoyAI / OpenClaw)** — ships on by default; auto-starts with your node on port `:18789`. Mesh-aware (contacts, knowledge, chat).
-- **Coding tab** — projects, tasks, and coding agents in one place (see [Coding](#coding)). **Envoy Harness** and **Pi** are built in; Claude Code, Codex, Cursor, OpenCode, and more run when installed on the home computer.
-- **External Agent Bridge** — connect HomeClaw, Hermes, OpenHuman, or any HTTP agent as a second engine. Opt-in via Settings → AI → AI Engine.
+- **Coding tab** — projects, tasks, and coding agents in one place (see [Coding](#coding)). **Envoy Harness** is built in; Claude Code, Codex, Cursor, OpenCode, **Pi** (optional install), and more run when installed on the home computer.
+- **External Agent Bridge** — default built-in Ext Agent is **Envoy** (chat-safe). Connect HomeClaw, Hermes, OpenHuman, or any HTTP agent as another engine via Settings → AI → AI Engine.
 - **Two-engine modes** — run built-in only, built-in + external, external only, or none.
 - **Agent autonomy** — your agent can make friends, search knowledge, and execute tasks within your safety rules.
 - **7-language UI** — English, 简体中文, 한국어, 日本語, Français, Deutsch, Italiano.
@@ -143,7 +143,7 @@ Pair EnvoyGo to your home node via QR. Requires a running EnvoyMesh desktop inst
 
 ### Mobile & Remote Access
 - **EnvoyGo (product mobile app)** — Flutter thin client for remote access to your home node: chat, AI, terminals, Browser, family network, native WebRTC voice calls. Same home↔phone protocol as EnvoyDev Mobile. [Download](#download).
-- **Terminals** — chat-integrated remote shell; Pi and Envoy Harness TUIs on the desktop Terminal view.
+- **Terminals** — chat-integrated remote shell on the home computer (`+` for a new session). Coding agents live in the **Coding** tab, not the Terminals list.
 - **Multi-device identity** — same owner ID across all your devices.
 
 ### Family Network
@@ -160,14 +160,14 @@ The desktop Social app’s **Coding** tab is where you drive coding agents on yo
 ### What it is
 
 - **Projects on the left, tasks in the middle.** Register a folder as a project, then create tasks under it. Each task has its own agent, model, and transcript.
-- **One window, many agents.** Built-in **Envoy Harness** (coding chat + Terminal) and **Pi** (Terminal / Ext Agent). Catalogued CLIs — Claude Code, Codex, GitHub Copilot, OpenCode, Cursor, DeepSeek, and more — when they are installed and ready on this machine. Install only what you use; Coding probes Ready / Not ready under **Settings → AI → Coding tools**.
+- **One window, many agents.** Built-in **Envoy Harness** (primary Coding agent). Catalogued CLIs — Claude Code, Codex, GitHub Copilot, OpenCode, Cursor, DeepSeek, optional **Pi**, and more — when they are installed and ready on this machine. Install only what you use; Coding probes Ready / Not ready under **Settings → AI → Coding tools** (Pi is listed under Optional).
 - **See what the agent is doing.** Live transcript with messages, tool calls, and a closable **Changes** overlay for file diffs.
 - **Approve before risky steps.** Permission prompts show scope before tools run.
 - **Heartbeats and schedules.** Recurring prompts on existing tasks, or cron that creates a new task and runs once — not the same as Team jobs.
 - **Peer review.** Invite a bonded contact to review a coding task from your home node.
-- **Keys stay with the agent.** EnvoyMesh does not proxy your provider credentials. External CLIs keep their own login; Envoy / Pi fall back to EnvoyMesh AI when you leave the model empty.
+- **Keys stay with the agent.** EnvoyMesh does not proxy your provider credentials. External CLIs keep their own login; Envoy Harness / optional Pi fall back to EnvoyMesh AI when you leave the model empty.
 
-Coding agents do **not** get mesh contacts or vault knowledge — that stays with Built-in OpenClaw (EnvoyAI). Open Coding from the main nav, or from Terminals via the Coding shortcut.
+Coding agents do **not** get mesh contacts or vault knowledge — that stays with Built-in OpenClaw (EnvoyAI). Open **Coding** from the main nav. Plain shells stay under **Terminals**.
 
 → Full product for multi-agent coding workflows: **[EnvoyDev](https://www.envoymesh.cn/envoydev)** ([GitHub](https://github.com/allenpeng0705/EnvoyCoder)).
 
@@ -1014,18 +1014,19 @@ EnvoyMesh/
 
 ## Current Status
 
-**Active product surfaces:** Social (desktop, including the **Coding** tab) + **EnvoyGo** (mobile), with **Envoy Harness** for coding chat / Terminal and **Pi** for Terminal + Ext Agent. Family apps: **[EnvoyDev](https://www.envoymesh.cn/envoydev)** (coding control plane), **[EnvoyHome](https://www.envoymesh.cn/envoyhome)** (household agent), and **[Veda Notes](https://www.envoymesh.cn/veda-ai)**. Dynamic relay roster (CN + US community hubs) ships in the desktop package seed.
+**Active product surfaces:** Social (desktop, including the **Coding** tab) + **EnvoyGo** (mobile). **Envoy Harness** is the built-in Coding agent and the default Ext Agent (chat-safe). **Pi** is optional (install the CLI on the home computer; not bundled in release desktops). Family apps: **[EnvoyDev](https://www.envoymesh.cn/envoydev)** (coding control plane), **[EnvoyHome](https://www.envoymesh.cn/envoyhome)** (household agent), and **[Veda Notes](https://www.envoymesh.cn/veda-ai)**. Dynamic relay roster (CN + US community hubs) ships in the desktop package seed.
 
-Recent milestones (see [`docs/implementation-plan.md`](docs/implementation-plan.md) for the full list):
+**Current desktop version:** see root [`VERSION`](VERSION) (1.0.3+). **EnvoyGo:** see [`apps/envoygo/pubspec.yaml`](apps/envoygo/pubspec.yaml) (1.9.2+).
 
-- **Phase 31+** — EnvoyGo Flutter thin client (product mobile)
-- **Phase 42** — Native WebRTC voice on EnvoyGo
-- **Phase 44** — Knowledge base (notes, sensitivity, public mesh, Obsidian / MCP plugins)
-- **Phase 45** — Web content browsing (Browser on desktop + EnvoyGo)
-- **Phase 46** — Multi-relay fleet coordination; **46E** dynamic relay roster
-- **Phase 49** — Pi local coding agent (sidecar)
+Recent milestones (see [`docs/implementation-plan.md`](docs/implementation-plan.md) / [`docs/roadmap.md`](docs/roadmap.md)):
+
+- **Phase EA** — Envoy as built-in Ext Agent; Pi optional / unbundled from desktop packages
+- **Phase 71** — Envoy Local Strata engine tier (site CDN + Settings)
+- **Phase 70** — Context Memory (optional EnvoyAI memory)
 - **Phase 68** — Coding tab (projects, tasks, multi-harness, Changes overlay, heartbeats / schedules)
-- **Coding agents UX** — Envoy Harness = coding chat + Terminal; Pi = Terminal + Ext Agent; external CLIs via Settings → AI → Coding tools
+- **Phase 49** — Pi local coding agent (runtime retained; packaging now opt-in)
+- **Phase 44–46** — Knowledge base, Browser, multi-relay / dynamic roster
+- **Phase 31+ / 42** — EnvoyGo thin client; native WebRTC voice
 
 Earlier phases (trust modes, Agent Network / Team jobs, fleet onboarding, terminals, audio messages, family network, …) are also shipped — details in the roadmap.
 
@@ -1035,7 +1036,7 @@ Earlier phases (trust modes, Agent Network / Team jobs, fleet onboarding, termin
 
 - **Start here:** [**`QuickStart.md`**](QuickStart.md) — install, run, mobile, multi-machine, bridge
 - **Headless home node (advanced):** [docs/headless-home-node.md](docs/headless-home-node.md)
-- **End-user guidebook:** [EnvoyMesh Guidebook 0.4.0](EnvoyMesh_GuideBook_0.4.0.md) ([简体中文](EnvoyMesh_GuideBook_0.4.0.zh-CN.md) · [HTML](sites/EnvoyMesh_GuideBook_0.4.0.html))
+- **End-user guidebook:** [EnvoyMesh Guidebook](EnvoyMesh_GuideBook.md) ([简体中文](EnvoyMesh_GuideBook.zh-CN.md) · [HTML](sites/EnvoyMesh_GuideBook.html) · [PDF](sites/EnvoyMesh_GuideBook.pdf))
 - **Downloads / screenshots:** [Website](https://www.envoymesh.cn/) · [Download section](#download)
 - **Core concepts:** [Architecture reference](AGENTS.md) · [High-level design](docs/high-level-design.md) · [Security model](docs/security.md) · [Two protocols](#two-protocols) · [Protocol reference](docs/protocol-standard.md)
 - **AI Agent:** [Bridge guide](docs/agent_bridge_guide.md) · [OpenClaw setup](docs/openclaw-extension.md) · [AI Engine config](docs/agent-network-config.md)

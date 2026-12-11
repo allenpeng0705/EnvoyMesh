@@ -15,6 +15,9 @@
 
 import { spawn, type ChildProcess } from "node:child_process";
 
+/** Default per-probe HTTP timeout — see {@link HomeNodeLivenessWatchdogOptions.timeoutMs}. */
+export const DEFAULT_LIVENESS_PROBE_TIMEOUT_MS = 8_000;
+
 export interface HomeNodeLivenessWatchdogOptions {
   port: number;
   parentPid?: number;
@@ -32,7 +35,12 @@ export interface HomeNodeLivenessWatchdogOptions {
   graceMs?: number;
   /** Probe interval (default 10s). */
   intervalMs?: number;
-  /** Per-probe HTTP timeout (default 3s). */
+  /**
+   * Per-probe HTTP timeout (default 8s).
+   * Kept above brief dialQueue / libp2p contention spikes — a 3s budget was
+   * SIGKILL'ing healthy multi-hour nodes when dialQueue sat ~40–60 with
+   * eventLoopLag still near 0.
+   */
   timeoutMs?: number;
   /** Consecutive failures before SIGKILL (default 3). */
   maxFails?: number;
@@ -205,7 +213,7 @@ export function startHomeNodeLivenessWatchdog(
   const parentPid = options.parentPid ?? process.pid;
   const graceMs = options.graceMs ?? 90_000;
   const intervalMs = options.intervalMs ?? 10_000;
-  const timeoutMs = options.timeoutMs ?? 3_000;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_LIVENESS_PROBE_TIMEOUT_MS;
   const maxFails = options.maxFails ?? 3;
 
   const script = buildLivenessWatchdogScript({
