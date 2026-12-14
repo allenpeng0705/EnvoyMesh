@@ -22,9 +22,23 @@ import {
 } from "vitest";
 import type { EnvoyLocalStrataConfig, ModelProviderConfig } from "@envoymesh/api";
 import type { EnvoyLocalPlatform } from "../src/envoy-local-platform.js";
+import { detectEnvoyLocalHardware } from "../src/envoy-local-hw.js";
+import {
+  getEnvoyLocalStrataCatalogFamily,
+  resolveEnvoyLocalStrataLaunchSpec,
+} from "../src/envoy-local-strata-catalog.js";
 
 const TEST_PORT = 18793;
 const MAC_ARM: EnvoyLocalPlatform = { os: "darwin", arch: "arm64", accel: "metal" };
+
+function expectedLaunchSpec(catalogId: string) {
+  const base = getEnvoyLocalStrataCatalogFamily(catalogId);
+  if (!base) throw new Error(`missing catalog ${catalogId}`);
+  const hw = detectEnvoyLocalHardware(MAC_ARM);
+  const spec = resolveEnvoyLocalStrataLaunchSpec(catalogId, base.family, hw);
+  if (!spec) throw new Error(`no quant for ${catalogId}`);
+  return spec;
+}
 const itUnix = it.skipIf(process.platform === "win32");
 
 // Must be set before the modules under test load: the port is a module
@@ -194,16 +208,16 @@ exit 0
   describe("buildStrataLaunchArgs + parseStrataPlanBytes", () => {
     it("builds the launch argv with the pinned key and never --new-key", () => {
       const args = engine.buildStrataLaunchArgs({
-        family: "Qwen3.8-Flash-Next",
-        model: "Coder",
+        family: "coder",
+        model: "IQ1_M",
         dataDir: "/data",
         port: TEST_PORT,
         apiKey: "k".repeat(48),
       });
       expect(args).toEqual([
         "launch",
-        "--family", "Qwen3.8-Flash-Next",
-        "--model", "Coder",
+        "--family", "coder",
+        "--model", "IQ1_M",
         "--data-dir", "/data",
         "--port", String(TEST_PORT),
         "--access", "local",
@@ -216,14 +230,22 @@ exit 0
 
     it("builds plan and stop argv shapes", () => {
       const plan = engine.buildStrataLaunchArgs({
-        family: "Hy4-Flash",
+        family: "hy4-flash",
+        model: "SQ-64",
         dataDir: "/data",
         port: TEST_PORT,
         apiKey: "k",
         plan: true,
       });
       expect(plan).toEqual([
-        "launch", "--family", "Hy4-Flash", "--data-dir", "/data", "--plan",
+        "launch",
+        "--family",
+        "hy4-flash",
+        "--model",
+        "SQ-64",
+        "--data-dir",
+        "/data",
+        "--plan",
       ]);
       const stop = engine.buildStrataLaunchArgs({
         family: "unused",
@@ -312,9 +334,13 @@ exit 0
       expect(cfg.apiKey).toMatch(/^[0-9a-f]{48}$/);
 
       // The CLI saw the pinned key, never a rotation flag.
+      const ink = expectedLaunchSpec("inkling-2-mini");
+      expect(cfg.activeModelId).toBe(ink.model);
+
       const launchArgs = await readFile(join(markDir, "launch-args"), "utf8");
       expect(launchArgs).toContain(`--api-key ${cfg.apiKey}`);
-      expect(launchArgs).toContain("--family Inkling-2-Mini");
+      expect(launchArgs).toContain(`--family ${ink.family}`);
+      expect(launchArgs).toContain(`--model ${ink.model}`);
       expect(launchArgs).not.toContain("--new-key");
     });
 
@@ -452,8 +478,10 @@ exit 0
       expect(state.lastError).toBeNull();
       // The pre-existing key was reused, not regenerated.
       expect(cfg.apiKey).toBe("a".repeat(48));
+      const qwen = expectedLaunchSpec("qwen3.8-flash-next");
       const launchArgs = await readFile(join(markDir, "launch-args"), "utf8");
-      expect(launchArgs).toContain("--family Qwen3.8-Flash-Next");
+      expect(launchArgs).toContain(`--family ${qwen.family}`);
+      expect(launchArgs).toContain(`--model ${qwen.model}`);
     });
   });
 
@@ -536,16 +564,16 @@ exit 0
   describe("setEnvoyLocalStrataActiveModelViaRuntime", () => {
     it("persists the selection without launching anything", async () => {
       const status = await engine.setEnvoyLocalStrataActiveModelViaRuntime(
-        state, deps, { familyId: "qwen3.8-flash-next-coder", modelId: "Coder" },
+        state, deps, { familyId: "qwen3.8-flash-next-coder", modelId: "IQ1_M" },
       );
       expect(cfg.activeFamilyId).toBe("qwen3.8-flash-next-coder");
-      expect(cfg.activeModelId).toBe("Coder");
+      expect(cfg.activeModelId).toBe("IQ1_M");
       expect(state.launchPromise).toBeNull();
       expect(status.activeFamilyId).toBe("qwen3.8-flash-next-coder");
     });
 
     it("clears a stale variant when switching back to the base family", async () => {
-      cfg = { enabled: true, activeFamilyId: "qwen3.8-flash-next-coder", activeModelId: "Coder" };
+      cfg = { enabled: true, activeFamilyId: "qwen3.8-flash-next-coder", activeModelId: "IQ1_M" };
       await engine.setEnvoyLocalStrataActiveModelViaRuntime(
         state, deps, { familyId: "qwen3.8-flash-next" },
       );
@@ -691,10 +719,10 @@ exit 0
 
     it("falls back to the persisted selection while the engine is asleep", async () => {
       await startEngineServer([]);
-      cfg = { enabled: true, activeFamilyId: "qwen3.8-flash-next-coder", activeModelId: "Coder", apiKey: "e".repeat(48) };
+      cfg = { enabled: true, activeFamilyId: "qwen3.8-flash-next-coder", activeModelId: "IQ1_M", apiKey: "e".repeat(48) };
 
       await engine.registerEnvoyLocalStrataProviderViaRuntime(state, registerDeps());
-      expect(mp?.modelName).toBe("Coder");
+      expect(mp?.modelName).toBe("IQ1_M");
     });
 
     it("falls back to the family name when no variant is selected", async () => {
@@ -702,7 +730,7 @@ exit 0
       cfg = { enabled: true, activeFamilyId: "hy4-flash", apiKey: "e".repeat(48) };
 
       await engine.registerEnvoyLocalStrataProviderViaRuntime(state, registerDeps());
-      expect(mp?.modelName).toBe("Hy4-Flash");
+      expect(mp?.modelName).toBe("hy4-flash");
     });
 
     it("throws when no key is pinned yet", async () => {

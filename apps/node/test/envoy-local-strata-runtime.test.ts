@@ -131,14 +131,14 @@ describe("envoy-local-strata-runtime", () => {
       cfg = {
         enabled: true,
         activeFamilyId: "qwen3.8-flash-next",
-        activeModelId: "Coder",
+        activeModelId: "IQ1_M",
         downloadRegion: "cn",
       };
       const status = await getEnvoyLocalStrataStatusViaRuntime(state, deps);
       expect(status.enabled).toBe(true);
       expect(status.phase).toBe("idle");
       expect(status.activeFamilyId).toBe("qwen3.8-flash-next");
-      expect(status.activeModelId).toBe("Coder");
+      expect(status.activeModelId).toBe("IQ1_M");
       expect(status.downloadRegionPreference).toBe("cn");
       expect(status.downloadRegion).toBe("cn");
     });

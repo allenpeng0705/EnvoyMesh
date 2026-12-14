@@ -13,7 +13,6 @@ import { readdir, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type {
   DownloadEnvoyLocalStrataModelParams,
-  EnvoyLocalStrataCatalogFamily,
   EnvoyLocalStrataErrorKind,
   EnvoyLocalStrataStatus,
   SetEnvoyLocalStrataActiveModelParams,
@@ -28,8 +27,13 @@ import {
   resolveStrataCliPath,
   type StrataCliResult,
 } from "./envoy-local-strata-cli.js";
-import { getEnvoyLocalStrataCatalogFamily } from "./envoy-local-strata-catalog.js";
+import {
+  getEnvoyLocalStrataCatalogFamily,
+  resolveEnvoyLocalStrataLaunchSpec,
+  type EnvoyLocalStrataLaunchSpec,
+} from "./envoy-local-strata-catalog.js";
 import { envoyLocalStrataPlatformKey } from "./envoy-local-strata-manifest.js";
+import { detectEnvoyLocalHardware } from "./envoy-local-hw.js";
 import { detectEnvoyLocalPlatform } from "./envoy-local-platform.js";
 import {
   auditStrata,
@@ -330,16 +334,47 @@ async function resolveLaunchContext(
   };
 }
 
+function launchSpecForCatalogId(
+  catalogId: string,
+  platform = detectEnvoyLocalPlatform(),
+): EnvoyLocalStrataLaunchSpec {
+  const base = getEnvoyLocalStrataCatalogFamily(catalogId);
+  if (!base) {
+    throw new Error(`unknown Strata family: ${catalogId}`);
+  }
+  const hardware = detectEnvoyLocalHardware(platform);
+  const spec = resolveEnvoyLocalStrataLaunchSpec(
+    catalogId,
+    base.family,
+    hardware,
+  );
+  if (!spec) {
+    throw new Error(`no Strata quant for family: ${catalogId}`);
+  }
+  return spec;
+}
+
+/** Persisted Strata `--model` wins after install; else hardware tier pick. */
+function launchSpecForActivePack(
+  catalogId: string,
+  activeModelId: string | undefined,
+  platform = detectEnvoyLocalPlatform(),
+): EnvoyLocalStrataLaunchSpec {
+  const spec = launchSpecForCatalogId(catalogId, platform);
+  const quant = activeModelId?.trim();
+  return quant ? { ...spec, model: quant } : spec;
+}
+
 /** Disk pre-flight: planned size × headroom must fit (gate skips when plan is unknown). */
 async function checkDiskForPlan(
   ctx: LaunchContext,
-  family: EnvoyLocalStrataCatalogFamily,
+  launch: Pick<EnvoyLocalStrataLaunchSpec, "family" | "model">,
 ): Promise<void> {
   const planResult = await runStrataCli(
     ctx.cliPath,
     buildStrataLaunchArgs({
-      family: family.family,
-      ...(family.model ? { model: family.model } : {}),
+      family: launch.family,
+      model: launch.model,
       dataDir: ctx.dataDir,
       port: ctx.port,
       apiKey: ctx.apiKey,
@@ -464,14 +499,30 @@ function startDownloadDirPoll(
 async function runLaunch(
   state: EnvoyLocalStrataRuntimeState,
   deps: EnvoyLocalStrataRuntimeDeps,
-  family: EnvoyLocalStrataCatalogFamily,
+  catalogId: string,
   signal: AbortSignal,
+  opts?: { preferPersistedQuant?: boolean },
 ): Promise<void> {
+  const base = getEnvoyLocalStrataCatalogFamily(catalogId);
+  if (!base) {
+    throw new Error(`unknown Strata family: ${catalogId}`);
+  }
+  const platform = state.platform ?? detectEnvoyLocalPlatform();
+  const cfgBefore = await deps.loadEnvoyLocalStrataConfig();
+  const launch =
+    opts?.preferPersistedQuant === true
+      ? launchSpecForActivePack(
+          catalogId,
+          cfgBefore?.activeModelId,
+          platform,
+        )
+      : launchSpecForCatalogId(catalogId, platform);
+
   // Clicking Download IS the opt-in (same rule as install): persist enabled
   // up front so a later cancel lands on "idle", not a masked "disabled".
   await deps.saveEnvoyLocalStrataConfig({ enabled: true });
   const ctx = await resolveLaunchContext(state, deps);
-  await checkDiskForPlan(ctx, family);
+  await checkDiskForPlan(ctx, launch);
 
   const cfg = await deps.loadEnvoyLocalStrataConfig();
   const region = resolveEnvoyLocalDownloadRegion({
@@ -483,16 +534,16 @@ async function runLaunch(
   state.phase = "downloading-model";
   state.download = {
     phase: "downloading-model",
-    label: `Downloading ${family.label}`,
+    label: `Downloading ${base.label}`,
   };
-  const stopDirPoll = startDownloadDirPoll(state, ctx.dataDir, family.approxBytes);
+  const stopDirPoll = startDownloadDirPoll(state, ctx.dataDir, launch.approxBytes);
   let result: StrataCliResult;
   try {
     result = await runStrataCliStreaming(
       ctx.cliPath,
       buildStrataLaunchArgs({
-        family: family.family,
-        ...(family.model ? { model: family.model } : {}),
+        family: launch.family,
+        model: launch.model,
         dataDir: ctx.dataDir,
         port: ctx.port,
         apiKey: ctx.apiKey,
@@ -515,14 +566,14 @@ async function runLaunch(
 
   await deps.saveEnvoyLocalStrataConfig({
     enabled: true,
-    activeFamilyId: family.id,
-    ...(family.model ? { activeModelId: family.model } : {}),
+    activeFamilyId: catalogId,
+    activeModelId: launch.model,
     // The pack survived a full download+serve — boot start is allowed.
     packReady: true,
   });
 
   state.phase = "starting";
-  state.download = { phase: "starting", label: `Starting ${family.label}` };
+  state.download = { phase: "starting", label: `Starting ${base.label}` };
   await waitForEngineReady({
     endpoint: `http://127.0.0.1:${ctx.port}/v1`,
     apiKey: ctx.apiKey,
@@ -616,7 +667,7 @@ export async function downloadEnvoyLocalStrataModelViaRuntime(
     return getEnvoyLocalStrataStatusViaRuntime(state, deps);
   }
   makeEngineJob(state, deps, "download", family.label, (signal) =>
-    runLaunch(state, deps, family, signal),
+    runLaunch(state, deps, params.familyId, signal),
   );
   return getEnvoyLocalStrataStatusViaRuntime(state, deps);
 }
@@ -638,7 +689,7 @@ export async function startEnvoyLocalStrataViaRuntime(
     throw new Error(`unknown Strata family in config: ${familyId}`);
   }
   makeEngineJob(state, deps, "start", family.label, (signal) =>
-    runLaunch(state, deps, family, signal),
+    runLaunch(state, deps, familyId, signal, { preferPersistedQuant: true }),
   );
   return getEnvoyLocalStrataStatusViaRuntime(state, deps);
 }
@@ -877,9 +928,8 @@ export async function registerEnvoyLocalStrataProviderViaRuntime(
   if (!modelName) {
     modelName =
       cfg?.activeModelId?.trim() ||
-      (cfg?.activeFamilyId
-        ? getEnvoyLocalStrataCatalogFamily(cfg.activeFamilyId)?.family
-        : undefined);
+      cfg?.activeFamilyId?.trim() ||
+      undefined;
   }
   if (!modelName) {
     throw new Error("no active Strata family selected — download one first");

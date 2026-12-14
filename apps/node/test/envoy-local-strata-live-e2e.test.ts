@@ -20,7 +20,12 @@ import { engineRootFor } from "../src/engine-root.js";
 import { resolveStrataCliPath, runStrataCli } from "../src/envoy-local-strata-cli.js";
 import { envoyLocalStrataInstallDir } from "../src/envoy-local-strata-runtime.js";
 import { parseStrataPlanBytes } from "../src/envoy-local-strata-engine.js";
-import { ENVOY_LOCAL_STRATA_CATALOG } from "../src/envoy-local-strata-catalog.js";
+import {
+  ENVOY_LOCAL_STRATA_CATALOG,
+  resolveEnvoyLocalStrataLaunchSpec,
+} from "../src/envoy-local-strata-catalog.js";
+import { detectEnvoyLocalHardware } from "../src/envoy-local-hw.js";
+import { detectEnvoyLocalPlatform } from "../src/envoy-local-platform.js";
 
 const RUN = process.env.STRATA_E2E === "1";
 const profileDir =
@@ -47,13 +52,20 @@ describe.skipIf(!RUN || !cliPath)("strata live CLI probe (STRATA_E2E=1, installe
   });
 
   it("launch --plan returns an envelope with a readable download size", async () => {
-    const family = ENVOY_LOCAL_STRATA_CATALOG[0]!;
+    const base = ENVOY_LOCAL_STRATA_CATALOG[0]!;
+    const launch = resolveEnvoyLocalStrataLaunchSpec(
+      base.id,
+      base.family,
+      detectEnvoyLocalHardware(detectEnvoyLocalPlatform()),
+    )!;
     const result = await runStrataCli(
       cliPath!,
       [
         "launch",
         "--family",
-        family.family,
+        launch.family,
+        "--model",
+        launch.model,
         "--data-dir",
         join(installDir, "..", "strata-data"),
         "--plan",

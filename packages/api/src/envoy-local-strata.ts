@@ -186,9 +186,9 @@ export function normalizeEnvoyLocalStrataConfig(
 /** Catalog entry — one servable family (or family variant) from the design. */
 export interface EnvoyLocalStrataCatalogFamily {
   id: string;
-  /** Value passed to `strata launch --family`. */
+  /** Strata CLI `--family` id (`qwen`, `coder`, `inkling-2-mini`, …). */
   family: string;
-  /** Value passed to `strata launch --model`, when the family has variants. */
+  /** Strata CLI `--model` quant id for this machine (materialized catalog rows). */
   model?: string;
   label: string;
   /** Short description for Settings. */
