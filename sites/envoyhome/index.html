@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EnvoyHome — A self-hosted home agent on your own computer</title>
-  <meta name="description" content="EnvoyHome is a self-hosted, security-first home agent: chat, memory, a document knowledge base, static workflows, approvals, and optional Home Assistant / MQTT control — all running on your own computer. Desktop and phone are thin clients.">
+  <title>EnvoyHome — Household AI on your own computer</title>
+  <meta name="description" content="EnvoyHome is a private family assistant that runs on a Mac or PC at home. Chat from desktop or phone, approve sensitive actions, use your own documents, and optionally connect Home Assistant — no EnvoyHome cloud account.">
   <link rel="icon" type="image/png" href="screens/envoyhome-logo-128.png">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -167,6 +167,11 @@
     .intro-text { max-width: 780px; margin: 0 auto; color: var(--text-secondary); font-size: 1.05rem; line-height: 1.85; text-align: center; }
     .intro-text p + p { margin-top: 16px; }
     .intro-text strong { color: var(--text-primary); }
+    .hero-lede { max-width: 640px; margin: 16px auto 0; font-size: 1.12rem; line-height: 1.7; color: var(--text-secondary); }
+    .hero-outcomes { list-style: none; margin: 28px auto 32px; max-width: 520px; padding: 0; text-align: left; }
+    .hero-outcomes li { position: relative; padding-left: 1.75rem; margin-bottom: 12px; color: var(--text-secondary); line-height: 1.55; font-size: 1rem; }
+    .hero-outcomes li::before { content: "✓"; position: absolute; left: 0; color: var(--accent-cyan); font-weight: 700; }
+    .hero-outcomes strong { color: var(--text-primary); }
 
     /* Feature grid */
     .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
@@ -488,12 +493,14 @@
         EnvoyHome
       </a>
       <ul class="nav-links">
-        <li><a href="#overview">Overview</a></li>
-        <li><a href="#capabilities">Capabilities</a></li>
+        <li><a href="#everyday">What you get</a></li>
+        <li><a href="#overview">How it works</a></li>
+        <li><a href="#capabilities">Features</a></li>
         <li><a href="#product">Product</a></li>
         <li><a href="#memory">Memory</a></li>
         <li><a href="#home">Smart home</a></li>
         <li><a href="#security">Security</a></li>
+        <li><a href="#quick-start">Get started</a></li>
         <li><a href="#get-started">Download</a></li>
       </ul>
       <div class="nav-actions">
@@ -511,12 +518,14 @@
 
   <!-- Mobile Navigation Overlay -->
   <div class="mobile-nav-overlay" id="mobileNavOverlay">
-    <a href="#overview">Overview</a>
-    <a href="#capabilities">Capabilities</a>
+    <a href="#everyday">What you get</a>
+    <a href="#overview">How it works</a>
+    <a href="#capabilities">Features</a>
     <a href="#product">Product</a>
     <a href="#memory">Memory</a>
     <a href="#home">Smart home</a>
     <a href="#security">Security</a>
+    <a href="#quick-start">Get started</a>
     <a href="#get-started">Download</a>
     <a href="privacy.html">Privacy</a>
     <div class="mobile-nav-actions">
@@ -529,109 +538,123 @@
   <section class="hero">
     <div class="container hero-content">
       <img src="screens/envoyhome-logo.png" alt="EnvoyHome" class="hero-logo">
-      <div><span class="preview-badge">0.2.0 preview</span></div>
-      <h1>A home agent that lives on your computer</h1>
-      <p>EnvoyHome is a self-hosted, security-first home agent: chat, memory, a document knowledge base, static workflows, approvals, and optional smart-home control — all running on your own machine. Your desktop and phone are just windows onto it.</p>
-      <div class="agent-chips" aria-label="What EnvoyHome ships with">
-        <span class="agent-chip">Agent loop</span>
-        <span class="agent-chip">Workflows</span>
-        <span class="agent-chip">Memory L0–L7</span>
-        <span class="agent-chip">Doc KB</span>
+      <div><span class="preview-badge">Preview</span></div>
+      <h1>Your household AI — on a computer you own</h1>
+      <p class="hero-lede">EnvoyHome is a private assistant for your family. It runs on a Mac or PC at home. You chat from desktop or phone; your data and API keys stay on that machine — not on an EnvoyHome server.</p>
+      <ul class="hero-outcomes" aria-label="What EnvoyHome gives you">
+        <li><strong>Talk like a normal assistant</strong> — ask questions, search the web, work with your files, and pick reminders you confirm.</li>
+        <li><strong>You approve risky steps</strong> — locks, scripts, spending-adjacent actions, and smart-home changes show Allow / Deny first.</li>
+        <li><strong>Optional smart home</strong> — connect Home Assistant or MQTT later; EnvoyHome is not a hub replacement.</li>
+      </ul>
+      <div class="agent-chips" aria-label="Main areas">
+        <span class="agent-chip">Family chat</span>
+        <span class="agent-chip">Your documents</span>
+        <span class="agent-chip">Web search</span>
+        <span class="agent-chip">Reminders</span>
         <span class="agent-chip">Approvals</span>
-        <span class="agent-chip">Home Assistant</span>
-        <span class="agent-chip">MQTT</span>
-        <span class="agent-chip">Skills</span>
-        <span class="agent-chip">MCP</span>
-        <span class="agent-chip chip-more">Schedules</span>
+        <span class="agent-chip">Smart home (optional)</span>
       </div>
       <div class="nav-actions" style="justify-content: center;">
         <a href="#get-started" class="btn btn-primary">Download EnvoyHome</a>
-        <a href="https://github.com/allenpeng0705/EnvoyHome" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">View on GitHub</a>
+        <a href="#everyday" class="btn btn-secondary">See what you can do</a>
       </div>
-      <div class="hero-stats">
-        <div class="stat-item">
-          <div class="stat-value">8</div>
-          <div class="stat-label">Memory layers · L0–L7</div>
-        </div>
-        <div class="stat-item">
-          <div class="stat-value">6</div>
-          <div class="stat-label">First-party chat channels</div>
-        </div>
-        <div class="stat-item">
-          <div class="stat-value">2</div>
-          <div class="stat-label">Thin clients · desktop + phone</div>
-        </div>
-        <div class="stat-item">
-          <div class="stat-value">MIT</div>
-          <div class="stat-label">Open source · self-hosted</div>
-        </div>
-      </div>
-      <div class="hero-shot">
-        <img src="screens/envoyhome-architecture.svg" alt="EnvoyHome architecture — desktop and phone thin clients dial the home agent daemon over home.*; the core is envoy-harness, workflows, memory, approvals, and the tool catalogue; Home Assistant and MQTT hubs are optional" loading="eager">
-      </div>
-      <p class="figure-caption">Thin clients dial the home agent over <code>home.*</code>. The center is the agent loop, workflows, memory, and tools; hubs are optional.</p>
     </div>
   </section>
 
-  <!-- What is EnvoyHome -->
-  <section class="section" id="overview">
+  <!-- Everyday uses -->
+  <section class="section" id="everyday">
     <div class="container">
       <div class="section-header">
-        <h2>What is EnvoyHome?</h2>
-        <p>A household agent you own — not a cloud chatbot with a home-themed name.</p>
+        <h2>What you can do</h2>
+        <p>Real chores EnvoyHome is built for — no account with us, no subscription to EnvoyHome.</p>
       </div>
-      <div class="intro-text">
-        <p>EnvoyHome is the <strong>household agent</strong> in the EnvoyMesh apps family. The core is the <strong>agent loop itself</strong>: envoy-harness, static workflows, memory, approvals, and a rich tool catalogue the agent can use — files, web, browser, office documents, skills, schedules, MCP, and more.</p>
-        <p>The agent lives on the home computer. Keys, transcripts, sandboxes, and smart-home credentials stay there. Desktop and phone <strong>dial in</strong> over the <code>home.*</code> channel; they are windows, not brains.</p>
-        <p>Smart home is <strong>one tool surface</strong> among those capabilities — useful when you connect a hub, never the definition of the product. EnvoyHome enhances Home Assistant and MQTT with natural language, approvals, and workflows. It does not replace your hub, and it does not ship a social network.</p>
-      </div>
-
-      <div id="capabilities" style="scroll-margin-top: 80px;"></div>
-      <div class="features-grid" style="margin-top: 56px;">
+      <div class="features-grid">
         <div class="feature-card">
-          <div class="feature-icon blue">🏠</div>
-          <h3>The agent stays home</h3>
-          <p>Every chat, workflow, and scheduled turn runs through the home daemon. Thin clients reconnect to it — they never hold the model keys or run the loop.</p>
+          <div class="feature-icon blue">💬</div>
+          <h3>Chat from desktop or phone</h3>
+          <p>Install EnvoyHome on a home computer, pair the phone app once, and keep talking to the same household assistant from either screen.</p>
         </div>
         <div class="feature-card">
-          <div class="feature-icon cyan">🔁</div>
-          <h3>Workflows are not a second engine</h3>
-          <p>Static DAGs in a visual diagram or YAML, drafted from natural language. Workflow nodes call the same tools as chat, with the same approvals.</p>
+          <div class="feature-icon green">📚</div>
+          <h3>Ask about your own files</h3>
+          <p>Put PDFs and notes in your home knowledge folder. The assistant answers with citations from <em>your</em> library, kept on your machine.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon cyan">🔎</div>
+          <h3>Search the web from home</h3>
+          <p>Look up news, movies, or how-tos. Search runs on the home PC; replies can show whether the web step returned real hits.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon purple">⏰</div>
+          <h3>Reminders you confirm</h3>
+          <p>Say when something should happen in plain language. EnvoyHome proposes a time; you confirm before it is set.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon orange">🛡️</div>
+          <h3>Tap Allow on your phone</h3>
+          <p>When the assistant wants to run a sensitive tool, you get a clear approval card — on desktop or mobile — before anything happens.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon pink">🏠</div>
+          <h3>Talk to your hub (optional)</h3>
+          <p>Already use Home Assistant or MQTT? Bind devices and ask in plain language — with extra checks on locks, alarms, and similar.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="section" id="overview" style="background-color: #0a0d19;">
+    <div class="container">
+      <div class="section-header">
+        <h2>How is this different from ChatGPT in a browser?</h2>
+        <p>The brain stays at home. The apps are remote controls.</p>
+      </div>
+      <div class="intro-text">
+        <p><strong>One home computer runs the assistant.</strong> That is where conversations, memory, and optional smart-home credentials live. There is no EnvoyHome login and no company cloud holding your chats.</p>
+        <p><strong>Desktop and phone connect to that computer.</strong> They are not a second copy of the AI and they do not store your model API keys.</p>
+        <p><strong>You choose cloud AI, local AI, or a mix</strong> in Settings (popular providers or a local model on the home PC). Privacy Mode can force fully local answers and turn off cloud tools.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="section" id="capabilities">
+    <div class="container">
+      <div class="section-header">
+        <h2>What is under the hood (in plain terms)</h2>
+        <p>Power-user features, described without the jargon wall.</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon blue">🏠</div>
+          <h3>Stays on your hardware</h3>
+          <p>Open source (MIT). You install and update it. Family members use profiles; each profile keeps its own memory and files.</p>
         </div>
         <div class="feature-card">
           <div class="feature-icon purple">🛡️</div>
-          <h3>Approvals before consequences</h3>
-          <p>Durable pending approvals, a 600-second default TTL, fail-closed decisions, and grants bound to the resolved call — not a blanket “agent may do anything” switch.</p>
+          <h3>Permission prompts that stick</h3>
+          <p>Approvals wait for you with a clear timeout. “Allow once” does not silently become “allow forever” for dangerous home actions.</p>
         </div>
         <div class="feature-card">
           <div class="feature-icon green">🧠</div>
-          <h3>Memory that learns carefully</h3>
-          <p>Profile, standing notes, daily logs, episodic search, KnowYou, a document knowledge base, and skills — with PendingLearn gating the durable writes.</p>
+          <h3>Memory with guardrails</h3>
+          <p>The assistant can remember preferences and notes, but important long-term writes wait for your OK — not automatic silent edits.</p>
         </div>
         <div class="feature-card">
-          <div class="feature-icon orange">👨‍👩‍👧</div>
-          <h3>One agent, many people</h3>
-          <p>Household profiles share the agent but keep isolated memory, files, and policy. Phones pair to the house, and each device is bound to the accounts it may act for.</p>
+          <div class="feature-icon cyan">🔁</div>
+          <h3>Repeatable workflows</h3>
+          <p>Turn a multi-step habit into a workflow you can run again — same tools and same approval rules as chat.</p>
         </div>
         <div class="feature-card">
           <div class="feature-icon pink">🔀</div>
-          <h3>Cloud, local, or careful mix</h3>
-          <p>Bring an OpenAI-compatible or Anthropic-compatible provider, run llama.cpp locally, or connect Ollama. Privacy Mode forces local turns and can block smart-home egress.</p>
+          <h3>Cloud or local models</h3>
+          <p>Add keys for services you already use, or run a local model on the home PC. One routing setting applies household-wide when you pick “local only.”</p>
         </div>
         <div class="feature-card">
-          <div class="feature-icon cyan">🧰</div>
-          <h3>A real tool catalogue</h3>
-          <p>Files behind a path jail, web search and reading, a browser with form cards, office document import/export, skills, sessions, MCP servers, and optional HA/MQTT tools.</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon purple">🧩</div>
-          <h3>Skills pass a verify gate</h3>
-          <p>The on-disk format is a <code>SKILL.md</code> directory. Install from disk, a URL, or ClawHub — then verify capabilities before the skill can run. Agent-authored skills wait in PendingLearn.</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon green">⏰</div>
-          <h3>Schedules, heartbeat, standing orders</h3>
-          <p>Repeating or one-shot jobs, natural-language “when” proposals you confirm, a heartbeat for periodic review, and standing orders that survive restarts.</p>
+          <div class="feature-icon orange">👨‍👩‍👧</div>
+          <h3>Built for households</h3>
+          <p>Parents, kids, or roommates can each have a profile. Paired phones only act for accounts you bind.</p>
         </div>
       </div>
     </div>
@@ -641,29 +664,29 @@
   <section class="section" id="product" style="background-color: #0a0d19;">
     <div class="container">
       <div class="section-header">
-        <h2>A Settings-first product</h2>
-        <p>The desktop shell is where the household is configured, the agent is watched, and approvals are answered.</p>
+        <h2>See it on desktop</h2>
+        <p>Chat, connections, and household settings live in one desktop app — the control center for the computer that runs the assistant.</p>
       </div>
       <div class="shots-grid">
         <div class="shot-card featured">
           <img src="screens/desktop-workflows.png" alt="EnvoyHome desktop — Workflows with a sample DAG in the diagram editor" loading="lazy">
           <div class="shot-caption">
             <h4>Workflows</h4>
-            <p>Top-level Workflows (not buried under Skills). Build a DAG in the diagram or in YAML — same tool catalogue and approvals as chat.</p>
+            <p>Chain steps you might repeat — checklists, reports, or routines — with the same approval rules as everyday chat.</p>
           </div>
         </div>
         <div class="shot-card">
           <img src="screens/desktop-home-assistant.png" alt="EnvoyHome desktop — Connections → Home Assistant with demo hub, device binding, and safety options" loading="lazy">
           <div class="shot-caption">
             <h4>Connections → Home Assistant</h4>
-            <p>Connect a hub or start the bundled demo. Devices must be bound before the agent can use them; safety locks always ask first.</p>
+            <p>Link your hub or try the built-in demo. You choose which devices the assistant may touch; locks and alarms always ask first.</p>
           </div>
         </div>
         <div class="shot-card">
           <img src="screens/desktop-chat.png" alt="EnvoyHome desktop — Chats with the session rail, profile switcher, and inline approval surface" loading="lazy">
           <div class="shot-caption">
             <h4>Chats</h4>
-            <p>A session rail per profile, a composer for the home agent, and approvals shown inline — Allow, Deny, or narrow to this exact call.</p>
+            <p>Separate conversations per family member, with Allow / Deny shown right in the thread when something needs your OK.</p>
           </div>
         </div>
       </div>
@@ -675,14 +698,14 @@
   <section class="section" id="mobile">
     <div class="container">
       <div class="section-header">
-        <h2>Your home agent, from your phone</h2>
-        <p>The EnvoyHome Flutter preview for iOS and Android is a thin client for a daemon you run. Pair once, then chat, answer approvals, and manage the same home setup over your own connection.</p>
+        <h2>Your phone connects to home</h2>
+        <p>The iOS and Android app is a window into the assistant on your PC — not a standalone chatbot. Pair once with a QR code, then chat and approve from anywhere on your own network (or over SSH).</p>
       </div>
       <div class="features-grid mobile-features">
         <div class="feature-card">
           <div class="feature-icon blue">01</div>
-          <h3>Pair without a cloud account</h3>
-          <p>Scan the desktop QR, paste a pairing link, enter <code>host:port</code>, or connect over SSH. The phone dials your home daemon directly.</p>
+          <h3>Pair without signing up to us</h3>
+          <p>Scan the QR in desktop Settings, paste a link, or enter your home address. No EnvoyHome account required.</p>
         </div>
         <div class="feature-card">
           <div class="feature-icon purple">02</div>
@@ -691,8 +714,8 @@
         </div>
         <div class="feature-card">
           <div class="feature-icon cyan">03</div>
-          <h3>One household control plane</h3>
-          <p>Chat, a Schedules hub (Jobs · Scenes · Histories), and Settings mirror the desktop. LLM, Connections, Skills (packs), and System stay in one Settings hub.</p>
+          <h3>Same household settings</h3>
+          <p>Schedules, model choices, and connections match what you set on desktop — one home setup, two screens.</p>
         </div>
       </div>
       <div class="mobile-shots">
@@ -725,7 +748,7 @@
         </div>
       </div>
       <div class="callout">
-        <strong>Preview thin client (0.2.0).</strong> A reachable EnvoyHome daemon is required; the phone app is not a standalone cloud chatbot. The optional Home tab appears only when Home Assistant is configured and enabled. APNs / FCM push is optional (approvals and schedule notifies) and configured on the daemon. Download links and QR codes are available below; store availability varies by region.
+        <strong>You need a home computer running EnvoyHome.</strong> The phone app alone is not enough. Optional push notifications for approvals require setup on that home PC. Store availability varies by region.
       </div>
       <p class="figure-caption">Captured from the actual Flutter app on an iOS simulator. Click any phone screenshot to enlarge.</p>
     </div>
@@ -736,13 +759,13 @@
     <div class="container">
       <div class="split">
         <div class="split-copy">
-          <h3>Eight layers, one honest memory</h3>
-          <p>EnvoyHome does not treat “everything is memory” as a design. Each layer has a job, a budget, and an injection rule — so the agent can remember without quietly rewriting who you are.</p>
+          <h3>Remembers — without taking over</h3>
+          <p>EnvoyHome can keep profile notes, daily jots, and answers from your document folder. Big updates to what it “knows” about you wait for approval instead of happening in the background.</p>
           <ul>
-            <li><strong>Working memory</strong> is the session transcript, flushed before compaction rather than silently truncated.</li>
-            <li><strong>Standing memory</strong> is small and capped: profile facts, <code>MEMORY.md</code>, and the last two days of notes.</li>
-            <li><strong>Lookup memory</strong> is a tool: episodic search, KnowYou, and your document knowledge base with citations.</li>
-            <li><strong>Durable writes go through PendingLearn</strong> — you accept or reject the proposed diff before L1, L2, or a skill changes.</li>
+            <li><strong>Conversation history</strong> stays in your sessions on the home PC.</li>
+            <li><strong>Short-term notes</strong> are capped so old clutter does not drown new chat.</li>
+            <li><strong>Your files in <code>knowledge/</code></strong> are indexed at home and cited when the assistant uses them.</li>
+            <li><strong>You review lasting changes</strong> before they are saved to profile or long-term memory.</li>
           </ul>
         </div>
         <div>
@@ -792,7 +815,7 @@
         </div>
       </div>
       <div class="callout">
-        <strong>The document knowledge base is yours.</strong> Drop files under <code>knowledge/</code>; EnvoyHome indexes them per account in local SQLite and answers with citations. Hybrid search can use the Home embed engine on <code>:18793</code> — all on the home machine. Your documents are not uploaded to an EnvoyHome cloud, because there isn’t one.
+        <strong>Your document shelf.</strong> Add files under <code>knowledge/</code> on the home computer. The assistant searches them locally and can point to the passage it used. Nothing is uploaded to EnvoyHome — we do not run a document cloud.
       </div>
     </div>
   </section>
@@ -802,15 +825,14 @@
     <div class="container">
       <div class="split">
         <div class="split-copy">
-          <h3>Smart home, with a safety class</h3>
-          <p>Connect Home Assistant or an MQTT broker and the agent can read state and — with approval — call services. It integrates with your hub; it does not become one.</p>
+          <h3>Smart home (optional)</h3>
+          <p>Connect Home Assistant or MQTT when you are ready. EnvoyHome speaks natural language to gear you already own — it is not a replacement hub.</p>
           <ul>
-            <li><strong>Actuation is <code>admin</code></strong>, not a file write. Unattended turns need a matching grant; script, scene, and button indirection is denied by default.</li>
-            <li><strong>Safety-class calls never ride a grant.</strong> Locks, alarms, garage doors, gates, valves, unlisted MQTT topics, and anything marked <code>neverUnattended</code> ask every single time.</li>
-            <li><strong>Unknown means safety-class.</strong> A new domain, a vendor extension, or a topic you did not allow-list fails closed instead of guessing.</li>
-            <li><strong>Bind before control.</strong> Objects are registered by the authenticated hub and resolved through a chokepoint — never from a plugin-asserted id.</li>
+            <li><strong>You pick which devices</strong> the assistant may see or control.</li>
+            <li><strong>Locks, alarms, and similar</strong> always ask again — even if you allowed something else earlier.</li>
+            <li><strong>Unknown devices fail safe</strong> — the assistant will not guess on a mystery switch or topic.</li>
+            <li><strong>Preview:</strong> demo hubs help you try the flow; production setups follow our setup guides.</li>
           </ul>
-          <p style="margin-top: 18px; font-size: 0.9rem; color: var(--text-muted);">Preview posture: Home Assistant REST tools and MQTT publish work today, with bundled demo hubs for the full Chat → Approvals path. Live inbound event plumbing and a signed-off live household still follow the operator checklist.</p>
         </div>
         <div class="split-shot">
           <img src="screens/desktop-home-assistant.png" alt="EnvoyHome Connections — Home Assistant tab with demo hub, device type picker, always-ask option, and per-home bindings" loading="lazy">
@@ -819,50 +841,37 @@
     </div>
   </section>
 
-  <!-- Channels -->
-  <section class="section" id="channels">
+  <!-- Architecture (technical) -->
+  <section class="section" id="under-the-hood">
     <div class="container">
       <div class="section-header">
-        <h2>Reach it from where you already are</h2>
-        <p>The EnvoyMesh thin client is the primary path. First-party chat plugins cover six common platforms, and an HTTP hatch takes care of the rest.</p>
+        <h2>For builders: how the pieces connect</h2>
+        <p>Desktop and phone apps talk to one home program on your PC. That program holds memory, tools, and optional hub links.</p>
       </div>
-      <div class="channel-grid">
+      <div class="hero-shot" style="margin-top: 24px;">
+        <img src="screens/envoyhome-architecture.svg" alt="Diagram: desktop and phone connect to the EnvoyHome home program; optional Home Assistant and MQTT" loading="lazy">
+      </div>
+      <p class="figure-caption">Optional smart-home hubs plug in when you configure them. <a href="https://github.com/allenpeng0705/EnvoyHome" target="_blank" rel="noopener noreferrer">GitHub</a> has the full technical design.</p>
+    </div>
+  </section>
+
+  <!-- Channels -->
+  <section class="section" id="channels" style="background-color: #0a0d19;">
+    <div class="container">
+      <div class="section-header">
+        <h2>Also chat from messaging apps (preview)</h2>
+        <p>Desktop and phone are the main experience. Telegram, Slack, Discord, and others are optional extras — setup on the home PC.</p>
+      </div>
+      <div class="channel-grid" style="grid-template-columns: 1fr 1fr; max-width: 900px; margin: 0 auto;">
         <div class="channel-card">
-          <h4>EnvoyMesh thin clients <span class="channel-tag primary">Primary</span></h4>
-          <p>Desktop and phone dial the house directly over <code>home.*</code>, with full Settings and Chat. Pair once by QR, host:port, or SSH hop.</p>
+          <h4>Desktop + phone <span class="channel-tag primary">Recommended</span></h4>
+          <p>Full chat, settings, approvals, and schedules. Pair the phone once with a QR code from desktop Settings.</p>
         </div>
         <div class="channel-card">
-          <h4>Telegram <span class="channel-tag">Chat</span></h4>
-          <p>The reference bot plugin. Bind a sender to a household profile; replies stay on the same thread.</p>
-        </div>
-        <div class="channel-card">
-          <h4>Discord <span class="channel-tag">Chat</span></h4>
-          <p>DM-based chat through the official bot API. No guild-wide actuation.</p>
-        </div>
-        <div class="channel-card">
-          <h4>Slack <span class="channel-tag">Chat</span></h4>
-          <p>Socket Mode app with bot and app tokens. Direct messages only.</p>
-        </div>
-        <div class="channel-card">
-          <h4>Feishu / Lark <span class="channel-tag">Chat</span></h4>
-          <p>Long-connection events, p2p messages only — no public callback URL required.</p>
-        </div>
-        <div class="channel-card">
-          <h4>DingTalk <span class="channel-tag">Chat</span></h4>
-          <p>Stream Mode robot for 1:1 conversations.</p>
-        </div>
-        <div class="channel-card">
-          <h4>WeCom <span class="channel-tag">Chat</span></h4>
-          <p>WeChat Customer Service sync for 1:1 support threads.</p>
-        </div>
-        <div class="channel-card">
-          <h4>HTTP inbound hatch <span class="channel-tag">Escape hatch</span></h4>
-          <p>A minimal <code>/v1/inbound</code> endpoint for bots that never load as plugins.</p>
+          <h4>Messaging apps <span class="channel-tag">Preview</span></h4>
+          <p>Optional plugins on the home PC: Telegram, Discord, Slack, Feishu, DingTalk, WeCom. Setup guides ship with the app; we recommend desktop + phone first.</p>
         </div>
       </div>
-      <p class="figure-caption" style="max-width: 760px; margin-left: auto; margin-right: auto;">
-        Chat plugins ship with setup guides and a shared sender → profile link. Live bot verification is still in progress for the IM set — for preview use, the phone thin client is the primary path.
-      </p>
     </div>
   </section>
 
@@ -870,39 +879,29 @@
   <section class="section" id="security" style="background-color: #0a0d19;">
     <div class="container">
       <div class="section-header">
-        <h2>Security is the product, not a page</h2>
-        <p>Shared-home defaults: sandbox on, approvals durable, unknown things fail closed.</p>
+        <h2>Built for a shared home</h2>
+        <p>Defaults that assume kids, guests, and roommates — not a single trusted power user.</p>
       </div>
       <div class="security-grid">
         <div class="security-card">
           <div class="kicker">Identity</div>
-          <h4>No account, no cloud mailbox</h4>
-          <p>Identity is an Ed25519 key pair on your devices. There is no EnvoyHome sign-up, no email address, and no hosted transcript store to breach.</p>
+          <h4>No EnvoyHome account</h4>
+          <p>Pair your own devices with a QR code. We do not run a central inbox for your chats.</p>
         </div>
         <div class="security-card">
           <div class="kicker">Approvals</div>
-          <h4>Durable and fail-closed</h4>
-          <p>Pending approvals and grants are files per account. A restart keeps the question; a timeout resolves to deny; an unresolvable principal is denied.</p>
-        </div>
-        <div class="security-card">
-          <div class="kicker">Execution</div>
-          <h4>Path jail and risk tiers</h4>
-          <p>File tools resolve through one jail. Tools declare read, write, exec, network, admin, or sensitive — and can escalate, never de-escalate.</p>
+          <h4>You must answer</h4>
+          <p>Risky tools wait for Allow or Deny. If you do not answer in time, the default is refuse.</p>
         </div>
         <div class="security-card">
           <div class="kicker">Privacy</div>
           <h4>Privacy Mode</h4>
-          <p>A hard switch that forces local turns and refuses cloud tools. With smart-home egress blocking on, it also refuses actuation and event-source notifications.</p>
+          <p>Optional: keep answers on the home PC only and block cloud tools (and optionally smart-home outbound).</p>
         </div>
         <div class="security-card">
-          <div class="kicker">Accounts</div>
-          <h4>Household isolation</h4>
-          <p>Memory, transcripts, files, grants, and policy are keyed by account. A paired device may only act for the accounts it is bound to.</p>
-        </div>
-        <div class="security-card">
-          <div class="kicker">Smart home</div>
-          <h4>The physical world is different</h4>
-          <p>Actuation is <code>admin</code>. Camera, lock, and presence data is <code>sensitive</code> and forces local inference. Device state never becomes standing memory automatically.</p>
+          <div class="kicker">Family</div>
+          <h4>Separate profiles</h4>
+          <p>Each person’s memory and files stay separate. A phone only acts for accounts you bind to it.</p>
         </div>
       </div>
       <div style="text-align: center; margin-top: 40px;">
@@ -938,6 +937,42 @@
           <a href="https://www.envoymesh.cn/veda-ai" target="_blank" rel="noopener noreferrer" class="family-link">Visit envoymesh.cn/veda-ai →</a>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- Quick start -->
+  <section class="section" id="quick-start">
+    <div class="container">
+      <div class="section-header">
+        <h2>Start in three steps</h2>
+        <p>Plan on a Mac or PC that can stay at home — about fifteen minutes the first time.</p>
+      </div>
+      <div class="steps" style="max-width: 720px; margin: 0 auto 8px;">
+        <div class="step-row">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <h4>Install on the home computer</h4>
+            <p>Download the desktop app below (macOS or Windows). Open it and create a household profile — add a cloud AI key if you want, or set up a local model later.</p>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <h4>Pair your phone</h4>
+            <p>Install EnvoyHome from the App Store or Google Play. In desktop Settings, show the pairing QR; scan it with the phone app. No EnvoyHome sign-up.</p>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <h4>Chat and try an approval</h4>
+            <p>Send a message from desktop or mobile. If the assistant wants to run a sensitive tool, tap <strong>Allow</strong> or <strong>Deny</strong>. Add smart home or documents when you are ready.</p>
+          </div>
+        </div>
+      </div>
+      <p style="text-align: center; margin-top: 28px;">
+        <a href="#get-started" class="btn btn-primary">Go to downloads</a>
+      </p>
     </div>
   </section>
 
@@ -1010,8 +1045,8 @@
 env -u CI pnpm install
 pnpm -r build
 pnpm desktop:dev        <span class="cmt"># daemon build if missing, then Tauri dev</span></pre>
-        <p><code>desktop:dev</code> runs <code>./scripts/desktop-dev.sh</code>: it builds <code>packages/daemon/dist/bin/envoyhome-daemon.js</code> only when that file is missing, then starts <code>tauri:dev</code>. Tauri supervises the daemon once the binary exists. No provider config file is needed before launch — first-run Settings asks for a profile and a model provider (preset + key, or Local / Ollama).</p>
-        <p>Release installers: <code>./scripts/build-desktop.sh macos</code> → <code>release/envoyhome-desktop-0.2.0-macos-*.dmg</code> (Developer ID + notarization required; push credentials staged unless <code>REQUIRE_PUSH_CREDENTIALS=0</code>). Windows: <code>.\scripts\build-desktop.ps1</code> on a Windows host.</p>
+        <p><code>desktop:dev</code> runs <code>./scripts/desktop-dev.sh</code>: it builds <code>packages/daemon/dist/bin/envoyhome-daemon.js</code> only when that file is missing, then starts <code>tauri:dev</code>. Tauri supervises the daemon once the binary exists. No provider config file is needed before launch — first-run Settings asks for a profile and a model provider (cloud preset + key, or Local Model / Strata / Ollama), then Routing.</p>
+        <p>Release installers: <code>./scripts/build-desktop.sh macos</code> → <code>release/envoyhome-desktop.dmg</code> (versioned sibling under <code>release/</code> uses the repo <code>VERSION</code> file). Developer ID + notarization required; push credentials staged unless <code>REQUIRE_PUSH_CREDENTIALS=0</code>. Windows: <code>.\scripts\build-desktop.ps1</code> on a Windows host.</p>
       </div>
     </div>
   </section>

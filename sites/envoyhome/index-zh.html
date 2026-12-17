@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EnvoyHome — 运行在你自己电脑上的家庭智能体</title>
-  <meta name="description" content="EnvoyHome 是一个自托管、安全优先的家庭智能体：对话、记忆、文档知识库、静态工作流、审批，以及可选的 Home Assistant / MQTT 控制，全部运行在你自己的电脑上。桌面和手机只是轻客户端。">
+  <title>EnvoyHome — 在你自己电脑上的家庭 AI 助手</title>
+  <meta name="description" content="EnvoyHome 是跑在家用 Mac/PC 上的私人家庭助手：桌面或手机对话、敏感操作先审批、用自己的文档回答问题，还可选接 Home Assistant——无需 EnvoyHome 云账号。">
   <link rel="icon" type="image/png" href="screens/envoyhome-logo-128.png">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -167,6 +167,11 @@
     .intro-text { max-width: 780px; margin: 0 auto; color: var(--text-secondary); font-size: 1.05rem; line-height: 1.85; text-align: center; }
     .intro-text p + p { margin-top: 16px; }
     .intro-text strong { color: var(--text-primary); }
+    .hero-lede { max-width: 640px; margin: 16px auto 0; font-size: 1.12rem; line-height: 1.7; color: var(--text-secondary); }
+    .hero-outcomes { list-style: none; margin: 28px auto 32px; max-width: 520px; padding: 0; text-align: left; }
+    .hero-outcomes li { position: relative; padding-left: 1.75rem; margin-bottom: 12px; color: var(--text-secondary); line-height: 1.55; font-size: 1rem; }
+    .hero-outcomes li::before { content: "✓"; position: absolute; left: 0; color: var(--accent-cyan); font-weight: 700; }
+    .hero-outcomes strong { color: var(--text-primary); }
 
     /* Feature grid */
     .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
@@ -488,12 +493,14 @@
         EnvoyHome
       </a>
       <ul class="nav-links">
-        <li><a href="#overview">概览</a></li>
-        <li><a href="#capabilities">能力</a></li>
+        <li><a href="#everyday">能做什么</a></li>
+        <li><a href="#overview">怎么运作</a></li>
+        <li><a href="#capabilities">特点</a></li>
         <li><a href="#product">产品</a></li>
         <li><a href="#memory">记忆</a></li>
         <li><a href="#home">智能家居</a></li>
         <li><a href="#security">安全</a></li>
+        <li><a href="#quick-start">上手</a></li>
         <li><a href="#get-started">下载</a></li>
       </ul>
       <div class="nav-actions">
@@ -511,12 +518,14 @@
 
   <!-- Mobile Navigation Overlay -->
   <div class="mobile-nav-overlay" id="mobileNavOverlay">
-    <a href="#overview">概览</a>
-    <a href="#capabilities">能力</a>
+    <a href="#everyday">能做什么</a>
+    <a href="#overview">怎么运作</a>
+    <a href="#capabilities">特点</a>
     <a href="#product">产品</a>
     <a href="#memory">记忆</a>
     <a href="#home">智能家居</a>
     <a href="#security">安全</a>
+    <a href="#quick-start">上手</a>
     <a href="#get-started">下载</a>
     <a href="privacy-zh.html">隐私</a>
     <div class="mobile-nav-actions">
@@ -529,109 +538,123 @@
   <section class="hero">
     <div class="container hero-content">
       <img src="screens/envoyhome-logo.png" alt="EnvoyHome 标志" class="hero-logo">
-      <div><span class="preview-badge">0.2.0 预览</span></div>
-      <h1>一个住在你电脑里的家庭智能体</h1>
-      <p>EnvoyHome 是一个自托管、安全优先的家庭智能体：对话、记忆、文档知识库、静态工作流、审批，以及可选的智能家居控制——全部运行在你自己的机器上。桌面和手机只是望向它的窗口。</p>
-      <div class="agent-chips" aria-label="EnvoyHome 自带的能力">
-        <span class="agent-chip">智能体循环</span>
-        <span class="agent-chip">工作流</span>
-        <span class="agent-chip">记忆 L0–L7</span>
-        <span class="agent-chip">文档知识库</span>
+      <div><span class="preview-badge">预览</span></div>
+      <h1>属于你家的 AI 助手——在自己家的电脑上</h1>
+      <p class="hero-lede">EnvoyHome 是面向家庭的私人助手，安装在家的 Mac 或 PC 上。用桌面或手机聊天；对话和 API 密钥留在那台电脑里，不经过 EnvoyHome 的云端。</p>
+      <ul class="hero-outcomes" aria-label="EnvoyHome 能给你什么">
+        <li><strong>像日常助手一样对话</strong>——提问、搜网页、整理文件、用口语设置需要你确认的提醒。</li>
+        <li><strong>敏感步骤要你点头</strong>——门锁、脚本、智能家居控制等会先出现「允许 / 拒绝」。</li>
+        <li><strong>智能家居可选</strong>——以后再接 Home Assistant 或 MQTT；我们不是另一个智能家居中枢。</li>
+      </ul>
+      <div class="agent-chips" aria-label="主要能力">
+        <span class="agent-chip">家人对话</span>
+        <span class="agent-chip">你的文档</span>
+        <span class="agent-chip">网页搜索</span>
+        <span class="agent-chip">提醒</span>
         <span class="agent-chip">审批</span>
-        <span class="agent-chip">Home Assistant</span>
-        <span class="agent-chip">MQTT</span>
-        <span class="agent-chip">技能</span>
-        <span class="agent-chip">MCP</span>
-        <span class="agent-chip chip-more">计划任务</span>
+        <span class="agent-chip">智能家居（可选）</span>
       </div>
       <div class="nav-actions" style="justify-content: center;">
         <a href="#get-started" class="btn btn-primary">下载 EnvoyHome</a>
-        <a href="https://github.com/allenpeng0705/EnvoyHome" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">在 GitHub 查看</a>
+        <a href="#everyday" class="btn btn-secondary">看看能做什么</a>
       </div>
-      <div class="hero-stats">
-        <div class="stat-item">
-          <div class="stat-value">8</div>
-          <div class="stat-label">记忆分层 · L0–L7</div>
-        </div>
-        <div class="stat-item">
-          <div class="stat-value">6</div>
-          <div class="stat-label">第一方聊天渠道</div>
-        </div>
-        <div class="stat-item">
-          <div class="stat-value">2</div>
-          <div class="stat-label">轻客户端 · 桌面 + 手机</div>
-        </div>
-        <div class="stat-item">
-          <div class="stat-value">MIT</div>
-          <div class="stat-label">开源 · 自托管</div>
-        </div>
-      </div>
-      <div class="hero-shot">
-        <img src="screens/envoyhome-architecture-zh.svg" alt="EnvoyHome 架构——桌面与手机轻客户端通过 home.* 连接家庭智能体守护进程；核心是 envoy-harness、工作流、记忆、审批与工具目录；Home Assistant 与 MQTT hub 是可选的" loading="eager">
-      </div>
-      <p class="figure-caption">轻客户端通过 <code>home.*</code> 连接家庭智能体。中心是智能体循环、工作流、记忆与工具；hub 是可选的。</p>
     </div>
   </section>
 
-  <!-- What is EnvoyHome -->
-  <section class="section" id="overview">
+  <!-- Everyday uses -->
+  <section class="section" id="everyday">
     <div class="container">
       <div class="section-header">
-        <h2>EnvoyHome 是什么？</h2>
-        <p>一个属于你的家庭智能体——不是套了家庭外壳的云端聊天机器人。</p>
+        <h2>能做什么</h2>
+        <p>常见家务事场景——无需向我们注册，也没有 EnvoyHome 订阅费。</p>
       </div>
-      <div class="intro-text">
-        <p>EnvoyHome 是 EnvoyMesh 应用家族中的<strong>家庭智能体</strong>。核心就是<strong>智能体循环本身</strong>：envoy-harness、静态工作流、记忆、审批，以及一整套智能体可调用的工具——文件、网页、浏览器、办公文档、技能、计划任务、MCP 等等。</p>
-        <p>智能体住在家庭电脑上。密钥、会话记录、沙箱和智能家居凭据都留在那里。桌面和手机通过 <code>home.*</code> 通道<strong>接入</strong>；它们是窗口，不是大脑。</p>
-        <p>智能家居只是这些能力中的<strong>一个工具面</strong>——当你接入 hub 时有用，但从不定义这个产品。EnvoyHome 用自然语言、审批和工作流来增强 Home Assistant 与 MQTT；它不替代你的 hub，也不附带社交网络。</p>
-      </div>
-
-      <div id="capabilities" style="scroll-margin-top: 80px;"></div>
-      <div class="features-grid" style="margin-top: 56px;">
+      <div class="features-grid">
         <div class="feature-card">
-          <div class="feature-icon blue">🏠</div>
-          <h3>智能体留在家里</h3>
-          <p>每一次对话、工作流和计划任务都经过家庭守护进程。轻客户端只是重新连回来——它们从不持有模型密钥，也不运行智能体循环。</p>
+          <div class="feature-icon blue">💬</div>
+          <h3>桌面和手机都能聊</h3>
+          <p>在家用电脑上安装 EnvoyHome，手机扫一次码配对，两边都是同一个家庭助手。</p>
         </div>
         <div class="feature-card">
-          <div class="feature-icon cyan">🔁</div>
-          <h3>工作流不是第二套引擎</h3>
-          <p>用可视化图或 YAML 编写静态 DAG，也可以从自然语言起草。工作流节点调用与对话相同的工具，也走相同的审批。</p>
+          <div class="feature-icon green">📚</div>
+          <h3>问你自己资料库里的内容</h3>
+          <p>把 PDF、笔记放进家里的知识文件夹，助手根据<strong>你的</strong>文件回答，并可标明引用出处。</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon cyan">🔎</div>
+          <h3>从家里发起网页搜索</h3>
+          <p>查新闻、电影、教程等。搜索在家庭电脑上执行；回复可显示这次是否真的搜到网页。</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon purple">⏰</div>
+          <h3>口语说提醒，你来确认</h3>
+          <p>用自然语言说「什么时候提醒我行」。助手先提议时间，你确认后才写入计划。</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon orange">🛡️</div>
+          <h3>手机上点「允许」</h3>
+          <p>助手要执行敏感操作时，桌面或手机都会弹出清晰的审批卡片，再动手。</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon pink">🏠</div>
+          <h3>和现有智能家居说话（可选）</h3>
+          <p>已用 Home Assistant 或 MQTT？绑定设备后用口语控制——门锁、报警等额外从严。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="section" id="overview" style="background-color: #0a0d19;">
+    <div class="container">
+      <div class="section-header">
+        <h2>和浏览器里打开 ChatGPT 有什么不同？</h2>
+        <p>「大脑」留在家里；手机和应用是遥控器。</p>
+      </div>
+      <div class="intro-text">
+        <p><strong>一台家用电脑运行助手。</strong>对话、记忆和（可选）智能家居凭据都在那里。没有 EnvoyHome 登录，也没有一家公司托管你的聊天记录。</p>
+        <p><strong>桌面和手机连到这台电脑。</strong>它们不是第二个 AI，也不保存你的模型 API 密钥。</p>
+        <p><strong>云端、本地或混合</strong>在设置里选（常用云服务商的密钥，或在家用 PC 上跑本地模型）。隐私模式可强制全部本地，并关闭云端工具。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="section" id="capabilities">
+    <div class="container">
+      <div class="section-header">
+        <h2>更多能力（通俗说法）</h2>
+        <p>给爱折腾的人准备的实力，不用先看一堆术语。</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon blue">🏠</div>
+          <h3>装在你自己的机器上</h3>
+          <p>开源（MIT），自己安装升级。家人各用档案，记忆和文件按人分开。</p>
         </div>
         <div class="feature-card">
           <div class="feature-icon purple">🛡️</div>
-          <h3>先审批，再产生后果</h3>
-          <p>持久化的待审批、默认 600 秒 TTL、失败即拒绝，以及绑定到已解析调用的授权——而不是一个“智能体可以做任何事”的总开关。</p>
+          <h3>权限问清楚</h3>
+          <p>审批会等你回复，超时默认拒绝。「只这一次」不会悄悄变成门锁永远敞开。</p>
         </div>
         <div class="feature-card">
           <div class="feature-icon green">🧠</div>
-          <h3>谨慎学习的记忆</h3>
-          <p>档案、常驻笔记、每日记录、情景检索、KnowYou、文档知识库与技能——持久写入由 PendingLearn 把关。</p>
+          <h3>会记，但不乱改</h3>
+          <p>能记偏好和笔记；重要的长期写入要你确认，不会悄悄改档案。</p>
         </div>
         <div class="feature-card">
-          <div class="feature-icon orange">👨‍👩‍👧</div>
-          <h3>一个智能体，多位家人</h3>
-          <p>家庭档案共享同一个智能体，但记忆、文件与策略彼此隔离。手机配对到家庭，每台设备只被允许代表它绑定的账户。</p>
+          <div class="feature-icon cyan">🔁</div>
+          <h3>可重复的多步流程</h3>
+          <p>把常做的几步收成工作流，规则和对话一样要审批。</p>
         </div>
         <div class="feature-card">
           <div class="feature-icon pink">🔀</div>
-          <h3>云端、本地，或谨慎混用</h3>
-          <p>接入 OpenAI 兼容或 Anthropic 兼容的提供商，本地运行 llama.cpp，或连接 Ollama。隐私模式会强制本地推理，并可阻断智能家居出网。</p>
+          <h3>云端或本地模型</h3>
+          <p>填你已有服务的密钥，或在家庭 PC 跑本地模型。选「仅本地」时全家一起走本地路由。</p>
         </div>
         <div class="feature-card">
-          <div class="feature-icon cyan">🧰</div>
-          <h3>真正的工具目录</h3>
-          <p>路径沙箱内的文件工具、网页搜索与阅读、带表单卡片的浏览器、办公文档导入导出、技能、会话、MCP 服务器，以及可选的 HA/MQTT 工具。</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon purple">🧩</div>
-          <h3>技能先验证，再运行</h3>
-          <p>磁盘上的格式是一个 <code>SKILL.md</code> 目录。可从磁盘、URL 或 ClawHub 安装——启用前先验证能力。智能体自己写的技能只能进入 PendingLearn。</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon green">⏰</div>
-          <h3>计划任务、心跳、常驻指令</h3>
-          <p>重复或一次性任务，用自然语言描述“什么时候”并由你确认；心跳用于周期性回顾；常驻指令在重启后仍然存在。</p>
+          <div class="feature-icon orange">👨‍👩‍👧</div>
+          <h3>为多口人设计</h3>
+          <p>父母、孩子、室友可有不同档案；配对的手机只能操作你允许的身份。</p>
         </div>
       </div>
     </div>
@@ -641,15 +664,15 @@
   <section class="section" id="product" style="background-color: #0a0d19;">
     <div class="container">
       <div class="section-header">
-        <h2>一个以设置为中心的产品</h2>
-        <p>桌面外壳是你配置家庭、观察智能体、回答审批的地方。</p>
+        <h2>桌面上的样子</h2>
+        <p>对话、连接和家用设置集中在一个桌面应用里——运行助手的那台电脑的总控制台。</p>
       </div>
       <div class="shots-grid">
         <div class="shot-card featured">
           <img src="screens/desktop-workflows.png" alt="EnvoyHome 桌面端——工作流，图编辑器中有一个示例 DAG" loading="lazy">
           <div class="shot-caption">
             <h4>工作流</h4>
-            <p>顶层「工作流」（不再藏在技能下）。在图中或 YAML 里搭建 DAG——与对话共用同一套工具目录与审批。</p>
+            <p>把常做的几步收成流程——清单、报表或习惯——审批规则和日常对话一样。</p>
           </div>
         </div>
         <div class="shot-card">
@@ -663,7 +686,7 @@
           <img src="screens/desktop-chat.png" alt="EnvoyHome 桌面端——对话页，包含会话栏、档案切换与内联审批" loading="lazy">
           <div class="shot-caption">
             <h4>对话</h4>
-            <p>每个档案一条会话栏、一个面向家庭智能体的输入框，以及内联显示的原生审批——允许、拒绝，或只放行这一次调用。</p>
+            <p>每位家人单独会话；需要许可时，对话里直接出现「允许 / 拒绝」。</p>
           </div>
         </div>
       </div>
@@ -675,14 +698,14 @@
   <section class="section" id="mobile">
     <div class="container">
       <div class="section-header">
-        <h2>把手机变成家庭智能体的窗口</h2>
-        <p>EnvoyHome 的 iOS / Android Flutter 预览版是连接你自己守护进程的轻客户端。配对一次，即可通过自己的家庭连接对话、处理审批并管理同一套家庭设置。</p>
+        <h2>手机连回家里</h2>
+        <p>iOS / Android 应用是家用电脑上助手的窗口——不是独立聊天 App。扫一次码配对，即可在自家网络里聊天、审批（也可经 SSH）。</p>
       </div>
       <div class="features-grid mobile-features">
         <div class="feature-card">
           <div class="feature-icon blue">01</div>
-          <h3>无需云端账户即可配对</h3>
-          <p>扫描桌面二维码、粘贴配对链接、输入 <code>host:port</code>，或通过 SSH 连接。手机直接接入你的家庭守护进程。</p>
+          <h3>不用向我们注册</h3>
+          <p>在桌面设置里扫二维码、粘贴链接或输入家里地址即可。不需要 EnvoyHome 账号。</p>
         </div>
         <div class="feature-card">
           <div class="feature-icon purple">02</div>
@@ -691,8 +714,8 @@
         </div>
         <div class="feature-card">
           <div class="feature-icon cyan">03</div>
-          <h3>同一家庭，同一控制面</h3>
-          <p>对话、计划任务中心（任务 · 场景 · 历史）与设置镜像桌面端。LLM、连接、技能（技能包）和系统集中在同一个设置中心。</p>
+          <h3>和桌面同一套设置</h3>
+          <p>计划任务、模型和连接与桌面一致——一个家，两块屏幕。</p>
         </div>
       </div>
       <div class="mobile-shots">
@@ -725,7 +748,7 @@
         </div>
       </div>
       <div class="callout">
-        <strong>预览版轻客户端（0.2.0）。</strong>需要可访问的 EnvoyHome 守护进程；手机应用不是独立的云端聊天机器人。只有配置并启用 Home Assistant 后才会显示可选的 Home 标签。APNs / FCM 推送为可选项（审批与计划任务提醒），在守护进程上配置。下方提供下载链接与二维码；商店可用性因地区而异。
+        <strong>需要一台运行 EnvoyHome 的家用电脑。</strong>只有手机不够。审批推送等要在那台电脑上配置。商店上架因地区而异。
       </div>
       <p class="figure-caption">截图取自 iOS 模拟器中运行的真实 Flutter 应用。点击任意手机截图可放大。</p>
     </div>
@@ -736,13 +759,13 @@
     <div class="container">
       <div class="split">
         <div class="split-copy">
-          <h3>八个分层，一份诚实的记忆</h3>
-          <p>EnvoyHome 不把“一切都是记忆”当作设计。每一层都有明确职责、预算和注入规则——这样智能体可以记住事情，而不会悄悄改写你是谁。</p>
+          <h3>会记住——但不会擅自改写你</h3>
+          <p>助手可以记偏好、日记和你放进知识夹的文档。重要的长期记忆要你确认，不会在后台悄悄改档案。</p>
           <ul>
-            <li><strong>工作记忆</strong>是会话记录，在压缩前先落盘，而不是静默截断。</li>
-            <li><strong>常驻记忆</strong>很小且有上限：档案事实、<code>MEMORY.md</code>，以及最近两天的笔记。</li>
-            <li><strong>检索记忆</strong>是一个工具：情景搜索、KnowYou，以及带引用的文档知识库。</li>
-            <li><strong>持久写入经过 PendingLearn</strong>——你先接受或拒绝提议的差异，L1、L2 或技能才会改变。</li>
+            <li><strong>聊天记录</strong>保存在家用电脑上的会话里。</li>
+            <li><strong>短期笔记有上限</strong>，避免旧内容淹没新对话。</li>
+            <li><strong><code>knowledge/</code> 里的文件</strong>在家索引，回答时可引用出处。</li>
+            <li><strong>长期变更要你过目</strong>，再写入档案或长期记忆。</li>
           </ul>
         </div>
         <div>
@@ -792,7 +815,7 @@
         </div>
       </div>
       <div class="callout">
-        <strong>文档知识库属于你。</strong>把文件放进 <code>knowledge/</code>；EnvoyHome 会在本地 SQLite 中按账户建立索引，并带引用地回答。混合检索可以使用 <code>:18793</code> 上的 Home embed 引擎——全部在家庭机器上完成。你的文档不会被上传到 EnvoyHome 云端，因为根本没有这样的云。
+        <strong>你的资料架。</strong>文件放在家用电脑的 <code>knowledge/</code> 文件夹，助手本地检索并标明引用。不会上传到 EnvoyHome——我们没有文档云。
       </div>
     </div>
   </section>
@@ -802,15 +825,14 @@
     <div class="container">
       <div class="split">
         <div class="split-copy">
-          <h3>智能家居，带有安全等级</h3>
-          <p>接入 Home Assistant 或 MQTT broker，智能体就能读取状态，并在获得批准后调用服务。它与你现有的 hub 集成；不会变成另一个 hub。</p>
+          <h3>智能家居（可选）</h3>
+          <p>准备好再接 Home Assistant 或 MQTT。用口语控制你已有的设备——不替代现有中枢。</p>
           <ul>
-            <li><strong>设备动作是 <code>admin</code></strong>，不是写文件。无人值守的回合需要匹配的授权；脚本、场景和按钮的间接调用默认拒绝。</li>
-            <li><strong>安全等级调用永远不能靠授权放行。</strong>门锁、报警器、车库门、大门、阀门、未列入白名单的 MQTT 主题，以及任何标记为 <code>neverUnattended</code> 的对象，每次都要询问。</li>
-            <li><strong>未知即安全等级。</strong>新域名、厂商扩展或你没有加入允许列表的主题，会直接失败而不是猜测。</li>
-            <li><strong>先绑定，再控制。</strong>对象由已认证的 hub 注册，并通过统一入口解析——绝不相信插件自称的 id。</li>
+            <li><strong>你选哪些设备</strong>可以给助手看或操作。</li>
+            <li><strong>门锁、报警等</strong>每次都会再问，即使别处点过允许。</li>
+            <li><strong>不认识的设备默认不动</strong>，不会瞎猜。</li>
+            <li><strong>预览阶段</strong>可用演示 hub 体验；正式家用请看设置指南。</li>
           </ul>
-          <p style="margin-top: 18px; font-size: 0.9rem; color: var(--text-muted);">预览状态：Home Assistant REST 工具与 MQTT 发布今天已经可用，并附带演示 hub，可走完“对话 → 审批”的完整路径。实时入站事件管道与真实家庭的正式验收，仍需按运维清单执行。</p>
         </div>
         <div class="split-shot">
           <img src="screens/desktop-home-assistant.png" alt="EnvoyHome 连接页——Home Assistant 标签，包含演示 hub、设备类型选择、始终询问选项与按家庭绑定" loading="lazy">
@@ -819,50 +841,37 @@
     </div>
   </section>
 
-  <!-- Channels -->
-  <section class="section" id="channels">
+  <!-- Architecture (technical) -->
+  <section class="section" id="under-the-hood">
     <div class="container">
       <div class="section-header">
-        <h2>从你已经在用的地方找到它</h2>
-        <p>EnvoyMesh 轻客户端是主路径。第一方聊天插件覆盖六个常用平台，HTTP 入口负责其余场景。</p>
+        <h2>给开发者：各部分如何连接</h2>
+        <p>桌面和手机应用连到家用电脑上的一套程序；记忆、工具和可选 hub 都在那里。</p>
       </div>
-      <div class="channel-grid">
+      <div class="hero-shot" style="margin-top: 24px;">
+        <img src="screens/envoyhome-architecture-zh.svg" alt="示意图：桌面与手机连接家用电脑上的 EnvoyHome；可选 Home Assistant 与 MQTT" loading="lazy">
+      </div>
+      <p class="figure-caption">智能家居 hub 在配置后才接入。<a href="https://github.com/allenpeng0705/EnvoyHome" target="_blank" rel="noopener noreferrer">GitHub</a> 有完整技术设计。</p>
+    </div>
+  </section>
+
+  <!-- Channels -->
+  <section class="section" id="channels" style="background-color: #0a0d19;">
+    <div class="container">
+      <div class="section-header">
+        <h2>也可从聊天软件使用（预览）</h2>
+        <p>桌面和手机是主推体验。Telegram、Slack、Discord 等需在家庭电脑上配置。</p>
+      </div>
+      <div class="channel-grid" style="grid-template-columns: 1fr 1fr; max-width: 900px; margin: 0 auto;">
         <div class="channel-card">
-          <h4>EnvoyMesh 轻客户端 <span class="channel-tag primary">主路径</span></h4>
-          <p>桌面和手机通过 <code>home.*</code> 直连家庭，拥有完整的设置与对话。扫描二维码、输入 host:port 或经 SSH 跳板配对一次即可。</p>
+          <h4>桌面 + 手机 <span class="channel-tag primary">推荐</span></h4>
+          <p>完整对话、设置、审批与计划任务。在桌面设置里出示配对二维码，用手机扫一次即可。</p>
         </div>
         <div class="channel-card">
-          <h4>Telegram <span class="channel-tag">聊天</span></h4>
-          <p>参考实现的机器人插件。把发送者绑定到家庭档案，回复留在同一线程。</p>
-        </div>
-        <div class="channel-card">
-          <h4>Discord <span class="channel-tag">聊天</span></h4>
-          <p>通过官方 Bot API 的私信对话。不会在整个服务器范围内执行设备动作。</p>
-        </div>
-        <div class="channel-card">
-          <h4>Slack <span class="channel-tag">聊天</span></h4>
-          <p>Socket Mode 应用，使用 bot 与 app token。仅支持私信。</p>
-        </div>
-        <div class="channel-card">
-          <h4>飞书 / Lark <span class="channel-tag">聊天</span></h4>
-          <p>长连接事件，仅处理 p2p 消息——不需要公网回调地址。</p>
-        </div>
-        <div class="channel-card">
-          <h4>钉钉 <span class="channel-tag">聊天</span></h4>
-          <p>Stream Mode 机器人，用于一对一对话。</p>
-        </div>
-        <div class="channel-card">
-          <h4>企业微信 <span class="channel-tag">聊天</span></h4>
-          <p>微信客服同步，用于一对一的沟通线程。</p>
-        </div>
-        <div class="channel-card">
-          <h4>HTTP 入站入口 <span class="channel-tag">兜底</span></h4>
-          <p>一个极简的 <code>/v1/inbound</code> 端点，接住那些永远不会以插件形式加载的机器人。</p>
+          <h4>聊天软件 <span class="channel-tag">预览</span></h4>
+          <p>在家用电脑上可选配置：Telegram、Discord、Slack、飞书、钉钉、企业微信。建议先用桌面 + 手机。</p>
         </div>
       </div>
-      <p class="figure-caption" style="max-width: 760px; margin-left: auto; margin-right: auto;">
-        聊天插件附带配置指南和统一的“发送者 → 档案”绑定。IM 渠道的机器人实机验证仍在进行中——预览阶段请优先使用手机轻客户端。
-      </p>
     </div>
   </section>
 
@@ -870,39 +879,29 @@
   <section class="section" id="security" style="background-color: #0a0d19;">
     <div class="container">
       <div class="section-header">
-        <h2>安全是产品本身，不是一个页面</h2>
-        <p>共享家庭的默认值：沙箱开启、审批持久化、未知即拒绝。</p>
+        <h2>为多人同住的家设计</h2>
+        <p>默认假设有孩子、客人和室友——不是只有一个绝对信任的管理员。</p>
       </div>
       <div class="security-grid">
         <div class="security-card">
           <div class="kicker">身份</div>
-          <h4>没有账户，没有云端信箱</h4>
-          <p>身份就是设备上的一对 Ed25519 密钥。没有 EnvoyHome 注册、没有邮箱，也没有可被攻破的托管会话库。</p>
+          <h4>不用 EnvoyHome 账号</h4>
+          <p>用二维码配对你自己的设备。我们不托管你的聊天记录中心库。</p>
         </div>
         <div class="security-card">
           <div class="kicker">审批</div>
-          <h4>持久化，失败即拒绝</h4>
-          <p>待审批与授权按账户落盘。重启后问题还在；超时解析为拒绝；无法确认主体身份时同样拒绝。</p>
-        </div>
-        <div class="security-card">
-          <div class="kicker">执行</div>
-          <h4>路径沙箱与风险分级</h4>
-          <p>文件工具统一经过路径沙箱。工具声明 read、write、exec、network、admin 或 sensitive——只能升级，不能降级。</p>
+          <h4>必须你点头</h4>
+          <p>敏感操作会等「允许 / 拒绝」。超时未回复则默认拒绝。</p>
         </div>
         <div class="security-card">
           <div class="kicker">隐私</div>
           <h4>隐私模式</h4>
-          <p>一个硬开关：强制本地推理并拒绝云端工具。开启智能家居出网阻断后，还会拒绝设备动作与事件源通知。</p>
+          <p>可选：回答只在本机完成，关闭云端工具（也可选关闭智能家居外连）。</p>
         </div>
         <div class="security-card">
-          <div class="kicker">账户</div>
-          <h4>家庭隔离</h4>
-          <p>记忆、会话、文件、授权与策略都按账户隔离。已配对设备只能代表它绑定的账户行动。</p>
-        </div>
-        <div class="security-card">
-          <div class="kicker">智能家居</div>
-          <h4>物理世界不一样</h4>
-          <p>设备动作属于 <code>admin</code>。摄像头、门锁与存在数据属于 <code>sensitive</code>，会强制本地推理。设备状态不会自动进入常驻记忆。</p>
+          <div class="kicker">家人</div>
+          <h4>档案分开</h4>
+          <p>每位家人的记忆与文件隔离；手机只能操作你绑定的身份。</p>
         </div>
       </div>
       <div style="text-align: center; margin-top: 40px;">
@@ -938,6 +937,42 @@
           <a href="https://www.envoymesh.cn/veda-ai" target="_blank" rel="noopener noreferrer" class="family-link">访问 envoymesh.cn/veda-ai →</a>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- 三步上手 -->
+  <section class="section" id="quick-start">
+    <div class="container">
+      <div class="section-header">
+        <h2>三步上手</h2>
+        <p>准备一台能常开的家用 Mac 或 PC，首次大约十五分钟。</p>
+      </div>
+      <div class="steps" style="max-width: 720px; margin: 0 auto 8px;">
+        <div class="step-row">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <h4>在家用电脑安装</h4>
+            <p>在下方下载桌面版（macOS 或 Windows）。打开后创建家庭档案——需要云端 AI 就填密钥，本地模型可以稍后再设。</p>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <h4>手机配对</h4>
+            <p>从 App Store 或 Google Play 安装 EnvoyHome。在桌面设置里显示配对二维码，用手机扫一下即可，无需注册。</p>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <h4>开聊并试一次审批</h4>
+            <p>在桌面或手机发消息。若助手要执行敏感操作，点<strong>允许</strong>或<strong>拒绝</strong>。准备好再接智能家居或文档库。</p>
+          </div>
+        </div>
+      </div>
+      <p style="text-align: center; margin-top: 28px;">
+        <a href="#get-started" class="btn btn-primary">去下载</a>
+      </p>
     </div>
   </section>
 
@@ -1010,8 +1045,8 @@
 env -u CI pnpm install
 pnpm -r build
 pnpm desktop:dev        <span class="cmt"># 缺少守护进程构建时先构建，然后启动 Tauri dev</span></pre>
-        <p><code>desktop:dev</code> 会执行 <code>./scripts/desktop-dev.sh</code>：仅在缺少该文件时构建 <code>packages/daemon/dist/bin/envoyhome-daemon.js</code>，然后启动 <code>tauri:dev</code>；二进制存在后由 Tauri 托管守护进程。启动前不需要准备 provider 配置文件——首次打开的设置页会要求创建档案并选择模型提供方（预设 + 密钥，或 Local / Ollama）。</p>
-        <p>发布安装包：<code>./scripts/build-desktop.sh macos</code> → <code>release/envoyhome-desktop-0.2.0-macos-*.dmg</code>（需要 Developer ID 签名与公证；默认暂存推送凭据，可用 <code>REQUIRE_PUSH_CREDENTIALS=0</code> 跳过）。Windows：在 Windows 主机上运行 <code>.\scripts\build-desktop.ps1</code>。</p>
+        <p><code>desktop:dev</code> 会执行 <code>./scripts/desktop-dev.sh</code>：仅在缺少该文件时构建 <code>packages/daemon/dist/bin/envoyhome-daemon.js</code>，然后启动 <code>tauri:dev</code>；二进制存在后由 Tauri 托管守护进程。启动前不需要准备 provider 配置文件——首次打开的设置页会要求创建档案并选择模型提供方（云端预设 + 密钥，或本地模型 / Strata / Ollama），再设置路由。</p>
+        <p>发布安装包：<code>./scripts/build-desktop.sh macos</code> → <code>release/envoyhome-desktop.dmg</code>（带版本号的文件同在 <code>release/</code>，版本来自仓库根目录 <code>VERSION</code>）。需要 Developer ID 签名与公证；默认暂存推送凭据，可用 <code>REQUIRE_PUSH_CREDENTIALS=0</code> 跳过。Windows：在 Windows 主机上运行 <code>.\scripts\build-desktop.ps1</code>。</p>
       </div>
     </div>
   </section>

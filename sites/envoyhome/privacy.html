@@ -117,7 +117,7 @@
       <div class="page-inner">
         <div class="eyebrow">Legal · Privacy</div>
         <h1>Privacy Policy</h1>
-        <p class="updated">Last updated: 16 November 2026 · Applies to EnvoyHome <strong>0.2.0</strong> (desktop Settings shell and mobile thin client), and to any self-hosted daemon you run. Mobile bundle id: <code>com.envoymesh.envoyhome</code>.</p>
+        <p class="updated">Last updated: 17 December 2026 · Applies to EnvoyHome (desktop Settings shell and mobile thin client) and to any self-hosted daemon you run. Mobile bundle id: <code>com.envoymesh.envoyhome</code>.</p>
         <p class="lede"><strong>EnvoyHome is self-hosted.</strong> Chat, memory, documents, and smart-home control run on <strong>your</strong> home daemon — not on an EnvoyHome cloud brain. This page explains what the software processes, where it goes, and what the publisher does not collect.</p>
 
         <div class="policy">
@@ -180,8 +180,9 @@
           <p>A phone pairs by scanning a QR code minted in desktop Settings, or by entering the daemon endpoint. iOS requires Local Network permission to reach a LAN address. Pairing binds the device to specific household accounts; a device cannot act for an account it is not bound to, and the daemon denies the request if that binding cannot be resolved.</p>
 
           <h2>6. Optional model and tool providers</h2>
-          <p>EnvoyHome can run local models (llama.cpp or Ollama) or call a provider you configure, such as an OpenAI-compatible or Anthropic-compatible endpoint. <strong>When you use a cloud provider, the prompt and the context needed for that turn leave the home machine and are handled under that provider’s terms.</strong> This may include excerpts from documents or memory retrieved for the turn. Chat sessions and memory may be sent to the provider you chose; the publisher is not that provider.</p>
+          <p>EnvoyHome can run local models (Strata, llama.cpp, or Ollama — one household selection at a time) or call a provider you configure, such as an OpenAI-compatible or Anthropic-compatible endpoint. Routing can prefer cloud, local, or a smart mix per profile. <strong>When you use a cloud provider, the prompt and the context needed for that turn leave the home machine and are handled under that provider’s terms.</strong> This may include excerpts from documents or memory retrieved for the turn. Chat sessions and memory may be sent to the provider you chose; the publisher is not that provider.</p>
           <p><strong>Privacy Mode</strong> is a hard switch: it forces local turns and refuses cloud tools — web search, web research, browser, HTTP fetch, page extraction, remote MCP, image generation, and messaging. When smart-home egress blocking is enabled, it also refuses Home Assistant / MQTT actuation and event-source notifications.</p>
+          <p>Web search and browser tools run on the <strong>home daemon</strong>, not on the phone. Outbound requests to search engines and sites originate from your home computer. Chat may show a short provenance line for web tools; when it reports no search results, the assistant text may still be model-generated and should not be treated as verified live web content.</p>
           <p>Tools that browse or fetch the web contact third-party sites from the home machine. Those sites receive the request as any browser request would, and their own privacy policies apply.</p>
 
           <h2>7. Smart-home data</h2>
