@@ -165,8 +165,16 @@ updateJsonVersion(join(ROOT, "package.json"))
 function collectWorkspacePackageJsons(dir, results = []) {
   const entries = readdirSync(dir, { withFileTypes: true })
   for (const entry of entries) {
-    if (entry.name === "node_modules" || entry.name === ".git" ||
-        entry.name === "OpenClawExtension" || entry.name === "resources") {
+    // `.cache` holds the detached envoy-harness pin worktree — never rewrite
+    // those package.json files to EnvoyMesh's product version.
+    if (
+      entry.name === "node_modules" ||
+      entry.name === ".git" ||
+      entry.name === ".cache" ||
+      entry.name === "dist" ||
+      entry.name === "OpenClawExtension" ||
+      entry.name === "resources"
+    ) {
       continue
     }
     // Skip vendored openclaw package (sibling of openclaw-runtime which is ours)

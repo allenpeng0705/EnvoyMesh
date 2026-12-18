@@ -103,13 +103,28 @@ Write-Host "[stage-tauri-envoy-harness-bundle] Sibling monorepo: $envHarnessDir"
 # Packaged trees come from scripts/envoy-harness.pin. A dirty sibling is
 # built from a detached worktree so this script does not reset that checkout.
 $resolvePin = Join-Path $Root "scripts\lib\resolve-harness-pin.mjs"
-$pinLog = New-TemporaryFile
-# stderr is the decision note. Keep it off the error stream so Stop does not
-# treat a successful note as a failure.
-$harnessBuildDir = (& node $resolvePin $envHarnessDir 2>$pinLog)
-Get-Content $pinLog | ForEach-Object { Write-Host $_ }
-Remove-Item $pinLog -Force
-if ($LASTEXITCODE -ne 0 -or -not $harnessBuildDir) {
+# resolve-harness-pin writes the build directory on stdout and the decision
+# note on stderr. Windows PowerShell 5.1 with $ErrorActionPreference=Stop
+# turns native stderr into a terminating NativeCommandError even when
+# redirected with 2>file — so temporarily Continue and merge streams.
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+$pinMerged = @(& node $resolvePin $envHarnessDir 2>&1)
+$pinExit = $LASTEXITCODE
+$ErrorActionPreference = $prevEap
+$pinNotes = New-Object System.Collections.Generic.List[string]
+$pinPaths = New-Object System.Collections.Generic.List[string]
+foreach ($item in $pinMerged) {
+    if ($item -is [System.Management.Automation.ErrorRecord]) {
+        [void]$pinNotes.Add($item.ToString())
+    } else {
+        $line = "$item".Trim()
+        if ($line.Length -gt 0) { [void]$pinPaths.Add($line) }
+    }
+}
+foreach ($note in $pinNotes) { Write-Host $note }
+$harnessBuildDir = if ($pinPaths.Count -gt 0) { $pinPaths[$pinPaths.Count - 1] } else { "" }
+if ($pinExit -ne 0 -or -not $harnessBuildDir) {
     Write-Fail "could not resolve the envoy-harness pin"
 }
 $harnessBuildDir = "$harnessBuildDir".Trim()
