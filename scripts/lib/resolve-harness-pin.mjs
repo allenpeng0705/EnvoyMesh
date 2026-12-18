@@ -11,7 +11,13 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, symlinkSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  symlinkSync,
+} from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -38,6 +44,65 @@ function must(cwd, args) {
     throw new Error(`git ${args.join(" ")} failed: ${gitFailure(result)}`);
   }
   return (result.stdout ?? "").trim();
+}
+
+/** Directory junction on Windows when a symlink is refused. */
+function linkDir(target, linkPath) {
+  if (existsSync(linkPath)) return true;
+  if (!existsSync(target)) return false;
+  try {
+    symlinkSync(target, linkPath);
+    return true;
+  } catch {
+    try {
+      symlinkSync(target, linkPath, "junction");
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
+/**
+ * pnpm puts deps under packages/<name>/node_modules, not the repo root.
+ * The pin worktree sits under EnvoyMesh/.cache — without those package
+ * links, TypeScript walks into EnvoyMesh/node_modules and picks Mesh's
+ * zod 4 for harness sources that require zod 3 (ZodEffects, etc.).
+ */
+function linkHarnessModules(worktree, siblingRoot) {
+  const siblingModules = path.join(siblingRoot, "node_modules");
+  if (!existsSync(siblingModules)) {
+    console.error(
+      `warning: ${siblingRoot} has no node_modules; run pnpm install there before building`,
+    );
+    return;
+  }
+  if (!linkDir(siblingModules, path.join(worktree, "node_modules"))) {
+    console.error(`warning: could not link node_modules into ${worktree}`);
+  }
+
+  const siblingPackages = path.join(siblingRoot, "packages");
+  const worktreePackages = path.join(worktree, "packages");
+  if (!existsSync(siblingPackages) || !existsSync(worktreePackages)) return;
+
+  for (const name of readdirSync(siblingPackages)) {
+    const src = path.join(siblingPackages, name, "node_modules");
+    if (!existsSync(src)) continue;
+    const destParent = path.join(worktreePackages, name);
+    if (!existsSync(destParent)) continue;
+    if (!linkDir(src, path.join(destParent, "node_modules"))) {
+      console.error(`warning: could not link packages/${name}/node_modules into the pin worktree`);
+    }
+  }
+
+  const zodLink = path.join(worktree, "packages", "envoy-harness", "node_modules", "zod");
+  if (!existsSync(zodLink)) {
+    console.error(
+      "pin worktree cannot see zod under packages/envoy-harness/node_modules.\n" +
+        "  Run `pnpm install` in the envoy-harness sibling, then rebuild.",
+    );
+    process.exit(1);
+  }
 }
 
 const override = (process.env.ENVOY_HARNESS_COMMIT ?? "").trim();
@@ -102,26 +167,7 @@ try {
   process.exit(1);
 }
 
-const modulesLink = path.join(worktree, "node_modules");
-const siblingModules = path.join(sibling, "node_modules");
-if (!existsSync(modulesLink) && existsSync(siblingModules)) {
-  let linked = false;
-  try {
-    symlinkSync(siblingModules, modulesLink);
-    linked = true;
-  } catch {
-    // Windows often needs a directory junction when a symlink is refused.
-    try {
-      symlinkSync(siblingModules, modulesLink, "junction");
-      linked = true;
-    } catch {
-      linked = false;
-    }
-  }
-  if (!linked) {
-    console.error(`warning: could not link node_modules into ${worktree}`);
-  }
-}
+linkHarnessModules(worktree, sibling);
 
 console.error(
   `Building pinned ${pin} from ${worktree} (${from}). Sibling at ${sibling} stays at ${head || "unknown"}.`,
