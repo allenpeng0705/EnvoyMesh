@@ -2,8 +2,9 @@
 # Stage envoy-harness packages for Tauri desktop bundles.
 #
 # PowerShell twin of scripts/stage-tauri-envoy-harness-bundle.sh. Builds the
-# sibling envoy-harness monorepo and copies dist/ into the Tauri resources/
-# tree so the bundle is self-contained.
+# pinned envoy-harness commit (scripts/envoy-harness.pin) and copies dist/
+# into the Tauri resources/ tree so the bundle is self-contained. A dirty
+# sibling stays put; the pin is built from a detached worktree.
 #
 # Packages staged:
 #   envoy-harness, envoy-harness-adapter, envoy-harness-client,
@@ -25,13 +26,17 @@
 #                                   swallows "no clean script" errors)
 #                                   then `pnpm -F <pkg> build`. The clean
 #                                   step clears .tsbuildinfo + dist/.
-#                                   Use after switching sibling-repo
-#                                   branches or when you want to be sure
-#                                   the staged tree is from-scratch.
+#                                   Use after the pin changes or when you
+#                                   want the staged tree from scratch.
 #                                   Default (unset): incremental rebuild --
 #                                   pnpm's tsc skips unchanged sources.
 #   $env:ENVOY_HARNESS_DIR  = "..."  Override the sibling monorepo path.
 #                                   Default: $Root\..\envoy-harness.
+#   $env:ENVOY_HARNESS_COMMIT        Full 40-char commit. Overrides
+#                                   scripts\envoy-harness.pin.
+#   $env:ENVOY_HARNESS_ALLOW_UNPINNED = "1"
+#                                   Build the sibling even when it is not
+#                                   the pin or has uncommitted files.
 #   $env:SMOKE_ENVOY_HARNESS = "0"  Skip the post-stage smoke (default 1).
 # =============================================================================
 param()
@@ -95,6 +100,22 @@ foreach ($pkg in $requiredPkgs) {
 
 Write-Host "[stage-tauri-envoy-harness-bundle] Sibling monorepo: $envHarnessDir"
 
+# Packaged trees come from scripts/envoy-harness.pin. A dirty sibling is
+# built from a detached worktree so this script does not reset that checkout.
+$resolvePin = Join-Path $Root "scripts\lib\resolve-harness-pin.mjs"
+$pinLog = New-TemporaryFile
+# stderr is the decision note. Keep it off the error stream so Stop does not
+# treat a successful note as a failure.
+$harnessBuildDir = (& node $resolvePin $envHarnessDir 2>$pinLog)
+Get-Content $pinLog | ForEach-Object { Write-Host $_ }
+Remove-Item $pinLog -Force
+if ($LASTEXITCODE -ne 0 -or -not $harnessBuildDir) {
+    Write-Fail "could not resolve the envoy-harness pin"
+}
+$harnessBuildDir = "$harnessBuildDir".Trim()
+$pinnedCommit = (Get-Content (Join-Path $Root "scripts\envoy-harness.pin") -Raw).Trim()
+if ($env:ENVOY_HARNESS_COMMIT) { $pinnedCommit = $env:ENVOY_HARNESS_COMMIT.Trim() }
+
 # ---- pnpm sanity check ----------------------------------------------------
 $pnpmCmd = Get-Command pnpm -ErrorAction SilentlyContinue
 if (-not $pnpmCmd) {
@@ -110,12 +131,12 @@ if ($StageMode -eq "1") {
     Write-Info "STAGE_ENVOY_HARNESS=1 -- clean rebuild of envoy-harness packages."
 }
 
-function Build-Package([string]$PkgFilter, [string]$Label) {
+function Build-Package([string]$Dir, [string]$PkgFilter, [string]$Label) {
     Write-Info "Building $Label (Package: $PkgFilter)..."
     if ($forceRebuild) {
-        & pnpm -C $envHarnessDir -F $PkgFilter clean 2>&1 | Out-Null
+        & pnpm -C $Dir -F $PkgFilter clean 2>&1 | Out-Null
     }
-    $output = & pnpm -C $envHarnessDir -F $PkgFilter build 2>&1 | Out-String
+    $output = & pnpm -C $Dir -F $PkgFilter build 2>&1 | Out-String
     if ($LASTEXITCODE -ne 0) {
         Write-Host $output
         Write-Fail "$Label build failed (exit $LASTEXITCODE). Aborting."
@@ -132,23 +153,23 @@ function Build-Package([string]$PkgFilter, [string]$Label) {
 # was already current from an earlier run; the first harness-source change
 # broke it. Harness itself uses `await import(PEER_PACKAGE)` + a local
 # PeerCompatModule interface, so it does NOT statically depend on peer.
-Build-Package "@envoymesh/envoy-process"            "Package process (killProcessTree)"
-Build-Package "@envoymesh/envoy-harness"            "Package 1 (envoy-harness)"
-Build-Package "@envoymesh/envoy-harness-client"     "Package client (ACP client)"
-Build-Package "@envoymesh/envoy-harness-peer"      "Package peer (mesh submitter)"
-Build-Package "@envoymesh/envoy-harness-adapter"   "Package 3 (envoy-harness-adapter)"
-Build-Package "@envoymesh/envoy-harness-tui"       "Package TUI (terminal host)"
+Build-Package $harnessBuildDir "@envoymesh/envoy-process"            "Package process (killProcessTree)"
+Build-Package $harnessBuildDir "@envoymesh/envoy-harness"            "Package 1 (envoy-harness)"
+Build-Package $harnessBuildDir "@envoymesh/envoy-harness-client"     "Package client (ACP client)"
+Build-Package $harnessBuildDir "@envoymesh/envoy-harness-peer"      "Package peer (mesh submitter)"
+Build-Package $harnessBuildDir "@envoymesh/envoy-harness-adapter"   "Package 3 (envoy-harness-adapter)"
+Build-Package $harnessBuildDir "@envoymesh/envoy-harness-tui"       "Package TUI (terminal host)"
 # ehui is NOT staged into resources\ (browser/React package, bundled into
 # the Social UI's static assets). It IS built here because apps\social
 # depends on it via a file: link whose package.json points at
 # ./dist/index.js -- so `npm run social:build` resolves the SIBLING repo's
 # dist. Without this build a changed ehui is bundled stale (or the Social
 # build fails outright after a clean).
-Build-Package "@envoymesh/envoy-harness-ehui"      "Package EHUI (React panels, Social UI build-time dep)"
+Build-Package $envHarnessDir "@envoymesh/envoy-harness-ehui"      "Package EHUI (React panels, Social UI build-time dep)"
 
 # ---- Stage dist/ -> resources/ -------------------------------------------
 function Stage-Dist([string]$SrcPkg, [string]$DestName) {
-    $srcDist = Join-Path $envHarnessDir (Join-Path "packages\$SrcPkg" "dist")
+    $srcDist = Join-Path $harnessBuildDir (Join-Path "packages\$SrcPkg" "dist")
     $destDir = Join-Path $DestBase $DestName
 
     if (-not (Test-Path $srcDist)) {
@@ -160,7 +181,7 @@ function Stage-Dist([string]$SrcPkg, [string]$DestName) {
     Copy-Item -Recurse -Force (Join-Path $srcDist "*") $destDir
     # Flattened dist/ needs a package.json whose main/exports point at
     # ./index.js (not ./dist/index.js). Mirrors the bash twin.
-    $srcPkgJson = Join-Path $envHarnessDir "packages\$SrcPkg\package.json"
+    $srcPkgJson = Join-Path $harnessBuildDir "packages\$SrcPkg\package.json"
     if (Test-Path $srcPkgJson) {
         $src = Get-Content $srcPkgJson -Raw | ConvertFrom-Json
         $out = [ordered]@{
@@ -195,6 +216,8 @@ function Stage-Dist([string]$SrcPkg, [string]$DestName) {
 }
 
 Stage-Dist "envoy-harness"            "envoy-harness"
+Set-Content -Path (Join-Path $DestBase "envoy-harness\HARNESS_COMMIT") -Value $pinnedCommit -Encoding ascii -NoNewline
+Add-Content -Path (Join-Path $DestBase "envoy-harness\HARNESS_COMMIT") -Value "" -Encoding ascii
 Stage-Dist "envoy-harness-adapter"   "envoy-harness-adapter"
 Stage-Dist "envoy-harness-client"    "envoy-harness-client"
 Stage-Dist "envoy-harness-peer"      "envoy-harness-peer"

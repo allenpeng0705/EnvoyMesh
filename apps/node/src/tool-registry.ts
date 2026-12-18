@@ -70,6 +70,11 @@ export interface ToolParams {
 
 /**
  * Result of a tool execution.
+ *
+ * `result` is optional on success (a note export can finish with no extra
+ * body, and a file read adds `textContent` only for text). `error` is
+ * optional on failure. Callers read the fields that are present. There is
+ * no second schema that requires those fields.
  */
 export interface ToolResult {
   ok: boolean;

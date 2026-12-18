@@ -42,6 +42,8 @@ apps/node/data/default/**
 shared_vault/
 /packages/openclaw
 /.pnpm-store
+# Detached worktree of scripts/envoy-harness.pin used by the desktop stage script
+/.cache/
 /.deepseek
 /.deepseek
 /ci-artifacts

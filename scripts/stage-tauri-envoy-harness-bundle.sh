@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Stage envoy-harness packages for Tauri desktop bundles.
 #
-# Builds the sibling envoy-harness monorepo and copies dist/ into the
-# Tauri resources/ tree. Packages staged:
+# Builds the pinned envoy-harness commit (scripts/envoy-harness.pin) and
+# copies dist/ into the Tauri resources/ tree. A dirty sibling stays put;
+# the pin is built from a detached worktree. Packages staged:
 #   envoy-harness, envoy-harness-adapter, envoy-harness-client,
 #   envoy-harness-peer, envoy-harness-tui
 #
@@ -28,14 +29,19 @@
 #                              `pnpm -F ... clean` first (best-effort,
 #                              swallows "no clean script" errors) and
 #                              then `pnpm -F ... build`. The clean step
-#                              clears .tsbuildinfo + dist/ in the sibling
-#                              repo. Use after switching sibling-repo
-#                              branches or when you want to be sure the
-#                              staged tree is from-scratch.
+#                              clears .tsbuildinfo + dist/ in the checkout
+#                              being packaged. Use after the pin changes
+#                              or when you want the staged tree from scratch.
 #   ENVOY_HARNESS_DIR <path>   Override the sibling monorepo path.
 #                              Default: $ROOT/../envoy-harness.
 #                              Useful for CI when the sibling repo
 #                              is checked out elsewhere.
+#   ENVOY_HARNESS_COMMIT       Full 40-char commit. Overrides
+#                              scripts/envoy-harness.pin.
+#   ENVOY_HARNESS_ALLOW_UNPINNED=1
+#                              Build the sibling even when it is not
+#                              the pin or has uncommitted files.
+#                              A release package must not set this.
 #   SMOKE_ENVOY_HARNESS=0      Skip the post-stage smoke (default 1).
 #                              The smoke asserts the staged tree has both
 #                              packages, each with a non-trivial file count,
@@ -76,6 +82,16 @@ fi
 
 echo "[stage-tauri-envoy-harness-bundle] Sibling monorepo: $ENVOY_HARNESS_DIR"
 
+# Packaged trees come from scripts/envoy-harness.pin. A dirty sibling is
+# built from a detached worktree so this script does not reset that checkout.
+# EHUI stays on the sibling: apps/social resolves that file: link, and EHUI
+# is not copied into the Tauri resources.
+HARNESS_BUILD_DIR="$(node "$ROOT/scripts/lib/resolve-harness-pin.mjs" "$ENVOY_HARNESS_DIR")"
+PINNED_COMMIT="$(tr -d '[:space:]' < "$ROOT/scripts/envoy-harness.pin")"
+if [ -n "${ENVOY_HARNESS_COMMIT:-}" ]; then
+  PINNED_COMMIT="$(printf '%s' "$ENVOY_HARNESS_COMMIT" | tr -d '[:space:]')"
+fi
+
 # ---- pnpm sanity check ----------------------------------------------------
 if ! command -v pnpm >/dev/null 2>&1; then
   die "pnpm not on PATH. Install pnpm 9+ or activate via corepack."
@@ -93,11 +109,12 @@ if [ "$STAGE_MODE" = "1" ]; then
 fi
 
 build_pkg() {
-  local pkg="$1"
-  local label="$2"
+  local dir="$1"
+  local pkg="$2"
+  local label="$3"
   echo "  Building $label (Package: $pkg)..."
   (
-    cd "$ENVOY_HARNESS_DIR"
+    cd "$dir"
     if [ "$FORCE_REBUILD" = "1" ]; then
       # clean is in the package.json scripts (rm -rf dist *.tsbuildinfo).
       pnpm -F "$pkg" clean >/dev/null 2>&1 || true
@@ -117,12 +134,12 @@ build_pkg() {
 # was already current from an earlier run; the first harness-source change
 # broke it. Harness itself uses `await import(PEER_PACKAGE)` + a local
 # PeerCompatModule interface, so it does NOT statically depend on peer.
-build_pkg "@envoymesh/envoy-process" "Package process (killProcessTree)"
-build_pkg "@envoymesh/envoy-harness" "Package 1 (envoy-harness)"
-build_pkg "@envoymesh/envoy-harness-client" "Package client (ACP client)"
-build_pkg "@envoymesh/envoy-harness-peer" "Package peer (mesh submitter)"
-build_pkg "@envoymesh/envoy-harness-adapter" "Package 3 (envoy-harness-adapter)"
-build_pkg "@envoymesh/envoy-harness-tui" "Package TUI (terminal host)"
+build_pkg "$HARNESS_BUILD_DIR" "@envoymesh/envoy-process" "Package process (killProcessTree)"
+build_pkg "$HARNESS_BUILD_DIR" "@envoymesh/envoy-harness" "Package 1 (envoy-harness)"
+build_pkg "$HARNESS_BUILD_DIR" "@envoymesh/envoy-harness-client" "Package client (ACP client)"
+build_pkg "$HARNESS_BUILD_DIR" "@envoymesh/envoy-harness-peer" "Package peer (mesh submitter)"
+build_pkg "$HARNESS_BUILD_DIR" "@envoymesh/envoy-harness-adapter" "Package 3 (envoy-harness-adapter)"
+build_pkg "$HARNESS_BUILD_DIR" "@envoymesh/envoy-harness-tui" "Package TUI (terminal host)"
 # ehui is NOT staged into resources/ (it is a browser/React package, built
 # into the Social UI's static bundle). It IS built here because
 # `apps/social` depends on it via a `file:` link whose package.json points
@@ -130,7 +147,7 @@ build_pkg "@envoymesh/envoy-harness-tui" "Package TUI (terminal host)"
 # repo's dist, not this script's staged copy. Without this build a changed
 # ehui would be bundled stale (or the Social build would fail outright
 # after a `clean`).
-build_pkg "@envoymesh/envoy-harness-ehui" "Package EHUI (React panels, Social UI build-time dep)"
+build_pkg "$ENVOY_HARNESS_DIR" "@envoymesh/envoy-harness-ehui" "Package EHUI (React panels, Social UI build-time dep)"
 
 # ---- Stage dist/ → resources/ -------------------------------------------
 # Idempotency: rm -rf before copy. Re-runs do not accumulate stale files.
@@ -141,7 +158,7 @@ build_pkg "@envoymesh/envoy-harness-ehui" "Package EHUI (React panels, Social UI
 stage_dist() {
   local src_pkg="$1"
   local dest_name="$2"
-  local src_dist="$ENVOY_HARNESS_DIR/packages/$src_pkg/dist"
+  local src_dist="$HARNESS_BUILD_DIR/packages/$src_pkg/dist"
   local dest_dir="$DEST_BASE/$dest_name"
 
   if [ ! -d "$src_dist" ]; then
@@ -156,7 +173,7 @@ stage_dist() {
   # resolve against resources/envoy-harness would fail. The node_modules
   # wiring in stage-bundle-node-runtime.sh uses the source package.json +
   # dist/ layout instead; this file keeps the resource tree self-describing.
-  local src_pkg_json="$ENVOY_HARNESS_DIR/packages/$src_pkg/package.json"
+  local src_pkg_json="$HARNESS_BUILD_DIR/packages/$src_pkg/package.json"
   if [ -f "$src_pkg_json" ]; then
     node -e '
       const fs = require("fs");
@@ -185,6 +202,7 @@ stage_dist() {
 }
 
 stage_dist "envoy-harness" "envoy-harness"
+printf '%s\n' "$PINNED_COMMIT" > "$DEST_BASE/envoy-harness/HARNESS_COMMIT"
 stage_dist "envoy-harness-adapter" "envoy-harness-adapter"
 stage_dist "envoy-harness-client" "envoy-harness-client"
 stage_dist "envoy-harness-peer" "envoy-harness-peer"

@@ -76,7 +76,7 @@ export type ToolCallFirewallResult =
 
 /** Minimal JSON Schema subset used by ToolRegistry paramSchema. */
 export interface ToolParamJsonSchema {
-  type?: string;
+  type?: string | readonly string[];
   properties?: Record<string, ToolParamJsonSchema>;
   required?: string[];
   enum?: unknown[];
@@ -143,12 +143,16 @@ export function evaluateToolCallFirewall(
       : {};
 
   const schema = tool.paramSchema as ToolParamJsonSchema;
-  const schemaError = validateAgainstJsonSchema(raw, schema, "");
+  // A model sends null for an optional argument it is not using. That is the
+  // same as omitting the key. A required null still fails, and a schema that
+  // lists null as a real value keeps it.
+  const prepared = omitOptionalNulls(raw, schema) as Record<string, unknown>;
+  const schemaError = validateAgainstJsonSchema(prepared, schema, "");
   if (schemaError) {
     return { ok: false, action: "deny", reason: `tool_arg_schema: ${schemaError}` };
   }
 
-  const params = stripUndeclaredProperties(raw, schema);
+  const params = stripUndeclaredProperties(prepared, schema);
 
   const hygieneError = checkArgHygiene(params, "", 0);
   if (hygieneError) {
@@ -179,12 +183,53 @@ export function evaluateToolCallFirewall(
   return { ok: true, action: "allow", params, rewrites };
 }
 
+function schemaAllowsNull(schema: ToolParamJsonSchema | undefined): boolean {
+  if (!schema) return false;
+  if (schema.enum?.some((item) => item === null)) return true;
+  const types = schema.type === undefined ? [] : Array.isArray(schema.type) ? schema.type : [schema.type];
+  return types.includes("null");
+}
+
+/**
+ * Drop nulls on optional properties before the type check.
+ * Nested objects and arrays of objects follow the same rule.
+ */
+function omitOptionalNulls(value: unknown, schema: ToolParamJsonSchema): unknown {
+  if (Array.isArray(value)) {
+    return schema.items ? value.map((item) => omitOptionalNulls(item, schema.items!)) : value;
+  }
+  if (!value || typeof value !== "object" || !schema.properties) return value;
+  const required = new Set(schema.required ?? []);
+  const out: Record<string, unknown> = {};
+  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+    const prop = schema.properties[key];
+    if (child === null && prop && !required.has(key) && !schemaAllowsNull(prop)) continue;
+    out[key] =
+      prop && child !== null && typeof child === "object" ? omitOptionalNulls(child, prop) : child;
+  }
+  return out;
+}
+
 function validateAgainstJsonSchema(
   value: unknown,
   schema: ToolParamJsonSchema,
   path: string,
 ): string | undefined {
   const label = path || "params";
+
+  // Null must win before the object branch, or type:["object","null"] with
+  // properties would reject a real null.
+  if (value === null && schemaAllowsNull(schema)) return undefined;
+
+  const typeList =
+    schema.type === undefined ? [] : Array.isArray(schema.type) ? [...schema.type] : [schema.type];
+  if (typeList.length > 1) {
+    for (const alternative of typeList) {
+      const err = validateAgainstJsonSchema(value, { ...schema, type: alternative }, path);
+      if (!err) return undefined;
+    }
+    return `${label} must be one of: ${typeList.join(", ")}`;
+  }
 
   if (schema.type === "object" || schema.properties || schema.required) {
     if (value === null || typeof value !== "object" || Array.isArray(value)) {
@@ -194,12 +239,14 @@ function validateAgainstJsonSchema(
     const properties = schema.properties ?? {};
     for (const key of schema.required ?? []) {
       const v = obj[key];
-      if (v === undefined || v === null) {
+      const propSchema = properties[key];
+      if (v === undefined || (v === null && !schemaAllowsNull(propSchema))) {
         return `missing required parameter: ${path ? `${path}.${key}` : key}`;
       }
-      const propSchema = properties[key];
       if (
-        (propSchema?.type === "string" || typeof v === "string") &&
+        (propSchema?.type === "string" ||
+          (Array.isArray(propSchema?.type) && propSchema.type.includes("string")) ||
+          typeof v === "string") &&
         typeof v === "string" &&
         v.trim().length === 0
       ) {
@@ -229,6 +276,8 @@ function validateAgainstJsonSchema(
   }
 
   switch (schema.type) {
+    case "null":
+      return value === null ? undefined : `${label} must be null`;
     case "string": {
       if (typeof value !== "string") return `${label} must be a string`;
       if (schema.minLength !== undefined && value.length < schema.minLength) {

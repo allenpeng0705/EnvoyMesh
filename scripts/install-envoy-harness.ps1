@@ -117,6 +117,15 @@ if (-not (Test-Path $HarnessDir)) {
     Write-Info "Found envoy-harness at $HarnessDir"
 }
 
+$pinFile = Join-Path $Root "scripts\envoy-harness.pin"
+if (Test-Path $pinFile) {
+    $pin = (Get-Content $pinFile -Raw).Trim()
+    $head = & git -C $HarnessDir rev-parse HEAD 2>$null
+    if ($LASTEXITCODE -eq 0 -and $head -and ($head.Trim() -ne $pin)) {
+        Write-Warning "HEAD $($head.Trim().Substring(0, 12)) is not pin $($pin.Substring(0, 12)) (scripts/envoy-harness.pin). Desktop packaging builds the pin. This checkout stays for development."
+    }
+}
+
 if (-not (Test-Path $DefaultSibling) -and ($HarnessDir -ne $DefaultSibling)) {
     Write-Info "Linking default sibling path for npm file: deps..."
     Ensure-SiblingLink -Src $HarnessDir -Dest $DefaultSibling

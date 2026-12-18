@@ -69,6 +69,76 @@ describe("evaluateToolCallFirewall", () => {
     }
   });
 
+  it("treats null on an optional field as omitted and still names a required null", () => {
+    const omitted = evaluateToolCallFirewall({
+      tool: knowledgeQueryTool(),
+      params: {
+        targetOwnerId: "envoy:owner:abc",
+        query: "hello",
+        requestedSensitivity: null,
+      },
+    });
+    expect(omitted.ok).toBe(true);
+    if (omitted.ok) {
+      expect(omitted.params).toEqual({
+        targetOwnerId: "envoy:owner:abc",
+        query: "hello",
+      });
+    }
+
+    const requiredNull = evaluateToolCallFirewall({
+      tool: chatSendTool(),
+      params: { targetOwnerId: "envoy:owner:abc", text: null },
+      approvalGranted: true,
+    });
+    expect(requiredNull.ok).toBe(false);
+    if (!requiredNull.ok) {
+      expect(requiredNull.reason).toContain("missing required parameter: text");
+    }
+
+    const kept = evaluateToolCallFirewall({
+      tool: {
+        name: "mesh.note",
+        paramSchema: {
+          type: "object",
+          properties: {
+            text: { type: "string" },
+            note: { type: ["string", "null"] },
+          },
+          required: ["text"],
+        },
+        sensitivityCeiling: "public",
+        requiresApproval: false,
+      },
+      params: { text: "hi", note: null },
+    });
+    expect(kept.ok).toBe(true);
+    if (kept.ok) {
+      expect(kept.params.note).toBeNull();
+    }
+
+    const wrongUnion = evaluateToolCallFirewall({
+      tool: {
+        name: "mesh.note",
+        paramSchema: {
+          type: "object",
+          properties: {
+            text: { type: "string" },
+            note: { type: ["string", "null"] },
+          },
+          required: ["text"],
+        },
+        sensitivityCeiling: "public",
+        requiresApproval: false,
+      },
+      params: { text: "hi", note: 12 },
+    });
+    expect(wrongUnion.ok).toBe(false);
+    if (!wrongUnion.ok) {
+      expect(wrongUnion.reason).toMatch(/note must be one of: string, null/);
+    }
+  });
+
   it("denies missing required parameters", () => {
     const result = evaluateToolCallFirewall({
       tool: chatSendTool(),

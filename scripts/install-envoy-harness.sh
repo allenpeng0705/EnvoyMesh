@@ -117,6 +117,15 @@ else
   echo "  Found envoy-harness at $HARNESS_DIR"
 fi
 
+if [ -f "$ROOT/scripts/envoy-harness.pin" ]; then
+  pin="$(tr -d '[:space:]' < "$ROOT/scripts/envoy-harness.pin")"
+  head="$(git -C "$HARNESS_DIR" rev-parse HEAD 2>/dev/null || true)"
+  if [ -n "$head" ] && [ "$head" != "$pin" ]; then
+    echo "  ⚠ HEAD ${head:0:12} is not pin ${pin:0:12} (scripts/envoy-harness.pin)."
+    echo "    Desktop packaging builds the pin. This checkout stays for development."
+  fi
+fi
+
 # npm file:../envoy-harness must resolve from EnvoyMesh root.
 if [ ! -e "$DEFAULT_SIBLING" ] && [ "$HARNESS_DIR" != "$DEFAULT_SIBLING" ]; then
   echo "  Linking default sibling path for npm file: deps..."
