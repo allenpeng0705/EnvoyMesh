@@ -5,6 +5,15 @@ Self-contained marketing + download site for EnvoyDev. Four static HTML pages
 with all the screenshots and logos, and a `vendor/` folder with the QR
 library — fully offline, no external requests.
 
+The marketing pages are written for a first-time visitor. They keep the
+product identity — EnvoyDev is the control plane for coding agents — and
+explain that in everyday language: it starts the agents on your computer,
+shows what they did, and asks you when they need a decision. The rest of
+the page covers three steps to start, what you get, which agents it can
+drive, how the phone pairs, and where to download. Technical pairing and
+network detail lives on the privacy pages, after a short plain-language
+summary.
+
 ## Files
 
 ```
@@ -61,7 +70,7 @@ Change those strings if a listing URL moves; next page load regenerates both QRs
 
 - macOS `.dmg` — `https://download.envoymesh.cn/EnvoyMesh/envoydev-desktop.dmg`
 - Windows `.exe` — `https://download.envoymesh.cn/EnvoyMesh/envoydev-desktop.exe`
-- Android `.apk` — `https://download.envoymesh.cn/EnvoyMesh/envoydev-android.apk`
+- Android `.apk` — `https://download.envoymesh.cn/EnvoyMesh/envoydev_mobile.apk`
 - GitHub releases — `https://github.com/allenpeng0705/EnvoyCoder/releases`
 
 ## Verify locally
