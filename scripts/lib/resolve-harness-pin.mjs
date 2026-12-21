@@ -16,6 +16,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  rmSync,
   symlinkSync,
 } from "node:fs";
 import path from "node:path";
@@ -35,7 +36,18 @@ function git(cwd, args) {
 }
 
 function gitFailure(result) {
-  return (result.stderr || result.stdout || "").trim().split("\n").find((line) => line.trim()) ?? "no output";
+  const text = `${result.stderr ?? ""}\n${result.stdout ?? ""}`.trim();
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+  // Progress like "Preparing worktree…" is on stderr even when a later line is fatal.
+  return (
+    lines.find((line) => /^fatal:/i.test(line)) ??
+    lines.find((line) => /^error:/i.test(line)) ??
+    lines[lines.length - 1] ??
+    "no output"
+  );
 }
 
 function must(cwd, args) {
@@ -105,6 +117,39 @@ function linkHarnessModules(worktree, siblingRoot) {
   }
 }
 
+/**
+ * Drop a stale pin worktree. A previous failed build often leaves the directory
+ * (or a registered worktree with a missing/broken .git); either blocks `worktree add`.
+ */
+function removePinWorktree(siblingRoot, worktreePath) {
+  git(siblingRoot, ["worktree", "remove", "--force", worktreePath]);
+  git(siblingRoot, ["worktree", "prune"]);
+  if (existsSync(worktreePath)) {
+    rmSync(worktreePath, { recursive: true, force: true });
+  }
+}
+
+function ensurePinWorktree(siblingRoot, worktreePath, pinCommit) {
+  mkdirSync(path.dirname(worktreePath), { recursive: true });
+
+  if (existsSync(path.join(worktreePath, ".git"))) {
+    const checkout = git(worktreePath, ["checkout", "--detach", "--force", pinCommit]);
+    if (checkout.status === 0) {
+      const landed = must(worktreePath, ["rev-parse", "HEAD"]);
+      if (landed === pinCommit) return;
+    }
+    removePinWorktree(siblingRoot, worktreePath);
+  } else if (existsSync(worktreePath)) {
+    removePinWorktree(siblingRoot, worktreePath);
+  }
+
+  must(siblingRoot, ["worktree", "add", "--detach", worktreePath, pinCommit]);
+  const landed = must(worktreePath, ["rev-parse", "HEAD"]);
+  if (landed !== pinCommit) {
+    throw new Error(`worktree landed on ${landed}, not ${pinCommit}`);
+  }
+}
+
 const override = (process.env.ENVOY_HARNESS_COMMIT ?? "").trim();
 let pin;
 let from;
@@ -146,17 +191,8 @@ if (head === pin && !dirty) {
 }
 
 const worktree = path.join(repoRoot, ".cache", "envoy-harness-pin");
-mkdirSync(path.dirname(worktree), { recursive: true });
 try {
-  if (!existsSync(path.join(worktree, ".git"))) {
-    must(sibling, ["worktree", "add", "--detach", worktree, pin]);
-  } else {
-    must(worktree, ["checkout", "--detach", "--force", pin]);
-  }
-  const landed = must(worktree, ["rev-parse", "HEAD"]);
-  if (landed !== pin) {
-    throw new Error(`worktree landed on ${landed}, not ${pin}`);
-  }
+  ensurePinWorktree(sibling, worktree, pin);
 } catch (err) {
   const detail = err instanceof Error ? err.message : String(err);
   console.error(
