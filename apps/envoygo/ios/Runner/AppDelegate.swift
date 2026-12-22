@@ -4,7 +4,7 @@ import UIKit
 import UserNotifications
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   // Alert (chat / bond / feed / incoming-call) APNs MethodChannel.
   // Dart registers a listener on this channel for:
   //   - onAlertToken / onAlertTokenError — device-token registration
@@ -13,21 +13,43 @@ import UserNotifications
   //                                     content-available wake, or cold start)
   private let alertChannelName = "envoygo/alert_push"
   private var alertChannel: FlutterMethodChannel?
+  /// Cold-start remote notification, held until the implicit engine (and
+  /// MethodChannel) exist. Under UIScene the window is not ready in
+  /// `didFinishLaunchingWithOptions`.
+  private var pendingLaunchUserInfo: [AnyHashable: Any]?
 
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    GeneratedPluginRegistrant.register(with: self)
+    // Plugins and method channels are registered in
+    // `didInitializeImplicitFlutterEngine` — accessing FlutterViewController
+    // here crashes on iOS 27 / UIScene (window is nil).
+    let launched = super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    // FlutterAppDelegate may assign itself as the notification center
+    // delegate during `super.application`; re-assert so our tap
+    // override receives userNotificationCenter(_:didReceive:).
+    UNUserNotificationCenter.current().delegate = self
+
+    if let userInfo = launchOptions?[.remoteNotification] as? [AnyHashable: Any] {
+      pendingLaunchUserInfo = userInfo
+    }
+
+    return launched
+  }
+
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+
+    let messenger = engineBridge.applicationRegistrar.messenger()
 
     // Register the audio_session method channel so the Dart-side
     // AudioSessionHelper can configure AVAudioSession for voice calls
     // (playAndRecord + voiceChat + allowBluetooth). Must be set before
     // flutter_webrtc's getUserMedia so the OS routes audio correctly.
-    let controller = window?.rootViewController as! FlutterViewController
     let audioChannel = FlutterMethodChannel(
       name: "envoygo/audio_session",
-      binaryMessenger: controller.binaryMessenger
+      binaryMessenger: messenger
     )
     audioChannel.setMethodCallHandler { (call, result) in
       switch call.method {
@@ -73,7 +95,7 @@ import UserNotifications
     // notification / incoming-call payloads back over the same channel.
     let alertChannel = FlutterMethodChannel(
       name: alertChannelName,
-      binaryMessenger: controller.binaryMessenger
+      binaryMessenger: messenger
     )
     self.alertChannel = alertChannel
     alertChannel.setMethodCallHandler { [weak self] (call, result) in
@@ -86,22 +108,12 @@ import UserNotifications
       }
     }
 
-    let launched = super.application(application, didFinishLaunchingWithOptions: launchOptions)
-    // FlutterAppDelegate may assign itself as the notification center
-    // delegate during `super.application`; re-assert so our tap
-    // override receives userNotificationCenter(_:didReceive:).
-    UNUserNotificationCenter.current().delegate = self
-
-    // Cold start: app launched from a remote-notification (banner tap
-    // or content-available wake while terminated). Defer until the
-    // Flutter engine can receive MethodChannel invokes.
-    if let userInfo = launchOptions?[.remoteNotification] as? [AnyHashable: Any] {
+    if let userInfo = pendingLaunchUserInfo {
+      pendingLaunchUserInfo = nil
       DispatchQueue.main.async { [weak self] in
         self?.forwardPushPayload(userInfo)
       }
     }
-
-    return launched
   }
 
   // MARK: - APNs standard alert registration
