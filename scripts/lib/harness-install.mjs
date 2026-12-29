@@ -4,6 +4,7 @@
  *
  *   node scripts/lib/harness-install.mjs clone <dest> [repo-url]
  *   node scripts/lib/harness-install.mjs install <dir> [--build]
+ *   node scripts/lib/harness-install.mjs ensure <dir>
  *   node scripts/lib/harness-install.mjs link-mesh <dir>
  */
 
@@ -157,7 +158,28 @@ export function restoreHarnessLinks(dir) {
   for (const name of MESH_PACKAGES) {
     targets.set(`@envoymesh/${name}`, realpathSync(path.join(repoRoot, "packages", name)));
   }
-  return relinkFileCopies(dir, consumers, targets);
+  return relinkFileCopies(dir, consumers, targets) + linkWorkspaceDeps(consumers, targets);
+}
+
+/** Make every declared @envoymesh dependency resolve to its live package. */
+function linkWorkspaceDeps(consumers, targets) {
+  let linked = 0;
+  for (const dir of consumers) {
+    const pkg = readPkg(dir) ?? {};
+    for (const name of Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })) {
+      const target = targets.get(name);
+      if (!target || target === dir) continue;
+      const link = path.join(dir, "node_modules", ...name.split("/"));
+      const stat = lstatSync(link, { throwIfNoEntry: false });
+      if (stat && existsSync(link) && realpathSync(link) === target) continue;
+      if (stat?.isSymbolicLink()) unlinkSync(link);
+      else if (stat) rmSync(link, { recursive: true, force: true, maxRetries: 3 });
+      mkdirSync(path.dirname(link), { recursive: true });
+      linkDir(target, link);
+      linked += 1;
+    }
+  }
+  return linked;
 }
 
 /** Point EnvoyMesh's copies of harness packages at the live checkout. */
@@ -200,11 +222,18 @@ export function buildHarness(dir) {
   run("pnpm", ["run", "build"], dir);
 }
 
-/** True when an existing install is missing or has the wrong Oasis version. */
+/** True when an existing install is incomplete or has the wrong Oasis version. */
 export function harnessNeedsInstall(dir) {
   const harness = path.join(dir, "packages", "envoy-harness");
   const modules = path.join(harness, "node_modules");
   if (!existsSync(path.join(modules, "zod"))) return true;
+  for (const pkgDir of harnessPackages(dir).values()) {
+    const pkg = readPkg(pkgDir) ?? {};
+    for (const name of Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })) {
+      const installed = [pkgDir, dir].some((root) => existsSync(path.join(root, "node_modules", ...name.split("/"))));
+      if (!installed) return true;
+    }
+  }
   const wanted = readPkg(harness)?.dependencies?.["@oasiswww/browser"];
   if (!wanted) return false;
   const installed = readPkg(path.join(modules, "@oasiswww", "browser"))?.version;
@@ -214,11 +243,16 @@ export function harnessNeedsInstall(dir) {
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const [mode, target, extra] = process.argv.slice(2);
   try {
-    if (!target) throw new Error("usage: harness-install.mjs clone|install|link-mesh <dir>");
+    if (!target) throw new Error("usage: harness-install.mjs clone|install|ensure|link-mesh <dir>");
     const dir = path.resolve(target);
     if (mode === "clone") cloneHarnessPin(dir, extra || HARNESS_REPO_URL);
     else if (mode === "install") installHarness(dir, { build: extra === "--build" });
-    else if (mode === "link-mesh") linkMeshToHarness(dir);
+    else if (mode === "ensure") {
+      if (harnessNeedsInstall(dir)) {
+        console.error(`Installing envoy-harness dependencies in ${dir}...`);
+        installHarness(dir);
+      } else restoreHarnessLinks(dir);
+    } else if (mode === "link-mesh") linkMeshToHarness(dir);
     else throw new Error(`unknown mode: ${mode}`);
   } catch (error) {
     console.error(`error: ${error instanceof Error ? error.message : String(error)}`);

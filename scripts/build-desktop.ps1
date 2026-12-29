@@ -1026,6 +1026,13 @@ if (-not $SkipTypecheck) {
         exit 1
     }
 
+    # build:envoy-harness always builds ..\envoy-harness.
+    $ehInstallExit = Invoke-ExternalQuiet node scripts/lib/harness-install.mjs ensure ../envoy-harness
+    if ($ehInstallExit -ne 0) {
+        Write-Fail "could not install envoy-harness dependencies (exit $ehInstallExit)"
+        exit 1
+    }
+
     Write-Info "Building peer envoy-harness (required for tsc)..."
     $ehBuildExit = Invoke-ExternalQuiet npm run build:envoy-harness
     if ($ehBuildExit -ne 0) {

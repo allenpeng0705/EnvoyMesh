@@ -521,6 +521,12 @@ if ! npx tsc -b packages/identity packages/agent-adapter; then
   exit 1
 fi
 
+# build:envoy-harness always builds ../envoy-harness.
+if ! node scripts/lib/harness-install.mjs ensure "${PROJECT_DIR}/../envoy-harness"; then
+  echo "error: could not install envoy-harness dependencies" >&2
+  exit 1
+fi
+
 echo "  Building peer envoy-harness (required for tsc)..."
 if ! npm run build:envoy-harness; then
   echo "error: npm run build:envoy-harness failed" >&2
