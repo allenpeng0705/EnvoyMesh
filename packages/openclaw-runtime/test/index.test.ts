@@ -187,7 +187,7 @@ describe("version negotiation", () => {
     const hello = {
       type: "hello",
       protocol: "envoy-openclaw/1.0",
-      envoyVersion: "1.0.3",
+      envoyVersion: "1.0.4",
       tools: "ENVOY_TOOL_CATALOG",
       modelConfig: null,
     };

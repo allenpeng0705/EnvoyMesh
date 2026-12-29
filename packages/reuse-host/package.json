@@ -1,6 +1,6 @@
 {
   "name": "@envoymesh/reuse-host",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "type": "module",
   "main": "./dist/src/index.js",
   "types": "./dist/src/index.d.ts",
@@ -18,11 +18,11 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@envoymesh/api": "1.0.3",
-    "@envoymesh/harness": "1.0.3",
-    "@envoymesh/host-connect": "1.0.3",
-    "@envoymesh/node-core": "1.0.3",
-    "@envoymesh/protocol": "1.0.3",
+    "@envoymesh/api": "1.0.4",
+    "@envoymesh/harness": "1.0.4",
+    "@envoymesh/host-connect": "1.0.4",
+    "@envoymesh/node-core": "1.0.4",
+    "@envoymesh/protocol": "1.0.4",
     "ws": "^8.20.0"
   },
   "devDependencies": {
