@@ -261,6 +261,7 @@ recompress_dmg() {
   local dmg cur fmt tmp
   # `newest_file` returns 1 when no DMG exists; `|| true` keeps this safe
   # under `set -e` regardless of how the caller invokes the function.
+  find "$TAURI_TARGET_ROOT" -path '*/release/bundle/dmg/*.recompress.dmg' -type f -delete 2>/dev/null || true
   dmg="$(newest_file '*/release/bundle/dmg/*.dmg')" || true
   [ -n "$dmg" ] || { echo "  (no DMG found — skipping recompression)"; return 0; }
   fmt="${DMG_COMPRESSION:-UDBZ}"
@@ -278,7 +279,8 @@ recompress_dmg() {
     echo "  DMG already ${fmt}: $dmg ($(du -h "$dmg" | awk '{print $1}'))"
     return 0
   fi
-  tmp="${dmg}.recompress"
+  # hdiutil appends .dmg to any other extension.
+  tmp="${dmg%.dmg}.recompress.dmg"
   rm -f "$tmp"
   echo "  Recompressing DMG ${cur:-?} → ${fmt}: $dmg"
   hdiutil convert "$dmg" -format "$fmt" -ov -o "$tmp" >/dev/null 2>&1 || {
@@ -286,7 +288,11 @@ recompress_dmg() {
     rm -f "$tmp"
     return 0
   }
-  mv -f "$tmp" "$dmg"
+  if ! mv -f "$tmp" "$dmg"; then
+    echo "  ⚠ could not replace the DMG — keeping original DMG" >&2
+    rm -f "$tmp"
+    return 0
+  fi
   echo "  ✓ DMG ${fmt}: $dmg ($(du -h "$dmg" | awk '{print $1}'))"
 }
 
