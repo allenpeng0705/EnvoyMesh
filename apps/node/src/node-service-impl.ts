@@ -656,7 +656,12 @@ import {
 import { effectiveBridgeListenPort } from "@envoymesh/node-core";
 
 import { executeTool, type MeshToolContext } from "./tool-registry.js";
-import { createMcpConsumerManager } from "./mcp-client-adapter.js";
+import { sharedMcpManager } from "./envoy-ai/mcp.js";
+import { envoyAiFor } from "./envoy-ai/host.js";
+import { sessionIdFor } from "./envoy-ai/turn.js";
+import { envoyAiStoredKeys, removeEnvoyAiFiles, resetEnvoyAiSession } from "./envoy-ai/history.js";
+import { approvalPushBody, toolApprovalItem } from "./envoy-ai/approvals.js";
+import { envoyAiCancelSignal, onEnvoyAiCancel } from "./envoy-ai/cancel.js";
 import {
   buildFriendAutopilotActivityRecord,
   runFriendAutopilotPass,
@@ -972,7 +977,6 @@ import {
   type GetPairingPayloadContext,
 } from "./node-service-handlers-pairing-payload.js";
 import {
-  runOwnerAgentTurnViaRuntime,
   type RunOwnerAgentTurnContext,
 } from "./node-service-handlers-run-owner-agent-turn.js";
 import {
@@ -1365,7 +1369,6 @@ import {
   hasOpenClawPendingReply as hasOpenClawPendingReplyViaRuntime,
   bindOpenClawPendingReplyPersistence as bindOpenClawPendingReplyPersistenceViaRuntime,
   loadAndReportOrphanedOpenClawPendingReplies as loadAndReportOrphanedOpenClawPendingRepliesViaRuntime,
-  sendToOpenClawViaRuntime,
   startOpenClawViaRuntime,
   stopOpenClawViaRuntime,
   restartOpenClawViaRuntime,
@@ -1687,7 +1690,7 @@ import { recordCommerceReceiptFromTaskResult } from "./commerce-receipt-inbound.
 import type { Report } from "@envoymesh/protocol";
 import type { DispatcherDecision } from "./task-dispatcher.js";
 import type { ApprovalQueue, DiscoveryForwardApprovalPayload, ChainAwardApprovalPayload } from "@envoymesh/api";
-import { createApprovalItem, executeApprovedAction } from "@envoymesh/api";
+import { executeApprovedAction } from "@envoymesh/api";
 import {
   buildForwardedDiscoveryPayload,
   queueDiscoveryForwardApproval,
@@ -1948,7 +1951,7 @@ class NodeServiceImpl implements NodeService {
   private _bridgeEnabledCached = true;
   /** True after a successful hydrate from disk (or getNodeConfig / update). */
   private _agentNetworkWorkerEngineHydrated = false;
-  private _bridgeChatHandler: ((envelope: EnvoyEnvelope, remotePeerId: string) => Promise<void>) | null = null;
+  private _bridgeChatHandler: ((envelope: EnvoyEnvelope, remotePeerId: string, familySession?: string) => Promise<void>) | null = null;
   /** Hot-apply Ext Agent URL without restarting the bridge HTTP server. */
   private _bridgeUpdateLiveConfig:
     | ((next: BridgeConfig | Partial<BridgeConfig>) => BridgeConfig)
@@ -2385,12 +2388,11 @@ class NodeServiceImpl implements NodeService {
         if (ageMs > 60_000) continue
         // Best-effort push; skip only when EnvoyGo already has a live WS.
         if (this.isThinClientOnline(targetOwnerId)) continue
-        const senderName = item.context?.contactDisplayName ?? "Unknown contact"
         void pushNotificationService
           .dispatchApprovalPush({
             targetOwnerId,
             title: "Approval needed",
-            body: `${senderName}: ${item.title}`.slice(0, 120),
+            body: approvalPushBody(item),
             itemId: item.id,
           })
           .catch(() => {})
@@ -2822,7 +2824,7 @@ class NodeServiceImpl implements NodeService {
                 : senderId,
           threadType,
           roomId: opts?.roomId,
-          threadKey: opts?.threadKey ?? familyThreadKey,
+          threadKey: opts?.threadKey ?? familyThreadKey ?? (isBuiltinAi ? (isEnvoyAiThreadKey(senderId) ? senderId : recipientId) : undefined),
         })
         .catch(() => {})
     }
@@ -5858,7 +5860,8 @@ class NodeServiceImpl implements NodeService {
     if (active === undefined) {
       throw new Error("envoy_harness_turn_lost");
     }
-    const result = await active.resultPromise;
+    const release = onEnvoyAiCancel(() => this.cancelEnvoyHarnessTurn(active.chatId));
+    const result = await active.resultPromise.finally(release);
     if (!result.ok) {
       if (result.cancelled === true) {
         throw new Error("envoy_harness_cancelled");
@@ -6486,6 +6489,7 @@ class NodeServiceImpl implements NodeService {
     );
     const result = await runtime.askSkill(message, {
       skillId,
+      signal: envoyAiCancelSignal(),
       costCeilingUsd,
       deadlineMs: 60_000, // Q4 — generous headroom for code skills
       // v1.5 — thread the provider hint to the
@@ -10887,13 +10891,14 @@ class NodeServiceImpl implements NodeService {
   }
 
   async sendToOpenClaw(text: string): Promise<void> {
-    const threadKey = envoyAiThreadKeyForProfile(this._callerFamilyProfileId());
-    return sendToOpenClawViaRuntime(
-      this._openClawState,
-      this._openClawRuntimeDeps(),
-      text,
-      threadKey,
-    );
+    await envoyAiFor(this).runTurn(text, undefined, true);
+  }
+
+  envoyAi<A extends import("@envoymesh/api").EnvoyAiAction>(
+    action: A,
+    params?: import("@envoymesh/api").EnvoyAiActions[A]["params"],
+  ): Promise<import("@envoymesh/api").EnvoyAiActions[A]["result"]> {
+    return envoyAiFor(this).handle(action, params);
   }
 
   private _extAgentDeniedError(): Error {
@@ -10975,6 +10980,7 @@ class NodeServiceImpl implements NodeService {
           senderOwnerId: humanSenderOwnerId,
           senderDisplayName: displayName,
           text,
+          restricted: !isOwnerCaller,
         },
       );
       if (typeof replyText === "string" && replyText.trim()) {
@@ -11838,7 +11844,8 @@ class NodeServiceImpl implements NodeService {
     // Normalize EnvoyAI thread keys — EnvoyGo sends "envoyai", the Social UI
     // and storage use ENVOY_AI_THREAD_KEY ("__envoy_ai__"). Accept both.
     // Phase 51: namespace by caller profile (`__envoy_ai__:<profileId>`).
-    const normalizedKey = peerOwnerId.trim();
+    const rawKey = peerOwnerId.trim();
+    const normalizedKey = rawKey.startsWith("envoyai#") ? `${envoyAiThreadKeyForProfile(profileId)}${rawKey.slice(7)}` : rawKey;
     if (
       normalizedKey === ENVOY_AI_THREAD_KEY ||
       normalizedKey === "envoyai" ||
@@ -12054,12 +12061,18 @@ class NodeServiceImpl implements NodeService {
     if (!thread || !id || !this._chatLogStore) {
       return { ok: false };
     }
-    const ok = await this._chatLogStore.deleteMessage(thread, id);
-    if (ok && (await this._shouldPurgeChatRagOnDelete())) {
-      const rag = await this._getRagService();
-      await rag?.removeChatMessage(thread, id);
+    const envoyAi = envoyAiStoredKeys(thread, this._callerFamilyProfileId());
+    for (const key of envoyAi ?? [thread]) {
+      if (envoyAi) await removeEnvoyAiFiles(this._productDir, this._chatLogStore, key, id).catch(() => undefined);
+      if (await this._chatLogStore.deleteMessage(key, id)) {
+        if (await this._shouldPurgeChatRagOnDelete()) {
+          const rag = await this._getRagService();
+          await rag?.removeChatMessage(key, id);
+        }
+        return { ok: true };
+      }
     }
-    return { ok };
+    return { ok: false };
   }
 
   async clearChatHistory(peerOwnerId: string): Promise<{ deletedCount: number }> {
@@ -12067,43 +12080,37 @@ class NodeServiceImpl implements NodeService {
     if (!thread || !this._chatLogStore) {
       return { deletedCount: 0 };
     }
+    const profileId = this._callerFamilyProfileId();
+    const envoyAi = envoyAiStoredKeys(thread, profileId);
+    if (envoyAi) {
+      let deletedCount = 0;
+      for (const key of envoyAi) {
+        await removeEnvoyAiFiles(this._productDir, this._chatLogStore, key).catch(() => undefined);
+        const removed = await this._chatLogStore.clearThread(key);
+        deletedCount += removed;
+        if (removed > 0 && (await this._shouldPurgeChatRagOnDelete())) {
+          await (await this._getRagService())?.clearChatThread(key);
+        }
+      }
+      // EnvoyAI trash must also reset OpenClaw session trajectories.
+      if (envoyAi.length) {
+        await resetEnvoyAiSession(this._productDir, thread, profileId).catch((err) =>
+          console.warn("[openclaw] EnvoyAI session reset failed:", err instanceof Error ? err.message : String(err)),
+        );
+      }
+      return { deletedCount };
+    }
     let deletedCount = await this._chatLogStore.clearThread(thread);
     const bridgePeer = this._bridgeStatus?.agentPeerId?.trim();
     // EnvoyGo aliases → canonical store keys.
-    if (thread === "envoyai") {
-      deletedCount += await this._chatLogStore.clearThread(ENVOY_AI_THREAD_KEY);
-    } else if (thread === "external" && bridgePeer) {
+    if (thread === "external" && bridgePeer) {
       deletedCount += await this._chatLogStore.clearThread(bridgePeer);
     }
-    // Do NOT clear bridge peer when clearing EnvoyAI — Ext Agent owns that key.
     if (deletedCount > 0 && (await this._shouldPurgeChatRagOnDelete())) {
       const rag = await this._getRagService();
       await rag?.clearChatThread(thread);
-      if (thread === "envoyai" || thread === ENVOY_AI_THREAD_KEY) {
-        await rag?.clearChatThread(ENVOY_AI_THREAD_KEY);
-      } else if (thread === "external" && bridgePeer) {
+      if (thread === "external" && bridgePeer) {
         await rag?.clearChatThread(bridgePeer);
-      }
-    }
-    // EnvoyAI trash must also reset OpenClaw session trajectories — otherwise
-    // Local (and cloud) keep stuffing multi-MB history into the next turn.
-    if (thread === "envoyai" || thread === ENVOY_AI_THREAD_KEY) {
-      try {
-        const { resetOpenClawEnvoyAiSessions } = await import(
-          "./openclaw-envoyai-session-reset.js"
-        );
-        const reset = await resetOpenClawEnvoyAiSessions(this._productDir);
-        if (reset.removedSessions > 0) {
-          console.log(
-            `[openclaw] EnvoyAI clear reset ${reset.removedSessions} session(s), ` +
-              `${reset.removedFiles} file(s)`,
-          );
-        }
-      } catch (err) {
-        console.warn(
-          "[openclaw] EnvoyAI session reset failed:",
-          err instanceof Error ? err.message : String(err),
-        );
       }
     }
     return { deletedCount };
@@ -15595,7 +15602,7 @@ class NodeServiceImpl implements NodeService {
     this.emit("bridge:status", status);
   }
 
-  setBridgeChatHandler(handler: (envelope: EnvoyEnvelope, remotePeerId: string) => Promise<void>): void {
+  setBridgeChatHandler(handler: (envelope: EnvoyEnvelope, remotePeerId: string, familySession?: string) => Promise<void>): void {
     this._bridgeChatHandler = handler;
   }
 
@@ -18463,7 +18470,8 @@ class NodeServiceImpl implements NodeService {
     if (this._bridgeChatHandler) {
       if (transportPeerId === mesh.peerId || transportPeerId.startsWith("envoy_agent_")) {
         console.log(`[forwardEnvelope] local delivery to ${transportPeerId.slice(0, 20)}… via bridge handler`);
-        await this._bridgeChatHandler(envelope, mesh.peerId);
+        const caller = getRpcCaller();
+        await this._bridgeChatHandler(envelope, mesh.peerId, caller && !caller.isOwnerProfile ? sessionIdFor(caller.profileId || "family", "fwd") : undefined);
         return;
       }
     }
@@ -18665,7 +18673,7 @@ class NodeServiceImpl implements NodeService {
     message: string,
     options?: import("@envoymesh/api").RunOwnerAgentTurnOptions,
   ): Promise<OwnerAgentTurnResult> {
-    return runOwnerAgentTurnViaRuntime(this._runOwnerAgentTurnContext(), message, options);
+    return envoyAiFor(this).runTurn(message, options);
   }
 
   /** Local H2A turn — Activity row for Assistant lane (Phase 15C / 18). */
@@ -18853,22 +18861,11 @@ class NodeServiceImpl implements NodeService {
       listPendingApprovals: () => this.listPendingApprovals(),
       approvePendingApproval: (itemId, notes) => this.approvePendingApproval(itemId, notes),
       rejectPendingApproval: (itemId, notes) => this.rejectPendingApproval(itemId, notes),
-      enqueueToolApproval: async ({ toolName, params, reason }) => {
+      enqueueToolApproval: async ({ toolName, params }) => {
         if (!this._approvalQueue) {
           return { ok: false as const, error: "approval queue not available" };
         }
-        const item = createApprovalItem(
-          "tool_call",
-          `Tool: ${toolName}`,
-          reason,
-          JSON.stringify({ toolName, params }),
-          {
-            contactOwnerId:
-              typeof params.targetOwnerId === "string" ? params.targetOwnerId : undefined,
-            metadata: { toolName, params },
-          },
-          "high",
-        );
+        const item = await toolApprovalItem(toolName, params, () => this.getBonds());
         this._approvalQueue.add(item);
         return { ok: true as const, itemId: item.id };
       },
@@ -18995,9 +18992,7 @@ class NodeServiceImpl implements NodeService {
         }),
       // Phase 48A — MCP Tool Consumer. Manager dials configured MCP servers
       // via @modelcontextprotocol/sdk (stdio / Streamable HTTP).
-      mcpConsumerManager: config?.mcpConsumers?.length
-        ? createMcpConsumerManager(config.mcpConsumers)
-        : undefined,
+      mcpConsumerManager: sharedMcpManager(config?.mcpConsumers),
       // Phase 69A — advertise local report tools as executable via bridge/OpenClaw
       generateIntelligenceReport: () => this.generateMeshIntelligenceReport(),
       discoverAndCluster: ({ seedTopics, seedCapabilities }) =>

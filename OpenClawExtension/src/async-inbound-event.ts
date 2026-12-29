@@ -1,6 +1,7 @@
 import type { OpenClawConfig } from "openclaw/plugin-sdk/config-contracts";
 import { getEnvoymeshRuntime } from "./runtime.js";
 import { buildEnvoymeshInboundSessionKey } from "./session-key.js";
+import { restrictedAgentId } from "./turn-control.js";
 import type { EnvoymeshAsyncInboundMessage, ResolvedEnvoymeshAccount } from "./types.js";
 
 const CHANNEL_ID = "envoymesh";
@@ -32,17 +33,12 @@ export async function dispatchEnvoymeshAsyncInboundEvent(params: {
   const sessionPeerId = params.msg.fromPeerId;
   const text = formatAsyncReplyForAgent(params.msg);
 
-  const route = rt.channel.routing.resolveAgentRoute({
-    cfg: currentCfg,
-    channel: CHANNEL_ID,
-    accountId: params.account.accountId,
-    peer: { kind: "direct", id: sessionPeerId },
-  });
+  // Replies from other people never run on the owner's agent.
+  const agentId = restrictedAgentId(currentCfg);
   const sessionKey = buildEnvoymeshInboundSessionKey({
-    agentId: route.agentId,
+    agentId,
     accountId: params.account.accountId,
     ownerId: sessionPeerId,
-    identityLinks: currentCfg.session?.identityLinks,
   });
 
   await rt.channel.inbound.run({
@@ -74,7 +70,7 @@ export async function dispatchEnvoymeshAsyncInboundEvent(params: {
             label: `mesh:${params.msg.intent}`,
           },
           route: {
-            agentId: route.agentId,
+            agentId: agentId,
             accountId: params.account.accountId,
             routeSessionKey: sessionKey,
             dispatchSessionKey: sessionKey,
@@ -93,23 +89,24 @@ export async function dispatchEnvoymeshAsyncInboundEvent(params: {
           },
         });
         const storePath = rt.channel.session.resolveStorePath(currentCfg.session?.store, {
-          agentId: route.agentId,
+          agentId: agentId,
         });
         return {
           cfg: currentCfg,
           channel: CHANNEL_ID,
           accountId: params.account.accountId,
-          agentId: route.agentId,
-          routeSessionKey: route.sessionKey,
+          agentId: agentId,
+          routeSessionKey: sessionKey,
           storePath,
           ctxPayload: msgCtx,
           recordInboundSession: rt.channel.session.recordInboundSession,
           dispatchReplyWithBufferedBlockDispatcher:
             rt.channel.reply.dispatchReplyWithBufferedBlockDispatcher,
           delivery: {
-            durable: () => ({ to: sessionPeerId }),
+            durable: false,
             deliver: async () => ({ visibleReplySent: false }),
           },
+          replyOptions: { disableTools: true },
           dispatcherOptions: {
             onReplyStart: () => {
               params.log?.info?.(`EnvoyMesh async ${params.msg.intent} dispatch started`);

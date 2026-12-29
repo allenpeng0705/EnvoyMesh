@@ -350,10 +350,20 @@ describe("evaluateToolCallFirewall", () => {
     }
   });
 
+  it("denies approval decisions made by an agent", () => {
+    for (const name of ["mesh.approve", "mesh.reject", "mesh.reject-all"]) {
+      const result = evaluateToolCallFirewall({
+        tool: { name, paramSchema: { type: "object" }, sensitivityCeiling: "private", requiresApproval: true },
+        params: {},
+      });
+      expect(result).toMatchObject({ ok: false, action: "deny" });
+    }
+  });
+
   it("skips approval gate for approval-meta tools", () => {
     const result = evaluateToolCallFirewall({
       tool: {
-        name: "mesh.approve",
+        name: "mesh.escalate",
         paramSchema: {
           type: "object",
           properties: { itemId: { type: "string" } },

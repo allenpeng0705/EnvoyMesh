@@ -319,6 +319,28 @@ describe("createMcpConsumerManager", () => {
     expect(session.listTools).toHaveBeenCalledOnce();
   });
 
+  it("reconnects after a session drops", async () => {
+    let drop = () => {};
+    const first = fakeSession({ onClose: (listener) => (drop = listener) });
+    const second = fakeSession();
+    const third = fakeSession();
+    const factory = vi.fn()
+      .mockResolvedValueOnce(first)
+      .mockResolvedValueOnce(second)
+      .mockResolvedValueOnce(third);
+    const mgr = createMcpConsumerManager(
+      [{ name: "fs", transport: "stdio", command: "echo" }],
+      { sessionFactory: factory },
+    );
+    await mgr.listMcpTools();
+    drop();
+    expect((await mgr.callMcpTool("fs", "read_file")).ok).toBe(true);
+    expect(second.callTool).toHaveBeenCalledOnce();
+    vi.mocked(second.listTools).mockRejectedValueOnce(new Error("Connection closed"));
+    expect((await mgr.listMcpTools()).ok).toBe(true);
+    expect(third.listTools).toHaveBeenCalledOnce();
+  });
+
   it("callMcpTool maps session content to EnvoyMesh shapes", async () => {
     const session = fakeSession();
     const mgr = createMcpConsumerManager(

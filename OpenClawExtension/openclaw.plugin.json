@@ -17,7 +17,9 @@
       "envoymesh_list_mesh_tools",
       "envoymesh_execute_mesh_tool",
       "envoymesh_current_time",
-      "envoymesh_remind"
+      "envoymesh_remind",
+      "envoymesh_create_document",
+      "envoymesh_attach_file"
     ],
     "webSearchProviders": ["envoymesh"]
   },

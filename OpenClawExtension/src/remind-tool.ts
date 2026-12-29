@@ -4,6 +4,7 @@ import type {
   OpenClawPluginApi,
   OpenClawPluginToolContext,
 } from "openclaw/plugin-sdk/core";
+import { callEnvoyAi, envoymeshBridgeAccount } from "./envoy-ai-tools.js";
 import {
   executeScheduledRemind,
   RemindSchema,
@@ -75,5 +76,40 @@ export function createEnvoymeshRemindTool(
 }
 
 export function registerEnvoymeshRemindTool(api: OpenClawPluginApi): void {
-  api.registerTool((ctx) => createEnvoymeshRemindTool(ctx), { name: "envoymesh_remind" });
+  const account = envoymeshBridgeAccount(api);
+  if (!account) {
+    api.registerTool((ctx) => createEnvoymeshRemindTool(ctx), { name: "envoymesh_remind" });
+    return;
+  }
+  api.registerTool(
+    (ctx) => ({
+      name: "envoymesh_remind",
+      label: "EnvoyMesh Reminder",
+      description:
+        "Create, list, and remove reminders and scheduled tasks that appear in the owner's EnvoyAI chat. " +
+        "Use this instead of the generic cron tool.\n" +
+        'Create: action=add, content="drink water", time="5m"\n' +
+        "List: action=list\n" +
+        "Remove: action=remove, jobId=<id from list>",
+      parameters: {
+        ...RemindSchema,
+        properties: {
+          ...RemindSchema.properties,
+          kind: {
+            type: "string",
+            enum: ["reminder", "task"],
+            description: "reminder (default) shows content; task makes EnvoyAI carry out content at that time.",
+          },
+          time: {
+            type: "string",
+            description: 'When: "5m", "1h", an ISO date-time, or a five-field cron in local time like "0 8 * * *".',
+          },
+        },
+      },
+      async execute(_toolCallId, params) {
+        return await callEnvoyAi(account, "envoy.schedule", params, ctx);
+      },
+    }),
+    { name: "envoymesh_remind" },
+  );
 }

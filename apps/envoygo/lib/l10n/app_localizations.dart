@@ -9236,6 +9236,582 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Phone mesh error: {error}'**
   String phoneMeshDescError(String error);
+
+  /// No description provided for @envoyAiConversations.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversations'**
+  String get envoyAiConversations;
+
+  /// No description provided for @envoyAiMainConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Main conversation'**
+  String get envoyAiMainConversation;
+
+  /// No description provided for @envoyAiNewIn.
+  ///
+  /// In en, this message translates to:
+  /// **'New message in {name}'**
+  String envoyAiNewIn(String name);
+
+  /// No description provided for @envoyAiOpenConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get envoyAiOpenConversation;
+
+  /// No description provided for @envoyAiNewConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'New conversation'**
+  String get envoyAiNewConversation;
+
+  /// No description provided for @envoyAiUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled conversation'**
+  String get envoyAiUntitled;
+
+  /// No description provided for @envoyAiRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get envoyAiRename;
+
+  /// No description provided for @envoyAiDeleteConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this conversation?'**
+  String get envoyAiDeleteConversation;
+
+  /// No description provided for @envoyAiDeleteConversationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its messages and schedules will be deleted too.'**
+  String get envoyAiDeleteConversationBody;
+
+  /// No description provided for @envoyAiSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking things up…'**
+  String get envoyAiSearching;
+
+  /// No description provided for @envoyAiFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Working with files…'**
+  String get envoyAiFiles;
+
+  /// No description provided for @envoyAiBrowsing.
+  ///
+  /// In en, this message translates to:
+  /// **'Browsing the web…'**
+  String get envoyAiBrowsing;
+
+  /// No description provided for @envoyAiWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working on it…'**
+  String get envoyAiWorking;
+
+  /// No description provided for @envoyAiWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing…'**
+  String get envoyAiWriting;
+
+  /// No description provided for @envoyAiStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get envoyAiStop;
+
+  /// No description provided for @envoyAiStopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopping…'**
+  String get envoyAiStopping;
+
+  /// No description provided for @envoyAiStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get envoyAiStopped;
+
+  /// No description provided for @envoyAiApprovalClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Already handled or expired'**
+  String get envoyAiApprovalClosed;
+
+  /// No description provided for @envoyAiApprovalFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t complete that. Try again.'**
+  String get envoyAiApprovalFailed;
+
+  /// No description provided for @envoyAiFileFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open that file.'**
+  String get envoyAiFileFailed;
+
+  /// No description provided for @envoyAiSchedules.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedules'**
+  String get envoyAiSchedules;
+
+  /// No description provided for @envoyAiSchedulesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Get reminders, or have EnvoyAI do something for you at a set time. Your computer needs to be on.'**
+  String get envoyAiSchedulesDesc;
+
+  /// No description provided for @envoyAiNoSchedules.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is scheduled yet.'**
+  String get envoyAiNoSchedules;
+
+  /// No description provided for @envoyAiReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder'**
+  String get envoyAiReminder;
+
+  /// No description provided for @envoyAiTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task for EnvoyAI'**
+  String get envoyAiTask;
+
+  /// No description provided for @envoyAiKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get envoyAiKind;
+
+  /// No description provided for @envoyAiReminderText.
+  ///
+  /// In en, this message translates to:
+  /// **'What should I remind you about?'**
+  String get envoyAiReminderText;
+
+  /// No description provided for @envoyAiTaskText.
+  ///
+  /// In en, this message translates to:
+  /// **'What should EnvoyAI do?'**
+  String get envoyAiTaskText;
+
+  /// No description provided for @envoyAiWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get envoyAiWhen;
+
+  /// No description provided for @envoyAiRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get envoyAiRepeat;
+
+  /// No description provided for @envoyAiOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Once'**
+  String get envoyAiOnce;
+
+  /// No description provided for @envoyAiDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get envoyAiDaily;
+
+  /// No description provided for @envoyAiWeekdays.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekdays'**
+  String get envoyAiWeekdays;
+
+  /// No description provided for @envoyAiWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every week'**
+  String get envoyAiWeekly;
+
+  /// No description provided for @envoyAiCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeats'**
+  String get envoyAiCustom;
+
+  /// No description provided for @envoyAiNextRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {time}'**
+  String envoyAiNextRun(String time);
+
+  /// No description provided for @envoyAiAddSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Add schedule'**
+  String get envoyAiAddSchedule;
+
+  /// No description provided for @envoyAiFutureTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time in the future.'**
+  String get envoyAiFutureTime;
+
+  /// No description provided for @envoyAiFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get envoyAiFailed;
+
+  /// No description provided for @envoyAiThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking…'**
+  String get envoyAiThinking;
+
+  /// No description provided for @envoyAiApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get envoyAiApprove;
+
+  /// No description provided for @envoyAiReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get envoyAiReject;
+
+  /// No description provided for @envoyAiApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get envoyAiApproved;
+
+  /// No description provided for @envoyAiRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get envoyAiRejected;
+
+  /// No description provided for @envoyAiSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources'**
+  String get envoyAiSources;
+
+  /// No description provided for @envoyAiApprovalExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get envoyAiApprovalExpired;
+
+  /// No description provided for @envoyAiApprovalRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t work. Check that everything is connected and try again.'**
+  String get envoyAiApprovalRetry;
+
+  /// No description provided for @envoyAiShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get envoyAiShowMore;
+
+  /// No description provided for @envoyAiShowLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get envoyAiShowLess;
+
+  /// No description provided for @envoyAiYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get envoyAiYes;
+
+  /// No description provided for @envoyAiActChatSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a message'**
+  String get envoyAiActChatSend;
+
+  /// No description provided for @envoyAiActShareSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Share a file'**
+  String get envoyAiActShareSend;
+
+  /// No description provided for @envoyAiActNoteCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a note'**
+  String get envoyAiActNoteCreate;
+
+  /// No description provided for @envoyAiActObsidian.
+  ///
+  /// In en, this message translates to:
+  /// **'Export notes to Obsidian'**
+  String get envoyAiActObsidian;
+
+  /// No description provided for @envoyAiActNotesMcp.
+  ///
+  /// In en, this message translates to:
+  /// **'Send notes to a connected tool'**
+  String get envoyAiActNotesMcp;
+
+  /// No description provided for @envoyAiActIpfs.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish a file to IPFS'**
+  String get envoyAiActIpfs;
+
+  /// No description provided for @envoyAiActRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove an agent\'s access'**
+  String get envoyAiActRevoke;
+
+  /// No description provided for @envoyAiActTaskCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel a task'**
+  String get envoyAiActTaskCancel;
+
+  /// No description provided for @envoyAiActAutopilot.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for new friends'**
+  String get envoyAiActAutopilot;
+
+  /// No description provided for @envoyAiActOther.
+  ///
+  /// In en, this message translates to:
+  /// **'EnvoyAI needs your OK'**
+  String get envoyAiActOther;
+
+  /// No description provided for @envoyAiFTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get envoyAiFTo;
+
+  /// No description provided for @envoyAiFMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get envoyAiFMessage;
+
+  /// No description provided for @envoyAiFFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get envoyAiFFile;
+
+  /// No description provided for @envoyAiFFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get envoyAiFFiles;
+
+  /// No description provided for @envoyAiFContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Content'**
+  String get envoyAiFContent;
+
+  /// No description provided for @envoyAiFFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get envoyAiFFolder;
+
+  /// No description provided for @envoyAiFVisibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can see it'**
+  String get envoyAiFVisibility;
+
+  /// No description provided for @envoyAiFObsidian.
+  ///
+  /// In en, this message translates to:
+  /// **'Also export to Obsidian'**
+  String get envoyAiFObsidian;
+
+  /// No description provided for @envoyAiFMcp.
+  ///
+  /// In en, this message translates to:
+  /// **'Also send to a connected tool'**
+  String get envoyAiFMcp;
+
+  /// No description provided for @envoyAiFDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Destination'**
+  String get envoyAiFDestination;
+
+  /// No description provided for @envoyAiFReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get envoyAiFReason;
+
+  /// No description provided for @envoyAiFNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get envoyAiFNote;
+
+  /// No description provided for @envoyAiFMaxReplies.
+  ///
+  /// In en, this message translates to:
+  /// **'Most replies'**
+  String get envoyAiFMaxReplies;
+
+  /// No description provided for @envoyAiFAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent'**
+  String get envoyAiFAgent;
+
+  /// No description provided for @envoyAiFTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get envoyAiFTask;
+
+  /// No description provided for @envoyAiFMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode'**
+  String get envoyAiFMode;
+
+  /// No description provided for @envoyAiVPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get envoyAiVPublic;
+
+  /// No description provided for @envoyAiVFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends'**
+  String get envoyAiVFriends;
+
+  /// No description provided for @envoyAiVPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you'**
+  String get envoyAiVPrivate;
+
+  /// No description provided for @envoyAiPostIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Post in'**
+  String get envoyAiPostIn;
+
+  /// No description provided for @envoyAiEditSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit schedule'**
+  String get envoyAiEditSchedule;
+
+  /// No description provided for @envoyAiDeleteSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this schedule?'**
+  String get envoyAiDeleteSchedule;
+
+  /// No description provided for @envoyAiUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'New messages: {count}'**
+  String envoyAiUnread(int count);
+
+  /// No description provided for @envoyAiErrTooManyConversations.
+  ///
+  /// In en, this message translates to:
+  /// **'You have too many conversations. Delete an old one first.'**
+  String get envoyAiErrTooManyConversations;
+
+  /// No description provided for @envoyAiErrConversationGone.
+  ///
+  /// In en, this message translates to:
+  /// **'That conversation no longer exists.'**
+  String get envoyAiErrConversationGone;
+
+  /// No description provided for @envoyAiErrTooManySchedules.
+  ///
+  /// In en, this message translates to:
+  /// **'You have too many schedules. Remove an old one first.'**
+  String get envoyAiErrTooManySchedules;
+
+  /// No description provided for @envoyAiErrScheduleGone.
+  ///
+  /// In en, this message translates to:
+  /// **'That schedule no longer exists.'**
+  String get envoyAiErrScheduleGone;
+
+  /// No description provided for @envoyAiErrOwnerOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the owner of this home can do that.'**
+  String get envoyAiErrOwnerOnly;
+
+  /// No description provided for @envoyAiApprovals.
+  ///
+  /// In en, this message translates to:
+  /// **'Approvals'**
+  String get envoyAiApprovals;
+
+  /// No description provided for @envoyAiNoApprovals.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing needs your approval.'**
+  String get envoyAiNoApprovals;
+
+  /// No description provided for @envoyAiBackToMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to main conversation'**
+  String get envoyAiBackToMain;
+
+  /// No description provided for @envoyAiNoPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'This file can\'t be previewed here. Save it or share it to open it in another app.'**
+  String get envoyAiNoPreview;
+
+  /// No description provided for @envoyAiSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'File saved'**
+  String get envoyAiSaved;
+
+  /// No description provided for @envoyAiUpdateDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Update EnvoyMesh on your computer to review approvals here.'**
+  String get envoyAiUpdateDesktop;
+
+  /// No description provided for @envoyAiPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get envoyAiPlay;
+
+  /// No description provided for @envoyAiPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get envoyAiPause;
 }
 
 class _AppLocalizationsDelegate

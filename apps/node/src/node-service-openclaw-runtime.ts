@@ -32,7 +32,9 @@ import type { OpenClawRuntime } from "@envoymesh/openclaw-runtime";
 import { resolveBundledSkillsDir } from "./bundled-paths.js";
 import { resolveAssistantAgentUrl } from "./bridge/config.js";
 import { loadWebSearchSettings } from "./web-search/settings.js";
-import { appendWebSources, createWebSearchTurn, runInWebSearchTurn, webSearchAllowed, webSearchTurnFor, type WebSearchTurn } from "./web-search/turn.js";
+import { runInWebSearchTurn, webSearchAllowed, webSearchTurnFor, type WebSearchTurn } from "./web-search/turn.js";
+import { allowTeamWebFetch, dropOneOffSession, envoyAiGatewayAgents, gatewayTurnFields, gatewayTurnFor, restrictedPrompt, shouldRememberTurn } from "./envoy-ai/gateway.js";
+import { ENVOY_AI_STOPPED, withGatewayTurn, type EnvoyAiTurn } from "./envoy-ai/turn.js";
 import {
   loadBridgeConfigSkillApiKeys,
   loadBridgeConfigWebSearchEnabled,
@@ -417,6 +419,7 @@ export async function recordEnvoyAiHumanOutgoingViaRuntime(
   ctx: EnvoyAiChatContext,
   userText: string,
   messageId: string,
+  threadKey: string = ENVOY_AI_THREAD_KEY,
 ): Promise<void> {
   const trimmed = userText.trim();
   if (!trimmed) return;
@@ -436,19 +439,21 @@ export async function recordEnvoyAiHumanOutgoingViaRuntime(
   } catch {
     /* use ownerId */
   }
+  const isOwnerCaller = ctx.isCallerOwnerProfile?.() ?? true;
+  if (!isOwnerCaller) displayName = (await ctx.getCallerDisplayName?.().catch(() => "")) || displayName;
 
   const bridgeAgentPeerId = ctx.getBridgeStatus()?.agentPeerId?.trim() || ENVOY_AI_THREAD_KEY;
   recordEnvoyAiChatMessageViaRuntime(ctx, {
     messageId,
     sender: {
       nodeId: mesh.peerId,
-      ownerId: profile.owner.ownerId,
+      ownerId: isOwnerCaller ? profile.owner.ownerId : ctx.getCallerFamilyProfileId?.() || profile.owner.ownerId,
       displayName,
       actorRole: "human",
     },
     recipient: {
       nodeId: bridgeAgentPeerId,
-      ownerId: ENVOY_AI_THREAD_KEY,
+      ownerId: threadKey,
       displayName: "EnvoyAI",
     },
     content: { text: trimmed },
@@ -458,7 +463,7 @@ export async function recordEnvoyAiHumanOutgoingViaRuntime(
       deliveryChannel: "ai",
     },
     signature: "",
-  });
+  }, threadKey);
 }
 
 export async function loadEnvoyAiChatHistoryViaRuntime(
@@ -563,6 +568,10 @@ export async function persistEnvoyAiChatExchangeViaRuntime(
     format: turn.format,
     ...(turn.blocks?.length ? { blocks: turn.blocks } : {}),
     ...(turn.webSources?.length ? { webSources: turn.webSources } : {}),
+    ...(turn.approvalItems?.length ? { approvalItems: turn.approvalItems } : {}),
+    ...(turn.files?.length ? { files: turn.files } : {}),
+    ...(turn.stopped ? { stopped: true } : {}),
+    ...(turn.scheduled ? { scheduled: true } : {}),
   };
 
   if (trimmed && !humanMessageId) {
@@ -1207,13 +1216,16 @@ async function buildEnvoyMeshOpenClawPrompts(
     model: turnContext.model ?? { provider: "disabled" },
     webSearch,
   });
-  const policyPrompt = buildOpenClawSystemPrompt(displayName, agentConfig);
+  const peer = scope === "peers";
+  const policyPrompt = peer || !isOwnerCaller
+    ? restrictedPrompt(displayName, webSearch.enabled, peer, allowTeamWebFetch(options?.webSearchTurn, webSearch.enabled))
+    : buildOpenClawSystemPrompt(displayName, agentConfig);
 
   const nodeConfig = await deps.getNodeConfig();
   const bonds = await deps.getBonds();
   let retrievedContext = "";
   // Family members must not inherit owner vault / bond chat RAG.
-  if (owner?.ownerId && isOwnerCaller) {
+  if (owner?.ownerId && isOwnerCaller && (!peer || options?.retrievedContext?.contactThreadOwnerId)) {
     try {
       const effectiveProviders =
         (await deps.getEffectiveModelProviders?.()) ?? nodeConfig.modelProviders;
@@ -1240,10 +1252,10 @@ async function buildEnvoyMeshOpenClawPrompts(
           profile: retrievedProfile,
           profileDir: deps.getProfileDir(),
           productDir: deps.getProductDir(),
-          knowledgeAccess: scope?.knowledgeAccess,
-          knowledgeScope: scope?.knowledgeScope,
+          knowledgeAccess: scope?.knowledgeAccess ?? (peer ? "public" : undefined),
+          knowledgeScope: peer ? "public" : scope?.knowledgeScope,
           contactThreadOwnerId: scope?.contactThreadOwnerId,
-          contextMemory: (await deps.getContextMemory?.()) ?? null,
+          contextMemory: peer ? null : (await deps.getContextMemory?.()) ?? null,
         }),
         OPEN_CLAW_RETRIEVED_CONTEXT_TIMEOUT_MS,
         "",
@@ -1264,6 +1276,7 @@ async function askOpenClawViaWebhook(
   deps: OpenClawRuntimeDeps,
   prompt: string,
   envoyContext?: { policyPrompt?: string; retrievedContext?: string },
+  turn?: EnvoyAiTurn,
 ): Promise<string> {
   const ownerId = deps.getProfileOwnerId();
   if (!ownerId) {
@@ -1300,12 +1313,31 @@ async function askOpenClawViaWebhook(
       ? { retrievedContext: envoyContext.retrievedContext.trim() }
       : {}),
     correlationId,
+    ...(turn ? gatewayTurnFields(turn) : {}),
   });
 
+  let posted: Promise<void> | undefined;
+  if (turn) {
+    turn.correlationId = correlationId;
+    turn.abort = () => {
+      void postOpenClawWebhook(state.assistantAgentUrl, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ control: "stop", correlationId }),
+        timeoutMs: 10_000,
+      }).catch(() => undefined);
+      // Let the gateway wind down before the next request starts.
+      void Promise.race([posted?.catch(() => undefined), sleepMs(5_000)]).then(() =>
+        cancelOpenClawReply(state, correlationId, new Error(ENVOY_AI_STOPPED)),
+      );
+    };
+  }
+
   try {
+    if (turn?.stopped) throw new Error(ENVOY_AI_STOPPED);
     const [text] = await Promise.all([
       replyPromise,
-      (async () => {
+      (posted = (async () => {
         const resp = await postOpenClawWebhook(state.assistantAgentUrl, {
           method: "POST",
           headers,
@@ -1325,8 +1357,9 @@ async function askOpenClawViaWebhook(
           }
           throw err;
         }
-      })(),
+      })()),
     ]);
+    if (turn?.stopped) throw new Error(ENVOY_AI_STOPPED);
     console.log(`[openclaw] ask complete cid=${correlationId} answerLen=${text.length}`);
     return text;
   } catch (err) {
@@ -1517,6 +1550,7 @@ async function startOpenClawInner(
         workspace: workspaceDir,
         ...(modelSection.defaultsModel ? { model: modelSection.defaultsModel } : {}),
       },
+      list: envoyAiGatewayAgents(gwStateDirAbs),
     },
     channels: {
       envoymesh: {
@@ -1829,19 +1863,42 @@ export async function askOpenClawViaRuntime(
   },
 ): Promise<string> {
   const webSearchTurn = webSearchTurnFor(context);
-  if (!(await ensureOpenClawReadyViaRuntime(state, deps))) {
+  const isOwner = deps.isCallerOwnerProfile?.() ?? true;
+  const turn = gatewayTurnFor(webSearchTurn, {
+    isOwner,
+    profileId: deps.getCallerFamilyProfileId?.(),
+    contactId: context?.retrievedContext?.contactThreadOwnerId,
+  });
+  if (!(await turn.untilStopped(() => ensureOpenClawReadyViaRuntime(state, deps)))) {
     throw new Error("OpenClaw not available");
   }
-  const { policyPrompt, retrievedContext } = await buildEnvoyMeshOpenClawPrompts(deps, prompt, {
+  const { policyPrompt, retrievedContext } = await turn.untilStopped(() => buildEnvoyMeshOpenClawPrompts(deps, prompt, {
     retrievedContext: context?.retrievedContext,
     webSearchTurn,
+  }));
+  let started = false;
+  const queued = withOpenClawAskLock(state, async () => {
+    started = true;
+    try {
+      return await withGatewayTurn(turn, () =>
+        runInWebSearchTurn(webSearchTurn, deps.getProfileDir(), () =>
+          askOpenClawViaWebhook(state, deps, prompt, { policyPrompt, retrievedContext }, turn),
+        ),
+      );
+    } finally {
+      await dropOneOffSession(deps.getProductDir(), turn);
+    }
   });
-  const reply = await withOpenClawAskLock(state, () =>
-    runInWebSearchTurn(webSearchTurn, deps.getProfileDir(), () =>
-      askOpenClawViaWebhook(state, deps, prompt, { policyPrompt, retrievedContext }),
-    ),
-  );
-  // Phase 70 — soft-fail Context Memory write after a successful turn.
+  // While queued, stopping returns at once; once running, the gateway winds down first.
+  const reply = await new Promise<string>((ok, fail) => {
+    turn.abort = () => {
+      if (!started) fail(new Error(ENVOY_AI_STOPPED));
+    };
+    if (turn.stopped) turn.abort();
+    queued.then(ok, fail);
+  });
+  // Phase 70 — soft-fail Context Memory write after a successful owner chat turn.
+  if (!shouldRememberTurn(webSearchTurn, isOwner)) return reply;
   try {
     const cm = await deps.getContextMemory?.();
     if (cm?.status() === "ready") {
@@ -1851,117 +1908,4 @@ export async function askOpenClawViaRuntime(
     /* soft-fail */
   }
   return reply;
-}
-
-export async function sendToOpenClawViaRuntime(
-  state: OpenClawRuntimeState,
-  deps: OpenClawRuntimeDeps,
-  text: string,
-  threadKey: string = ENVOY_AI_THREAD_KEY,
-): Promise<void> {
-  const ownerId = deps.getProfileOwnerId() ?? "";
-  const callerProfileId =
-    deps.getCallerFamilyProfileId?.()?.trim() || OWNER_FAMILY_PROFILE_ID;
-  const isOwnerCaller =
-    deps.isCallerOwnerProfile?.() ?? callerProfileId === OWNER_FAMILY_PROFILE_ID;
-  let displayName = ownerId;
-  try {
-    const callerName = await deps.getCallerDisplayName?.();
-    if (callerName?.trim()) displayName = callerName.trim();
-  } catch {
-    /* keep ownerId */
-  }
-  const humanSenderOwnerId = isOwnerCaller ? ownerId : callerProfileId;
-  const now = new Date().toISOString();
-  const messageId = crypto.randomUUID();
-
-  const outboundMsg: ChatMessage = {
-    messageId,
-    sender: {
-      nodeId: deps.getMeshPeerId(),
-      ownerId: humanSenderOwnerId,
-      displayName,
-      actorRole: "human",
-    },
-    recipient: {
-      nodeId: ENVOY_AI_THREAD_KEY,
-      ownerId: threadKey,
-      displayName: "EnvoyAI",
-    },
-    content: { text },
-    metadata: {
-      timestamp: now,
-      deliveryReceipt: "sent",
-      deliveryChannel: "ai",
-    },
-    signature: "",
-  };
-  recordEnvoyAiChatMessageViaRuntime(deps, outboundMsg, threadKey);
-
-  const webSearchTurn = createWebSearchTurn();
-  let policyPrompt: string | undefined;
-  let retrievedContext: string | undefined;
-  try {
-    const prompts = await buildEnvoyMeshOpenClawPrompts(deps, text, { webSearchTurn });
-    policyPrompt = prompts.policyPrompt;
-    retrievedContext = prompts.retrievedContext;
-  } catch {
-    /* best-effort context */
-  }
-
-  const correlationId = `oc-openclaw-${randomUUID()}`;
-  const replyPromise = waitForOpenClawReply(state, correlationId);
-
-  const fromName = displayName || ownerId;
-
-  const body = JSON.stringify({
-    from: deps.getMeshPeerId(),
-    fromOwnerId: ownerId,
-    fromName,
-    text,
-    ...(policyPrompt?.trim() ? { policyPrompt: policyPrompt.trim() } : {}),
-    ...(retrievedContext?.trim() ? { retrievedContext: retrievedContext.trim() } : {}),
-    correlationId,
-  });
-
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (state.assistantAgentSecret) {
-    headers.Authorization = `Bearer ${state.assistantAgentSecret}`;
-  }
-
-  const [reply] = await runInWebSearchTurn(webSearchTurn, deps.getProfileDir(), () => Promise.all([
-    replyPromise,
-    (async () => {
-      const resp = await postOpenClawWebhook(state.assistantAgentUrl, {
-        method: "POST",
-        headers,
-        body,
-        timeoutMs: 300_000,
-      });
-      if (!resp.ok) {
-        const detail = await resp.text().catch(() => "");
-        console.warn(`[openclaw] webhook returned ${resp.status}: ${detail.slice(0, 200)}`);
-        cancelOpenClawReply(state, correlationId, new Error(`OpenClaw webhook ${resp.status}`));
-      }
-    })(),
-  ]));
-  const answer = appendWebSources(reply, webSearchTurn.sources);
-
-  await persistEnvoyAiChatExchangeViaRuntime(deps, text, {
-    answer,
-    domain: "knowledge",
-    intent: "knowledge",
-    toolsUsed: [],
-    approvalItems: [],
-    modelUsed: "openclaw",
-  }, messageId, threadKey);
-
-  try {
-    const cm = await deps.getContextMemory?.();
-    if (cm?.status() === "ready") {
-      void cm.rememberFromTurn({ userText: text, assistantText: answer }).catch(() => {});
-    }
-  } catch {
-    /* soft-fail */
-  }
 }

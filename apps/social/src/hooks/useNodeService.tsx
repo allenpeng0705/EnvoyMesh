@@ -959,6 +959,10 @@ export interface NodeServiceClient {
     message: string,
     options?: import("@envoymesh/api").RunOwnerAgentTurnOptions,
   ): Promise<import("@envoymesh/api").OwnerAgentTurnResult>;
+  envoyAi?<A extends import("@envoymesh/api").EnvoyAiAction>(
+    action: A,
+    params?: import("@envoymesh/api").EnvoyAiActions[A]["params"],
+  ): Promise<import("@envoymesh/api").EnvoyAiActions[A]["result"]>;
 
   // Phase 23A — AI-curated circles
   listAgentCircles(): Promise<import("@envoymesh/api").AgentCircle[]>;
@@ -3096,9 +3100,17 @@ function createWsNodeServiceClient(
     async runOwnerAgentTurn(message: string, options?: import("@envoymesh/api").RunOwnerAgentTurnOptions) {
       return wsClient.rpc(
         "runOwnerAgentTurn",
-        { message, humanMessageId: options?.humanMessageId, locale: options?.locale },
+        { message, humanMessageId: options?.humanMessageId, locale: options?.locale, conversationId: options?.conversationId },
         { timeoutMs: 300_000 },
       ) as Promise<import("@envoymesh/api").OwnerAgentTurnResult>;
+    },
+    async envoyAi<A extends import("@envoymesh/api").EnvoyAiAction>(
+      action: A,
+      params?: import("@envoymesh/api").EnvoyAiActions[A]["params"],
+    ) {
+      return wsClient.rpc("envoyAi", { action, params }, { timeoutMs: 60_000 }) as Promise<
+        import("@envoymesh/api").EnvoyAiActions[A]["result"]
+      >;
     },
     async listAgentCircles() {
       return wsClient.rpc("listAgentCircles", {}) as Promise<import("@envoymesh/api").AgentCircle[]>;

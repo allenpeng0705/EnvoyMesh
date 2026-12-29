@@ -954,6 +954,7 @@ export class WsServer<TCaller = unknown> {
       "chat:draft",
       "chat:auto-reply-paused",
       "agent:activity",
+      "envoyai:progress",
       "bond:established",
       "bond:revoked",
       "profile:updated",

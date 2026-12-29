@@ -50,7 +50,7 @@ export interface CreateBridgeOptions {
   /** Persist agent-proposed vault shares for owner review (FS-E). */
   submitAgentShareProposal?: (params: SubmitAgentShareProposalParams) => Promise<unknown>;
   /** Run ToolRegistry tools for external agents (ADB-E). */
-  executeTool?: (toolName: string, params: Record<string, unknown>) => Promise<ToolResult>;
+  executeTool?: (toolName: string, params: Record<string, unknown>, turn?: string) => Promise<ToolResult>;
   /** List registered agent tools. */
   listTools?: () => ToolDefinition[];
   /** Live AI identity from node config (transparent prefix enforcement). */
@@ -99,7 +99,7 @@ export interface CreateBridgeOptions {
 export function createBridge(options: CreateBridgeOptions): {
   agentPeerId: string;
   stop: () => Promise<void>;
-  _handleMessage: (envelope: any, remotePeerId: string) => Promise<void>;
+  _handleMessage: (envelope: any, remotePeerId: string, familySession?: string) => Promise<void>;
   /** Hot-apply Ext Agent URL/name (and related fields) without restarting the node. */
   updateLiveConfig: (next: BridgeConfig | Partial<BridgeConfig>) => BridgeConfig;
   getLiveConfig: () => BridgeConfig;
@@ -418,6 +418,7 @@ export function createBridge(options: CreateBridgeOptions): {
           params && typeof params === "object" && !Array.isArray(params)
             ? (params as Record<string, unknown>)
             : {},
+          typeof body.turn === "string" ? body.turn : undefined,
         );
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(
@@ -491,7 +492,7 @@ export function createBridge(options: CreateBridgeOptions): {
   });
 
   // --- P2P handler: P2P → agent ---
-  const bridgeHandler = async (envelope: any, remotePeerId: string) => {
+  const bridgeHandler = async (envelope: any, remotePeerId: string, familySession?: string) => {
     console.log(`[bridge] inbound intent=${envelope.intent} from=${envelope.senderPeerId?.slice(0, 20)} to=${envelope.recipientPeerId?.slice(0, 20)}`);
     if (envelope.recipientPeerId !== options.identity.agentPeerId) {
       console.log(`[bridge] message for different recipient: ${envelope.recipientPeerId} !== ${options.identity.agentPeerId}`);
@@ -564,6 +565,8 @@ export function createBridge(options: CreateBridgeOptions): {
           senderOwnerId: payload.senderOwnerId,
           text: payload.text,
           messageId: envelope.messageId,
+          restricted: remotePeerId !== options.mesh?.peerId || Boolean(familySession),
+          ...(familySession ? { session: familySession } : {}),
         });
 
         options.gateway?.logAction({

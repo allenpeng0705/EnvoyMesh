@@ -1,6 +1,9 @@
 import "./ensure-node-version.js";
 import "./dom-event-polyfill.js";
 import { initHarnessOasisEnv } from "./mesh-oasis-tools.js";
+import { persistApprovalQueue } from "./envoy-ai/approvals.js";
+import { runEnvoyAiBridgeTool } from "./envoy-ai/bridge.js";
+import { envoyAiFor } from "./envoy-ai/host.js";
 import { WEB_SEARCH_BRIDGE_TOOL, executeWebSearchBridgeTool, initWebSearch } from "./web-search/turn.js";
 import { isLegacyWebSearchOwner, migrateLegacyWebSearchSettings } from "./web-search/migrate.js";
 import { ensureProcessPathHasExtAgentBins } from "@envoymesh/harness";
@@ -740,6 +743,7 @@ function logRuntimeConfigCaches(source: string): void {
 // Start Social WS before bridge/vault/libp2p so the UI can connect immediately.
 let wsServerForEvents: WsServer<RpcCallerContext> | null = null;
 const approvalQueue = new ApprovalQueue();
+persistApprovalQueue(approvalQueue, productDir);
 const nodeService = createNodeService(
   undefined,
   trustStore,
@@ -4624,20 +4628,26 @@ function createAgentBridgeInstance(cfg: BridgeConfig) {
   submitAgentShareProposal: (params) => nodeService.submitAgentShareProposal(params),
   getAiIdentity: () => currentAiSettings?.identity,
   listTools: () => listAgentTools({ trustModeEnabled: currentTrustModeEnabled }),
-  executeTool: async (toolName, params) => {
+  executeTool: async (toolName, params, turn) => {
     if (!(nodeService instanceof NodeServiceImpl)) {
       throw new Error("NodeService not ready");
     }
-    if (toolName === WEB_SEARCH_BRIDGE_TOOL) {
-      nodeService.recordOpenClawToolCall("web_search");
-      return executeWebSearchBridgeTool(params);
+    const service = nodeService;
+    if (toolName.startsWith("envoy.") && toolName !== WEB_SEARCH_BRIDGE_TOOL && toolName !== "envoy.progress") {
+      service.recordOpenClawToolCall(toolName);
     }
-    nodeService.recordOpenClawToolCall(toolName);
-    const ctx = await nodeService.getToolExecutionContext();
-    if (!ctx) {
-      throw new Error("Tool execution context unavailable");
-    }
-    return runRegistryTool(toolName, params, ctx);
+    return runEnvoyAiBridgeTool(envoyAiFor(service), toolName, params, async () => {
+      if (toolName === WEB_SEARCH_BRIDGE_TOOL) {
+        service.recordOpenClawToolCall("web_search");
+        return executeWebSearchBridgeTool(params);
+      }
+      service.recordOpenClawToolCall(toolName);
+      const ctx = await service.getToolExecutionContext();
+      if (!ctx) {
+        throw new Error("Tool execution context unavailable");
+      }
+      return runRegistryTool(toolName, params, ctx);
+    }, turn);
   },
   resolveOpenClawReply: (correlationId, text) => {
     if (nodeService instanceof NodeServiceImpl) {
@@ -4801,6 +4811,7 @@ const rebindAgentBridge = createCoalescedRunner(performAgentBridgeRebind);
 // Wire bridge chat handler into NodeServiceImpl so sendChat can short-circuit self-dial
 if (nodeService instanceof NodeServiceImpl) {
   nodeService.setBridgeChatHandler(bridge._handleMessage);
+  envoyAiFor(nodeService).schedules.start();
   nodeService.setBridgeLiveConfigUpdater(bridge.updateLiveConfig);
   nodeService.setBridgeRebindHandler(rebindAgentBridge);
   nodeService.setExtAgentSidecarSyncer(syncExtAgentSidecar);

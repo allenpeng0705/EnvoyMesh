@@ -15,6 +15,7 @@ import {
   syntheticInboundMessageId,
 } from "./dedup.js";
 import { rememberMeshPeer } from "./peer-routing.js";
+import { stopEnvoymeshTurn } from "./turn-control.js";
 import {
   isEnvoymeshAsyncWebhookPayload,
   type EnvoymeshAsyncInboundMessage,
@@ -148,6 +149,12 @@ function toInboundMessage(payload: EnvoymeshWebhookPayload): EnvoymeshInboundMes
     retrievedContext,
     systemPrompt,
     correlationId,
+    ...(payload.restricted === true ? { restricted: true } : {}),
+    ...(payload.webFetch === true ? { webFetch: true } : {}),
+    ...(typeof payload.session === "string" && /^[a-z0-9-]{1,64}$/.test(payload.session)
+      ? { session: payload.session }
+      : {}),
+    ...(payload.progress === true ? { progress: true } : {}),
   };
 }
 
@@ -209,6 +216,14 @@ export function createEnvoymeshWebhookHandler(deps: EnvoymeshWebhookHandlerDeps)
 
       deps.log?.info?.(`EnvoyMesh webhook received: fromOwnerId=${payload.fromOwnerId ?? ""} text=${(payload.text ?? "").slice(0, 50)} cid=${payload.correlationId ?? ""}`);
 
+      if (!isEnvoymeshAsyncWebhookPayload(payload) && payload.control === "stop") {
+        const cid = (payload.correlationId ?? "").trim();
+        if (cid) stopEnvoymeshTurn(cid);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ status: "ok" }));
+        return;
+      }
+
       const asyncMsg = toAsyncInboundMessage(payload);
       if (asyncMsg) {
         if (isDuplicateAsyncInbound(asyncMsg.messageId)) {
@@ -267,7 +282,7 @@ export function createEnvoymeshWebhookHandler(deps: EnvoymeshWebhookHandlerDeps)
         return;
       }
 
-      if (msg.from) {
+      if (msg.from && !msg.restricted) {
         rememberMeshPeer(msg.fromOwnerId, msg.from);
       }
 

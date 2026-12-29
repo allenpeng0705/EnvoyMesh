@@ -15,11 +15,25 @@ export function envoyAiThreadKeyForProfile(profileId: string): string {
   return `${ENVOY_AI_THREAD_KEY}:${id}`;
 }
 
+/** A separate EnvoyAI conversation (`__envoy_ai__:<profileId>#<conversationId>`). */
+export function envoyAiConversationThreadKey(profileId: string, conversationId?: string): string {
+  const base = envoyAiThreadKeyForProfile(profileId);
+  return conversationId ? `${base}#${conversationId}` : base;
+}
+
+/** Conversation id of a separate EnvoyAI conversation; "" for the main one. */
+export function parseEnvoyAiConversationId(threadKey: string | null | undefined): string {
+  const key = threadKey?.trim() ?? "";
+  if (!key.startsWith(`${ENVOY_AI_THREAD_KEY}:`)) return "";
+  const hash = key.indexOf("#");
+  return hash < 0 ? "" : key.slice(hash + 1);
+}
+
 /** Extract profile id from a namespaced EnvoyAI key; null for legacy bare key. */
 export function parseEnvoyAiProfileId(threadKey: string): string | null {
   const key = threadKey.trim();
   if (key === ENVOY_AI_THREAD_KEY) return null;
   if (!key.startsWith(`${ENVOY_AI_THREAD_KEY}:`)) return null;
-  const id = key.slice(ENVOY_AI_THREAD_KEY.length + 1).trim();
+  const id = key.slice(ENVOY_AI_THREAD_KEY.length + 1).split("#")[0]!.trim();
   return id || null;
 }

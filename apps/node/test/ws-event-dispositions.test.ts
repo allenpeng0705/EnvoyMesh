@@ -231,7 +231,7 @@ describe("H1 — the reusable/social boundary in the tables", () => {
     const overlap = [...core].filter((k) => social.has(k));
     expect(overlap, "a product table must not redefine a core event").toEqual([]);
     expect(core.size).toBe(28);
-    expect(social.size).toBe(20);
+    expect(social.size).toBe(21);
   });
 });
 

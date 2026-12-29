@@ -24,11 +24,16 @@ import '../../models/web_content.dart';
 import '../../providers/call_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/contact_provider.dart';
+import '../../providers/envoy_ai_provider.dart';
 import '../../providers/node_provider.dart';
 import '../../services/product/chat_voice_note.dart';
 import '../../services/product/family_content_fetch.dart';
 import '../../services/product/vault_content_fetch.dart';
 import '../../widgets/agent_attachment_bar.dart';
+import '../../widgets/chat/envoy_ai_actions.dart';
+import '../../widgets/chat/envoy_ai_approvals.dart';
+import '../../widgets/chat/envoy_ai_text.dart';
+import '../../widgets/chat/envoy_ai_turn.dart';
 import '../../widgets/chat_bubble.dart';
 import '../../widgets/ext_agent_offline_banner.dart';
 import '../../widgets/ext_agent_switcher.dart';
@@ -88,6 +93,8 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
   bool _mmxBusy = false;
   bool _attachBusy = false;
   bool _agentSendBusy = false;
+  bool get _sendBusy =>
+      _agentSendBusy || (_isEnvoyAi && ref.read(envoyAiProvider).busy);
   final List<AgentDraftAttachment> _agentAttachments = [];
   /// Snapshot token for the in-flight agent send — ignore stale restore.
   int _agentSendGeneration = 0;
@@ -1364,6 +1371,9 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     final messages = chatState.messages[widget.threadId] ?? [];
     _maybeLoadMarketSellerReply(messages);
     final isOwner = ref.watch(nodeProvider).isOwnerProfile;
+    final envoyAiSwitching = _isEnvoyAi &&
+        ref.watch(envoyAiProvider.select((s) => (s.busy, s.switching))).$2;
+    final envoyAiTurns = _isEnvoyAi ? ref.watch(envoyAiProvider.select((s) => s.turns)) : null;
     final showProjectFolder =
         _isExtAgent && isOwner && extAgentUsesProjectPath(_extAgentActiveId);
 
@@ -1372,6 +1382,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
         title: Text(widget.displayName),
         actions: [
           if (_isExtAgent && isOwner) const ExtAgentSwitcher(iconOnly: true),
+          if (_isEnvoyAi) const EnvoyAiActions(),
           // Phase 42F — voice call action for direct-message chats
           // (not rooms / agents). Routes through CallProvider.startCall
           // which generates the SDP and posts sendCallInvite.
@@ -1449,6 +1460,8 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
               ),
             ),
           if (_isExtAgent) const ExtAgentOfflineBanner(),
+          if (_isEnvoyAi) const EnvoyAiConversationBanner(),
+          if (_isEnvoyAi) const EnvoyAiNoticeBanner(),
           if (isOwner &&
               !_isAgent &&
               !_isRoom &&
@@ -1478,7 +1491,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
               child: messages.isEmpty
                   ? Center(
                       child: Text(
-                        l10n.chatNoMessages,
+                        envoyAiSwitching ? l10n.commonLoading : l10n.chatNoMessages,
                         style: const TextStyle(color: Colors.grey),
                       ),
                     )
@@ -1490,7 +1503,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                       itemCount: messages.length,
                       itemBuilder: (context, index) {
                         final msg = messages[index];
-                        return GestureDetector(
+                        final bubble = GestureDetector(
                           onLongPress: () {
                             showDialog(
                               context: context,
@@ -1532,10 +1545,26 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                             onRunMeshWork: _runMeshWork,
                           ),
                         );
+                        if (!_isEnvoyAi || msg.isOutbound) return bubble;
+                        final emptyStop = isEmptyEnvoyAiStop(msg.text) &&
+                            (envoyAiTurns?[msg.id]?.stopped ?? false);
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            emptyStop
+                                ? Padding(
+                                    padding: const EdgeInsets.all(8),
+                                    child: Text(l10n.envoyAiStopped, style: Theme.of(context).textTheme.bodySmall),
+                                  )
+                                : bubble,
+                            EnvoyAiTurnExtras(messageId: msg.id, text: msg.text),
+                          ],
+                        );
                       },
                     ),
             ),
           ),
+          if (_isEnvoyAi) const EnvoyAiProgressBar(),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
@@ -1601,7 +1630,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                             tooltip: l10n.chatAttachFilesAgent,
                             onPressed: (_mmxBusy ||
                                     _attachBusy ||
-                                    _agentSendBusy ||
+                                    _sendBusy ||
                                     !ref.watch(nodeProvider).isOwnerProfile)
                                 ? null
                                 : () => unawaited(_showAgentAttachSheet()),
@@ -1627,13 +1656,13 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                             controller: _textController,
                             minLines: 1,
                             maxLines: 4,
-                            enabled: !_mmxBusy && !_attachBusy && !_agentSendBusy,
+                            enabled: !_mmxBusy && !_attachBusy && !_sendBusy,
                             decoration: InputDecoration(
                               hintText: _mmxBusy
                                   ? 'MiniMax running…'
                                   : _attachBusy
                                       ? l10n.chatUploading
-                                      : _agentSendBusy
+                                      : _sendBusy
                                           ? l10n.chatSending
                                           : l10n.chatTypeMessage,
                               border: const OutlineInputBorder(
@@ -1650,7 +1679,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                         ),
                         IconButton(
                           icon: const Icon(Icons.send),
-                          onPressed: (_mmxBusy || _attachBusy || _agentSendBusy)
+                          onPressed: (_mmxBusy || _attachBusy || _sendBusy)
                               ? null
                               : _sendMessage,
                         ),
@@ -1913,7 +1942,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     if ((text.isEmpty && _agentAttachments.isEmpty) ||
         _mmxBusy ||
         _attachBusy ||
-        _agentSendBusy) {
+        _sendBusy) {
       return;
     }
 
@@ -2001,6 +2030,11 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
         if (action.type == 'status') {
           _textController.clear();
           unawaited(_handleEnvoyAiStatus());
+          return;
+        }
+        if (action.type == 'approvals' && ref.read(nodeProvider).isOwnerProfile) {
+          _textController.clear();
+          unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const EnvoyAiApprovalsScreen())));
           return;
         }
         if (action.type == 'skills' || action.type == 'approvals') {
@@ -2591,7 +2625,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            e
+            _isEnvoyAi ? envoyAiError(e, AppLocalizations.of(context)) : e
                 .toString()
                 .replaceFirst('Bad state: ', '')
                 .replaceFirst('Exception: ', ''),

@@ -8,6 +8,7 @@ import 'rpc_bindings/call_rpcs.dart';
 import 'rpc_bindings/chain_rpcs.dart';
 import 'rpc_bindings/chat_rpcs.dart';
 import 'rpc_bindings/content_rpcs.dart';
+import 'rpc_bindings/envoy_ai_rpcs.dart';
 import 'rpc_bindings/family_market_rpcs.dart';
 import 'rpc_bindings/harness_rpcs.dart';
 import 'rpc_bindings/people_rpcs.dart';
@@ -35,6 +36,7 @@ class NodeServiceClient extends HomeRpcSession
         ChainRpcs,
         ChatRpcs,
         ContentRpcs,
+        EnvoyAiRpcs,
         FamilyMarketRpcs,
         HarnessRpcs,
         PeopleRpcs,

@@ -69,6 +69,8 @@ export interface MeshHostTransportOptions<TCaller = unknown> {
   subscribe?: (send: (event: string, data: unknown) => void) => () => void;
   /** Called with the authenticated session, so a product can register hooks (audit, presence). */
   onSession?: (session: Awaited<ReturnType<SessionIdentityResolver<TCaller>["resolveSession"]>>) => void;
+  /** Long-running methods that shouldn't hold up the requests sent after them. */
+  concurrentMethods?: ReadonlySet<string>;
 }
 
 interface JsonRpcRequest {
@@ -186,11 +188,25 @@ async function handleFrame<TCaller>(
 
   // A reply the client sent (it made a request of us) has no method — ignore rather than error.
   if (typeof request.method !== "string") return;
-  const id = request.id;
 
+  if (options.concurrentMethods?.has(request.method)) {
+    void answerFrame(options, duplex, session, request, request.method);
+    return;
+  }
+  await answerFrame(options, duplex, session, request, request.method);
+}
+
+async function answerFrame<TCaller>(
+  options: MeshHostTransportOptions<TCaller>,
+  duplex: FramedDuplex,
+  session: Awaited<ReturnType<SessionIdentityResolver<TCaller>["resolveSession"]>>,
+  request: JsonRpcRequest,
+  method: string,
+): Promise<void> {
+  const id = request.id;
   try {
     const result = await options.dispatch(
-      request.method,
+      method,
       (request.params ?? {}) as Record<string, unknown>,
       session ?? undefined,
     );

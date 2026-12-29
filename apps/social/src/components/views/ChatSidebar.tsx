@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useT } from "../../context/I18nContext.js";
 import { useNodeState } from "../../context/NodeStateContext.js";
 import { useNodeService } from "../../hooks/useNodeService.js";
+import { EnvoyAiUnreadBadge } from "../envoy-ai/EnvoyAiAlerts.js";
 import type {
   AiBotDefinition,
   ChatRoom,
@@ -390,6 +391,7 @@ export function ChatSidebar({ selectedContact, onSelectContact, onOpenAssistant,
               <span className="thread-meta">
                 <span className="thread-title-row">
                   <span className="thread-title">{t("chat.assistant")}</span>
+                  <EnvoyAiUnreadBadge />
                 </span>
                 <span className="thread-subtitle">{t("chat.assistantSubtitle")}</span>
               </span>

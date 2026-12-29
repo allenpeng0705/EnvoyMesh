@@ -5016,4 +5016,301 @@ class AppLocalizationsJa extends AppLocalizations {
   String phoneMeshDescError(String error) {
     return '端末メッシュエラー: $error';
   }
+
+  @override
+  String get envoyAiConversations => '会話';
+
+  @override
+  String get envoyAiMainConversation => 'メインの会話';
+
+  @override
+  String envoyAiNewIn(String name) {
+    return '「$name」に新しいメッセージ';
+  }
+
+  @override
+  String get envoyAiOpenConversation => '開く';
+
+  @override
+  String get envoyAiNewConversation => '新しい会話';
+
+  @override
+  String get envoyAiUntitled => '無題の会話';
+
+  @override
+  String get envoyAiRename => '名前を変更';
+
+  @override
+  String get envoyAiDeleteConversation => 'この会話を削除しますか？';
+
+  @override
+  String get envoyAiDeleteConversationBody => 'メッセージと予定も削除されます。';
+
+  @override
+  String get envoyAiSearching => '調べています…';
+
+  @override
+  String get envoyAiFiles => 'ファイルを処理しています…';
+
+  @override
+  String get envoyAiBrowsing => 'ウェブを閲覧しています…';
+
+  @override
+  String get envoyAiWorking => '作業中です…';
+
+  @override
+  String get envoyAiWriting => '書いています…';
+
+  @override
+  String get envoyAiStop => '停止';
+
+  @override
+  String get envoyAiStopping => '停止しています…';
+
+  @override
+  String get envoyAiStopped => '停止しました';
+
+  @override
+  String get envoyAiApprovalClosed => '処理済みか期限切れです';
+
+  @override
+  String get envoyAiApprovalFailed => '完了できませんでした。もう一度お試しください。';
+
+  @override
+  String get envoyAiFileFailed => 'このファイルを開けませんでした。';
+
+  @override
+  String get envoyAiSchedules => '予定';
+
+  @override
+  String get envoyAiSchedulesDesc =>
+      'リマインダーを受け取ったり、決まった時間に EnvoyAI に作業を任せたりできます。コンピューターの電源を入れておく必要があります。';
+
+  @override
+  String get envoyAiNoSchedules => 'まだ予定はありません。';
+
+  @override
+  String get envoyAiReminder => 'リマインダー';
+
+  @override
+  String get envoyAiTask => 'EnvoyAI のタスク';
+
+  @override
+  String get envoyAiKind => '種類';
+
+  @override
+  String get envoyAiReminderText => '何をお知らせしますか？';
+
+  @override
+  String get envoyAiTaskText => 'EnvoyAI に何をさせますか？';
+
+  @override
+  String get envoyAiWhen => '日時';
+
+  @override
+  String get envoyAiRepeat => '繰り返し';
+
+  @override
+  String get envoyAiOnce => '1 回のみ';
+
+  @override
+  String get envoyAiDaily => '毎日';
+
+  @override
+  String get envoyAiWeekdays => '平日';
+
+  @override
+  String get envoyAiWeekly => '毎週';
+
+  @override
+  String get envoyAiCustom => '繰り返しあり';
+
+  @override
+  String envoyAiNextRun(String time) {
+    return '次回：$time';
+  }
+
+  @override
+  String get envoyAiAddSchedule => '予定を追加';
+
+  @override
+  String get envoyAiFutureTime => '未来の日時を選んでください。';
+
+  @override
+  String get envoyAiFailed => '問題が発生しました。もう一度お試しください。';
+
+  @override
+  String get envoyAiThinking => '考えています…';
+
+  @override
+  String get envoyAiApprove => '承認';
+
+  @override
+  String get envoyAiReject => '却下';
+
+  @override
+  String get envoyAiApproved => '承認しました';
+
+  @override
+  String get envoyAiRejected => '却下しました';
+
+  @override
+  String get envoyAiSources => '情報源';
+
+  @override
+  String get envoyAiApprovalExpired => '期限切れ';
+
+  @override
+  String get envoyAiApprovalRetry => '実行できませんでした。接続を確認してもう一度お試しください。';
+
+  @override
+  String get envoyAiShowMore => 'もっと見る';
+
+  @override
+  String get envoyAiShowLess => '閉じる';
+
+  @override
+  String get envoyAiYes => 'はい';
+
+  @override
+  String get envoyAiActChatSend => 'メッセージを送信';
+
+  @override
+  String get envoyAiActShareSend => 'ファイルを共有';
+
+  @override
+  String get envoyAiActNoteCreate => 'ノートを作成';
+
+  @override
+  String get envoyAiActObsidian => 'ノートを Obsidian に書き出す';
+
+  @override
+  String get envoyAiActNotesMcp => 'ノートを接続済みツールに送る';
+
+  @override
+  String get envoyAiActIpfs => 'ファイルを IPFS に公開';
+
+  @override
+  String get envoyAiActRevoke => 'エージェントのアクセスを取り消す';
+
+  @override
+  String get envoyAiActTaskCancel => 'タスクをキャンセル';
+
+  @override
+  String get envoyAiActAutopilot => '新しい友達を探す';
+
+  @override
+  String get envoyAiActOther => 'EnvoyAI があなたの許可を求めています';
+
+  @override
+  String get envoyAiFTo => '宛先';
+
+  @override
+  String get envoyAiFMessage => 'メッセージ';
+
+  @override
+  String get envoyAiFFile => 'ファイル';
+
+  @override
+  String get envoyAiFFiles => 'ファイル';
+
+  @override
+  String get envoyAiFContent => '内容';
+
+  @override
+  String get envoyAiFFolder => 'フォルダ';
+
+  @override
+  String get envoyAiFVisibility => '閲覧できる人';
+
+  @override
+  String get envoyAiFObsidian => 'Obsidian にも書き出す';
+
+  @override
+  String get envoyAiFMcp => '接続済みツールにも送る';
+
+  @override
+  String get envoyAiFDestination => '保存先';
+
+  @override
+  String get envoyAiFReason => '理由';
+
+  @override
+  String get envoyAiFNote => 'メモ';
+
+  @override
+  String get envoyAiFMaxReplies => '最大返信数';
+
+  @override
+  String get envoyAiFAgent => 'エージェント';
+
+  @override
+  String get envoyAiFTask => 'タスク';
+
+  @override
+  String get envoyAiFMode => 'モード';
+
+  @override
+  String get envoyAiVPublic => '全員';
+
+  @override
+  String get envoyAiVFriends => '友達';
+
+  @override
+  String get envoyAiVPrivate => '自分のみ';
+
+  @override
+  String get envoyAiPostIn => '投稿先';
+
+  @override
+  String get envoyAiEditSchedule => '予定を編集';
+
+  @override
+  String get envoyAiDeleteSchedule => 'この予定を削除しますか？';
+
+  @override
+  String envoyAiUnread(int count) {
+    return '新着メッセージ：$count';
+  }
+
+  @override
+  String get envoyAiErrTooManyConversations => '会話が多すぎます。先に古い会話を削除してください。';
+
+  @override
+  String get envoyAiErrConversationGone => 'その会話はもう存在しません。';
+
+  @override
+  String get envoyAiErrTooManySchedules => '予定が多すぎます。先に古い予定を削除してください。';
+
+  @override
+  String get envoyAiErrScheduleGone => 'その予定はもう存在しません。';
+
+  @override
+  String get envoyAiErrOwnerOnly => 'この操作はホームのオーナーのみ行えます。';
+
+  @override
+  String get envoyAiApprovals => '承認リクエスト';
+
+  @override
+  String get envoyAiNoApprovals => '承認が必要なものはありません。';
+
+  @override
+  String get envoyAiBackToMain => 'メインの会話に戻る';
+
+  @override
+  String get envoyAiNoPreview =>
+      'このファイルはここではプレビューできません。保存または共有して、別のアプリで開いてください。';
+
+  @override
+  String get envoyAiSaved => 'ファイルを保存しました';
+
+  @override
+  String get envoyAiUpdateDesktop =>
+      'ここで承認を確認するには、コンピュータの EnvoyMesh を更新してください。';
+
+  @override
+  String get envoyAiPlay => '再生';
+
+  @override
+  String get envoyAiPause => '一時停止';
 }

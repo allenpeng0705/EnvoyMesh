@@ -44,6 +44,18 @@ describe("isOwnerOnlyRpcMethod", () => {
     }
   })
 
+  it("gates agent controls for family sessions", () => {
+    for (const method of [
+      "runDocumentAgentTurn",
+      "updateAgentIdentity",
+      "installOpenClawPlugin",
+      "installOpenClawExtensionPlugin",
+      "enableOpenClawExtensionPlugin",
+    ]) {
+      expect(isOwnerOnlyRpcMethod(method), method).toBe(true)
+    }
+  })
+
   it("gates all terminal* methods via prefix", () => {
     expect(isOwnerOnlyRpcMethod("terminalAttach")).toBe(true)
     expect(isOwnerOnlyRpcMethod("terminalRunFromNaturalLanguage")).toBe(true)

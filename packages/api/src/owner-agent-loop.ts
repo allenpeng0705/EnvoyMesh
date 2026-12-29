@@ -36,6 +36,12 @@ export interface OwnerAgentTurnResult {
   toolsUsed: string[];
   /** Web pages behind this answer. */
   webSources?: WebSource[];
+  /** Files created for this answer. */
+  files?: import("./envoy-ai.js").EnvoyAiFile[];
+  /** The user stopped this reply. */
+  stopped?: boolean;
+  /** Posted by a schedule. */
+  scheduled?: boolean;
   routeId?: string;
   jobId?: string;
   correlationId?: string;

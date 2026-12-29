@@ -12,6 +12,7 @@ import 'models/chat_thread.dart';
 import 'navigation/owner_tabs.dart';
 import 'providers/chat_provider.dart';
 import 'providers/content_engage_provider.dart';
+import 'providers/envoy_ai_provider.dart';
 import 'providers/locale_provider.dart';
 import 'providers/home_product_sync.dart';
 import 'providers/node_provider.dart';
@@ -24,6 +25,7 @@ import 'services/locale_preferences.dart';
 import 'services/theme_preferences.dart';
 import 'services/product/push_notification_service.dart';
 import 'utils/localized_labels.dart';
+import 'widgets/chat/envoy_ai_approvals.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -178,8 +180,20 @@ class _EnvoyGoRootState extends ConsumerState<_EnvoyGoRoot>
           ));
         }
         break;
-      case 'bond_request':
       case 'approval':
+        if (ref.read(nodeProvider).activeNode == null) {
+          _pendingColdStartTap = raw;
+          return;
+        }
+        if (!isOwner) {
+          ref.read(chatProvider.notifier).selectTab(OwnerTabs.social);
+          break;
+        }
+        nav.push(MaterialPageRoute(
+          builder: (_) => const EnvoyAiApprovalsScreen(),
+        ));
+        break;
+      case 'bond_request':
         // Inbox is owner-only; open as a pushed screen from Social.
         if (!isOwner) {
           ref.read(chatProvider.notifier).selectTab(OwnerTabs.social);
@@ -245,13 +259,23 @@ class _EnvoyGoRootState extends ConsumerState<_EnvoyGoRoot>
           break;
         }
         if (threadType == 'envoyai' || agentType == 'envoyai') {
-          nav.push(MaterialPageRoute(
+          final key = hint['threadKey'] as String?;
+          final route = MaterialPageRoute<void>(
             builder: (_) => ChatDetailScreen(
               threadId: '$nodeId:envoyai',
               displayName: 'EnvoyAI',
               agentType: 'envoyai',
             ),
-          ));
+          );
+          if (key != null && key.startsWith('__envoy_ai__')) {
+            unawaited(ref
+                .read(chatProvider.notifier)
+                .selectEnvoyAiConversation(envoyAiConversationOf(key), load: false)
+                .catchError((_) {})
+                .then((_) => nav.push(route)));
+          } else {
+            nav.push(route);
+          }
           break;
         }
         if (threadType == 'family') {

@@ -5016,4 +5016,300 @@ class AppLocalizationsKo extends AppLocalizations {
   String phoneMeshDescError(String error) {
     return '휴대폰 메시 오류: $error';
   }
+
+  @override
+  String get envoyAiConversations => '대화';
+
+  @override
+  String get envoyAiMainConversation => '기본 대화';
+
+  @override
+  String envoyAiNewIn(String name) {
+    return '$name에 새 메시지가 있습니다';
+  }
+
+  @override
+  String get envoyAiOpenConversation => '열기';
+
+  @override
+  String get envoyAiNewConversation => '새 대화';
+
+  @override
+  String get envoyAiUntitled => '제목 없는 대화';
+
+  @override
+  String get envoyAiRename => '이름 바꾸기';
+
+  @override
+  String get envoyAiDeleteConversation => '이 대화를 삭제할까요?';
+
+  @override
+  String get envoyAiDeleteConversationBody => '메시지와 일정도 함께 삭제됩니다.';
+
+  @override
+  String get envoyAiSearching => '정보를 찾는 중…';
+
+  @override
+  String get envoyAiFiles => '파일 작업 중…';
+
+  @override
+  String get envoyAiBrowsing => '웹을 탐색하는 중…';
+
+  @override
+  String get envoyAiWorking => '작업하는 중…';
+
+  @override
+  String get envoyAiWriting => '작성하는 중…';
+
+  @override
+  String get envoyAiStop => '중지';
+
+  @override
+  String get envoyAiStopping => '중지하는 중…';
+
+  @override
+  String get envoyAiStopped => '중지됨';
+
+  @override
+  String get envoyAiApprovalClosed => '이미 처리되었거나 만료되었습니다';
+
+  @override
+  String get envoyAiApprovalFailed => '완료하지 못했습니다. 다시 시도하세요.';
+
+  @override
+  String get envoyAiFileFailed => '이 파일을 열 수 없습니다.';
+
+  @override
+  String get envoyAiSchedules => '일정';
+
+  @override
+  String get envoyAiSchedulesDesc =>
+      '알림을 받거나 정해진 시간에 EnvoyAI가 일을 처리하게 하세요. 컴퓨터가 켜져 있어야 합니다.';
+
+  @override
+  String get envoyAiNoSchedules => '아직 예약된 일정이 없습니다.';
+
+  @override
+  String get envoyAiReminder => '알림';
+
+  @override
+  String get envoyAiTask => 'EnvoyAI 작업';
+
+  @override
+  String get envoyAiKind => '종류';
+
+  @override
+  String get envoyAiReminderText => '무엇을 알려 드릴까요?';
+
+  @override
+  String get envoyAiTaskText => 'EnvoyAI가 무엇을 할까요?';
+
+  @override
+  String get envoyAiWhen => '시간';
+
+  @override
+  String get envoyAiRepeat => '반복';
+
+  @override
+  String get envoyAiOnce => '한 번';
+
+  @override
+  String get envoyAiDaily => '매일';
+
+  @override
+  String get envoyAiWeekdays => '평일';
+
+  @override
+  String get envoyAiWeekly => '매주';
+
+  @override
+  String get envoyAiCustom => '반복됨';
+
+  @override
+  String envoyAiNextRun(String time) {
+    return '다음: $time';
+  }
+
+  @override
+  String get envoyAiAddSchedule => '일정 추가';
+
+  @override
+  String get envoyAiFutureTime => '미래의 시간을 선택하세요.';
+
+  @override
+  String get envoyAiFailed => '문제가 발생했습니다. 다시 시도하세요.';
+
+  @override
+  String get envoyAiThinking => '생각하는 중…';
+
+  @override
+  String get envoyAiApprove => '승인';
+
+  @override
+  String get envoyAiReject => '거절';
+
+  @override
+  String get envoyAiApproved => '승인됨';
+
+  @override
+  String get envoyAiRejected => '거절됨';
+
+  @override
+  String get envoyAiSources => '출처';
+
+  @override
+  String get envoyAiApprovalExpired => '만료됨';
+
+  @override
+  String get envoyAiApprovalRetry => '실행하지 못했습니다. 연결을 확인하고 다시 시도하세요.';
+
+  @override
+  String get envoyAiShowMore => '더 보기';
+
+  @override
+  String get envoyAiShowLess => '접기';
+
+  @override
+  String get envoyAiYes => '예';
+
+  @override
+  String get envoyAiActChatSend => '메시지 보내기';
+
+  @override
+  String get envoyAiActShareSend => '파일 공유';
+
+  @override
+  String get envoyAiActNoteCreate => '노트 만들기';
+
+  @override
+  String get envoyAiActObsidian => '노트를 Obsidian으로 내보내기';
+
+  @override
+  String get envoyAiActNotesMcp => '연결된 도구로 노트 보내기';
+
+  @override
+  String get envoyAiActIpfs => 'IPFS에 파일 게시';
+
+  @override
+  String get envoyAiActRevoke => '에이전트 접근 권한 해제';
+
+  @override
+  String get envoyAiActTaskCancel => '작업 취소';
+
+  @override
+  String get envoyAiActAutopilot => '새 친구 찾기';
+
+  @override
+  String get envoyAiActOther => 'EnvoyAI가 승인을 요청합니다';
+
+  @override
+  String get envoyAiFTo => '받는 사람';
+
+  @override
+  String get envoyAiFMessage => '메시지';
+
+  @override
+  String get envoyAiFFile => '파일';
+
+  @override
+  String get envoyAiFFiles => '파일';
+
+  @override
+  String get envoyAiFContent => '내용';
+
+  @override
+  String get envoyAiFFolder => '폴더';
+
+  @override
+  String get envoyAiFVisibility => '볼 수 있는 사람';
+
+  @override
+  String get envoyAiFObsidian => 'Obsidian으로도 내보내기';
+
+  @override
+  String get envoyAiFMcp => '연결된 도구로도 보내기';
+
+  @override
+  String get envoyAiFDestination => '대상';
+
+  @override
+  String get envoyAiFReason => '이유';
+
+  @override
+  String get envoyAiFNote => '메모';
+
+  @override
+  String get envoyAiFMaxReplies => '최대 응답 수';
+
+  @override
+  String get envoyAiFAgent => '에이전트';
+
+  @override
+  String get envoyAiFTask => '작업';
+
+  @override
+  String get envoyAiFMode => '모드';
+
+  @override
+  String get envoyAiVPublic => '모든 사람';
+
+  @override
+  String get envoyAiVFriends => '친구';
+
+  @override
+  String get envoyAiVPrivate => '나만';
+
+  @override
+  String get envoyAiPostIn => '보낼 대화';
+
+  @override
+  String get envoyAiEditSchedule => '일정 편집';
+
+  @override
+  String get envoyAiDeleteSchedule => '이 일정을 삭제할까요?';
+
+  @override
+  String envoyAiUnread(int count) {
+    return '새 메시지: $count';
+  }
+
+  @override
+  String get envoyAiErrTooManyConversations => '대화가 너무 많습니다. 먼저 오래된 대화를 삭제하세요.';
+
+  @override
+  String get envoyAiErrConversationGone => '이 대화는 더 이상 존재하지 않습니다.';
+
+  @override
+  String get envoyAiErrTooManySchedules => '일정이 너무 많습니다. 먼저 오래된 일정을 삭제하세요.';
+
+  @override
+  String get envoyAiErrScheduleGone => '이 일정은 더 이상 존재하지 않습니다.';
+
+  @override
+  String get envoyAiErrOwnerOnly => '이 홈의 소유자만 할 수 있습니다.';
+
+  @override
+  String get envoyAiApprovals => '승인 요청';
+
+  @override
+  String get envoyAiNoApprovals => '승인할 항목이 없습니다.';
+
+  @override
+  String get envoyAiBackToMain => '기본 대화로 돌아가기';
+
+  @override
+  String get envoyAiNoPreview =>
+      '이 파일은 여기서 미리 볼 수 없습니다. 저장하거나 공유하여 다른 앱에서 여세요.';
+
+  @override
+  String get envoyAiSaved => '파일을 저장했습니다';
+
+  @override
+  String get envoyAiUpdateDesktop => '여기서 승인을 확인하려면 컴퓨터의 EnvoyMesh를 업데이트하세요.';
+
+  @override
+  String get envoyAiPlay => '재생';
+
+  @override
+  String get envoyAiPause => '일시정지';
 }

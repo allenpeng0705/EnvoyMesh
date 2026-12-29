@@ -46,7 +46,7 @@ describe("bridge execute-tool (ADB-E)", () => {
       const json = (await res.json()) as { ok: boolean; result: { ok: boolean } };
       expect(json.ok).toBe(true);
       expect(json.result.ok).toBe(true);
-      expect(executeTool).toHaveBeenCalledWith("mesh.library_list", {});
+      expect(executeTool).toHaveBeenCalledWith("mesh.library_list", {}, undefined);
 
       executeTool.mockResolvedValueOnce({
         ok: false,

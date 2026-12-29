@@ -67,6 +67,8 @@ function unauthorized(message: string): Error {
   return err;
 }
 
+const CONCURRENT_METHODS: ReadonlySet<string> = new Set(["runOwnerAgentTurn", "sendToOpenClaw"]);
+
 /**
  * Creates a libp2p protocol handler for the client-proxy relay bridge.
  *
@@ -147,6 +149,7 @@ export function createClientProxyHandler(
           } satisfies ProxySession;
         },
       },
+      concurrentMethods: CONCURRENT_METHODS,
       onSession: (session) => {
         if (session) rpcCaller = session.caller;
       },

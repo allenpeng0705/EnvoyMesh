@@ -43,6 +43,9 @@ const APPROVAL_META_TOOLS = new Set([
   "mesh.list-all-approvals",
 ]);
 
+/** Decisions on the approval queue belong to the owner, never to an agent. */
+const APPROVAL_DECISION_TOOLS = new Set(["mesh.approve", "mesh.reject", "mesh.reject-all"]);
+
 /** Known numeric knobs — values above the cap are clamped (rewrite), not denied. */
 const NUMERIC_CAPS: Record<string, number> = {
   maxBytes: 8_000_000,
@@ -162,6 +165,14 @@ export function evaluateToolCallFirewall(
   const sensitivityError = checkRequestedSensitivity(params, tool.sensitivityCeiling);
   if (sensitivityError) {
     return { ok: false, action: "deny", reason: `tool_arg_policy: ${sensitivityError}` };
+  }
+
+  if (APPROVAL_DECISION_TOOLS.has(tool.name)) {
+    return {
+      ok: false,
+      action: "deny",
+      reason: "Only the owner can approve or reject pending actions. Ask them to decide in the app.",
+    };
   }
 
   const rewrites = applyNumericCaps(params);

@@ -17,6 +17,7 @@ import '../storage/local_database.dart';
 import 'chat_provider.dart';
 import 'contact_provider.dart';
 import 'content_engage_provider.dart';
+import 'envoy_ai_provider.dart';
 import 'feed_notify_provider.dart';
 import 'social_context_provider.dart';
 import 'social_intro_provider.dart';
@@ -175,6 +176,12 @@ class HomeProductSync implements HomeConnectionHooks {
       case 'bridge:status':
         if (data is Map<String, dynamic>) {
           chatNotifier.onBridgeStatus(data);
+        }
+      case 'envoyai:progress':
+        if (data is Map) {
+          _ref
+              .read(envoyAiProvider.notifier)
+              .onProgress(Map<String, dynamic>.from(data));
         }
       case 'agent:activity':
         // Mesh agent activity is owner-only — family members must not get

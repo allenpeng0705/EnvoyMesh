@@ -1,7 +1,9 @@
+import { envoyAiLocales } from "./envoy-ai-locales.js";
 import { webSearchLocales } from "./web-search-locales.js";
 
 export const deAiSettingsMessages = {
   webSearch: webSearchLocales.de,
+  envoyAi: envoyAiLocales.de,
   title: "KI-Assistent-Einstellungen",
   sectionDesc: "Konfigurieren Sie, wie die KI in Ihrem Namen antwortet.",
   codingAgents: {

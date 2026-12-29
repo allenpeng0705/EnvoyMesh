@@ -4928,4 +4928,298 @@ class AppLocalizationsZh extends AppLocalizations {
   String phoneMeshDescError(String error) {
     return '本机 mesh 错误：$error';
   }
+
+  @override
+  String get envoyAiConversations => '对话';
+
+  @override
+  String get envoyAiMainConversation => '主对话';
+
+  @override
+  String envoyAiNewIn(String name) {
+    return '「$name」有新消息';
+  }
+
+  @override
+  String get envoyAiOpenConversation => '打开';
+
+  @override
+  String get envoyAiNewConversation => '新对话';
+
+  @override
+  String get envoyAiUntitled => '未命名对话';
+
+  @override
+  String get envoyAiRename => '重命名';
+
+  @override
+  String get envoyAiDeleteConversation => '删除这个对话？';
+
+  @override
+  String get envoyAiDeleteConversationBody => '其中的消息和定时安排也会被删除。';
+
+  @override
+  String get envoyAiSearching => '正在查找信息…';
+
+  @override
+  String get envoyAiFiles => '正在处理文件…';
+
+  @override
+  String get envoyAiBrowsing => '正在浏览网页…';
+
+  @override
+  String get envoyAiWorking => '正在处理…';
+
+  @override
+  String get envoyAiWriting => '正在撰写…';
+
+  @override
+  String get envoyAiStop => '停止';
+
+  @override
+  String get envoyAiStopping => '正在停止…';
+
+  @override
+  String get envoyAiStopped => '已停止';
+
+  @override
+  String get envoyAiApprovalClosed => '已处理或已过期';
+
+  @override
+  String get envoyAiApprovalFailed => '无法完成该操作，请重试。';
+
+  @override
+  String get envoyAiFileFailed => '无法打开该文件。';
+
+  @override
+  String get envoyAiSchedules => '定时安排';
+
+  @override
+  String get envoyAiSchedulesDesc => '设置提醒，或让 EnvoyAI 在指定时间为你做事。需要保持电脑开启。';
+
+  @override
+  String get envoyAiNoSchedules => '还没有定时安排。';
+
+  @override
+  String get envoyAiReminder => '提醒';
+
+  @override
+  String get envoyAiTask => 'EnvoyAI 任务';
+
+  @override
+  String get envoyAiKind => '类型';
+
+  @override
+  String get envoyAiReminderText => '要提醒你什么？';
+
+  @override
+  String get envoyAiTaskText => '要让 EnvoyAI 做什么？';
+
+  @override
+  String get envoyAiWhen => '时间';
+
+  @override
+  String get envoyAiRepeat => '重复';
+
+  @override
+  String get envoyAiOnce => '仅一次';
+
+  @override
+  String get envoyAiDaily => '每天';
+
+  @override
+  String get envoyAiWeekdays => '工作日';
+
+  @override
+  String get envoyAiWeekly => '每周';
+
+  @override
+  String get envoyAiCustom => '重复执行';
+
+  @override
+  String envoyAiNextRun(String time) {
+    return '下次：$time';
+  }
+
+  @override
+  String get envoyAiAddSchedule => '添加安排';
+
+  @override
+  String get envoyAiFutureTime => '请选择一个将来的时间。';
+
+  @override
+  String get envoyAiFailed => '出错了，请重试。';
+
+  @override
+  String get envoyAiThinking => '正在思考…';
+
+  @override
+  String get envoyAiApprove => '批准';
+
+  @override
+  String get envoyAiReject => '拒绝';
+
+  @override
+  String get envoyAiApproved => '已批准';
+
+  @override
+  String get envoyAiRejected => '已拒绝';
+
+  @override
+  String get envoyAiSources => '来源';
+
+  @override
+  String get envoyAiApprovalExpired => '已过期';
+
+  @override
+  String get envoyAiApprovalRetry => '操作没有成功。请检查连接是否正常，然后重试。';
+
+  @override
+  String get envoyAiShowMore => '显示更多';
+
+  @override
+  String get envoyAiShowLess => '收起';
+
+  @override
+  String get envoyAiYes => '是';
+
+  @override
+  String get envoyAiActChatSend => '发送消息';
+
+  @override
+  String get envoyAiActShareSend => '分享文件';
+
+  @override
+  String get envoyAiActNoteCreate => '创建笔记';
+
+  @override
+  String get envoyAiActObsidian => '将笔记导出到 Obsidian';
+
+  @override
+  String get envoyAiActNotesMcp => '将笔记发送到已连接的工具';
+
+  @override
+  String get envoyAiActIpfs => '将文件发布到 IPFS';
+
+  @override
+  String get envoyAiActRevoke => '撤销智能体的访问权限';
+
+  @override
+  String get envoyAiActTaskCancel => '取消任务';
+
+  @override
+  String get envoyAiActAutopilot => '寻找新朋友';
+
+  @override
+  String get envoyAiActOther => 'EnvoyAI 需要你的同意';
+
+  @override
+  String get envoyAiFTo => '发给';
+
+  @override
+  String get envoyAiFMessage => '消息';
+
+  @override
+  String get envoyAiFFile => '文件';
+
+  @override
+  String get envoyAiFFiles => '文件';
+
+  @override
+  String get envoyAiFContent => '内容';
+
+  @override
+  String get envoyAiFFolder => '文件夹';
+
+  @override
+  String get envoyAiFVisibility => '谁可以查看';
+
+  @override
+  String get envoyAiFObsidian => '同时导出到 Obsidian';
+
+  @override
+  String get envoyAiFMcp => '同时发送到已连接的工具';
+
+  @override
+  String get envoyAiFDestination => '目标位置';
+
+  @override
+  String get envoyAiFReason => '原因';
+
+  @override
+  String get envoyAiFNote => '备注';
+
+  @override
+  String get envoyAiFMaxReplies => '最多回复数';
+
+  @override
+  String get envoyAiFAgent => '智能体';
+
+  @override
+  String get envoyAiFTask => '任务';
+
+  @override
+  String get envoyAiFMode => '方式';
+
+  @override
+  String get envoyAiVPublic => '所有人';
+
+  @override
+  String get envoyAiVFriends => '朋友';
+
+  @override
+  String get envoyAiVPrivate => '仅自己';
+
+  @override
+  String get envoyAiPostIn => '发送到';
+
+  @override
+  String get envoyAiEditSchedule => '编辑安排';
+
+  @override
+  String get envoyAiDeleteSchedule => '删除这个安排？';
+
+  @override
+  String envoyAiUnread(int count) {
+    return '新消息：$count';
+  }
+
+  @override
+  String get envoyAiErrTooManyConversations => '对话太多了，请先删除一个旧对话。';
+
+  @override
+  String get envoyAiErrConversationGone => '该对话已不存在。';
+
+  @override
+  String get envoyAiErrTooManySchedules => '定时安排太多了，请先删除一个旧的。';
+
+  @override
+  String get envoyAiErrScheduleGone => '该安排已不存在。';
+
+  @override
+  String get envoyAiErrOwnerOnly => '只有此家庭的主人可以执行此操作。';
+
+  @override
+  String get envoyAiApprovals => '待审批';
+
+  @override
+  String get envoyAiNoApprovals => '目前没有需要你审批的事项。';
+
+  @override
+  String get envoyAiBackToMain => '返回主对话';
+
+  @override
+  String get envoyAiNoPreview => '无法在这里预览此文件。请保存或分享，以便在其他应用中打开。';
+
+  @override
+  String get envoyAiSaved => '文件已保存';
+
+  @override
+  String get envoyAiUpdateDesktop => '请更新电脑上的 EnvoyMesh，以便在这里处理审批。';
+
+  @override
+  String get envoyAiPlay => '播放';
+
+  @override
+  String get envoyAiPause => '暂停';
 }

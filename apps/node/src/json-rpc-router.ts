@@ -43,6 +43,18 @@ import { parseEhuiInvokeRequest } from "./agent-runtime-envoy/ehui-invoke.js";
  * Exact names for mesh / admin surfaces; prefixes cover terminal* / vault leaks.
  */
 const OWNER_ONLY_RPC_METHODS = new Set<string>([
+  "listPendingApprovals",
+  "approvePendingApproval",
+  "rejectPendingApproval",
+  "runDocumentAgentTurn",
+  "updateAgentIdentity",
+  "installOpenClawPlugin",
+  "uninstallOpenClawPlugin",
+  "enableOpenClawExtensionPlugin",
+  "disableOpenClawExtensionPlugin",
+  "installOpenClawExtensionPlugin",
+  "uninstallOpenClawExtensionPlugin",
+  "updateOpenClawExtensionPlugin",
   "updateNodeConfig",
   "getHomeBackupStatus",
   "createHomeBackup",
@@ -991,9 +1003,12 @@ export async function routeRpcMethod(
       const turnOptions = {
         ...(typeof params.humanMessageId === "string" ? { humanMessageId: params.humanMessageId } : {}),
         ...(typeof params.locale === "string" && params.locale.trim() ? { locale: params.locale.trim().slice(0, 35) } : {}),
+        ...(typeof params.conversationId === "string" && params.conversationId ? { conversationId: params.conversationId } : {}),
       };
       return ns.runOwnerAgentTurn(params.message as string, Object.keys(turnOptions).length ? turnOptions : undefined);
     }
+    case "envoyAi":
+      return ns.envoyAi(String(params.action ?? "") as import("@envoymesh/api").EnvoyAiAction, params.params as never);
     case "listSocialProxySessions":
       return ns.listSocialProxySessions();
     case "runSocialProxyPass":

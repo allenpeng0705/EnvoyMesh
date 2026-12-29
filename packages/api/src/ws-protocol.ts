@@ -237,6 +237,7 @@ export type ProductRpcMethods =
   | "draftAuthorContent"
   | "runDocumentAgentTurn"
   | "runOwnerAgentTurn"
+  | "envoyAi"
   | "listSocialProxySessions"
   | "runSocialProxyPass"
   | "cancelSocialProxySession"

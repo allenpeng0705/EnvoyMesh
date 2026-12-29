@@ -153,7 +153,7 @@ function buildToolsMd(): string {
     "- OpenClaw built-in `read` / `exec` also work on openclaw-workspace/ when needed.",
     "- Use `envoymesh_list_mesh_tools` / `envoymesh_execute_mesh_tool` for other P2P mesh operations.",
     "- Agent triggers: `mesh.add-trigger`, `mesh.list-triggers`, `mesh.remove-trigger`, `mesh.update-trigger`.",
-    "- Agent approvals: `mesh.list-pending`, `mesh.approve`, `mesh.reject`, `mesh.reject-all`, `mesh.escalate`.",
+    "- Agent approvals: `mesh.list-pending`, `mesh.escalate`. Only the owner approves or rejects actions, in the app.",
     "- Rendered pages: `mesh.browser` (Oasis). PDF/PNG export: `mesh.print`.",
     "",
   ].join("\n");

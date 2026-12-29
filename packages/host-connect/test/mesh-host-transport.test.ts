@@ -163,6 +163,27 @@ describe("a phone reaching the host over a mesh stream", () => {
     });
   });
 
+  it("answers later requests while a concurrent method is still running", async () => {
+    const { server, client } = pair();
+    let finish: (value: unknown) => void = () => undefined;
+    void createMeshHostTransport(() =>
+      options({
+        concurrentMethods: new Set(["turn"]),
+        dispatch: async (method) => {
+          if (method === "turn") return new Promise((done) => (finish = done));
+          finish("stopped");
+          return "ok";
+        },
+      }),
+    )(server);
+    client.send(JSON.stringify({ type: "proxy-connect", token: "good-token" }));
+    await readFrames(client, 1);
+    client.send(JSON.stringify({ id: 1, method: "turn" }));
+    client.send(JSON.stringify({ id: 2, method: "stop" }));
+    const replies = (await readFrames(client, 2)).map((f) => JSON.parse(f));
+    expect(replies).toEqual(expect.arrayContaining([{ id: 1, result: "stopped" }, { id: 2, result: "ok" }]));
+  });
+
   it("also accepts the shape the node's older handler sent, so a deployed client keeps working", async () => {
     const { server, client } = pair();
     void createMeshHostTransport(() =>

@@ -90,6 +90,8 @@ export interface McpServerSession {
     isError?: boolean;
   }>;
   close(): Promise<void>;
+  /** Called when the connection drops. */
+  onClose?(listener: () => void): void;
 }
 
 export type McpSessionFactory = (config: McpConsumerConfig) => Promise<McpServerSession>;
@@ -300,6 +302,9 @@ async function connectSdkSession(config: McpConsumerConfig): Promise<McpServerSe
   }
 
   return {
+    onClose(listener) {
+      client.onclose = listener;
+    },
     async listTools() {
       const result = await client.listTools(undefined, { timeout: timeoutMs });
       return {
@@ -388,6 +393,25 @@ export function createMcpConsumerManager(
     return pending;
   }
 
+  function drop(name: string, pending: Promise<McpServerSession>): void {
+    if (sessions.get(name) !== pending) return;
+    sessions.delete(name);
+    void pending.then((s) => s.close()).catch(() => undefined);
+  }
+
+  async function use<T>(name: string, run: (session: McpServerSession) => Promise<T>): Promise<T> {
+    const fresh = !sessions.has(name);
+    const pending = getSession(name);
+    const session = await pending;
+    if (fresh) session.onClose?.(() => drop(name, pending));
+    try {
+      return await run(session);
+    } catch (err) {
+      drop(name, pending);
+      throw err;
+    }
+  }
+
   return {
     async listMcpTools(serverName?: string) {
       if (serverName && !byName.has(serverName)) {
@@ -400,8 +424,12 @@ export function createMcpConsumerManager(
       try {
         const tools: McpToolListing[] = [];
         for (const name of names) {
-          const session = await getSession(name);
-          const listed = await session.listTools();
+          const reused = sessions.has(name);
+          const list = (session: McpServerSession) => session.listTools();
+          const listed = await use(name, list).catch((err) => {
+            if (!reused) throw err;
+            return use(name, list);
+          });
           for (const t of listed.tools) {
             tools.push({
               serverName: name,
@@ -425,8 +453,7 @@ export function createMcpConsumerManager(
         };
       }
       try {
-        const session = await getSession(srvName);
-        const result = await session.callTool(toolName, args ?? {});
+        const result = await use(srvName, (session) => session.callTool(toolName, args ?? {}));
         if (result.isError) {
           const text = (result.content ?? [])
             .filter((c) => c.type === "text" && typeof c.text === "string")

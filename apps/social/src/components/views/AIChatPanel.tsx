@@ -8,12 +8,11 @@ import { ChainReportInlineCard } from "../ChainReportInlineCard.js";
 import { ConfirmDialog } from "../ConfirmDialog.js";
 import { openLocalFile } from "../../lib/library-file-actions.js";
 import { hasUsableModelProvider, hasUsableNonEnvoyLocalModelProvider, stripModelThinking } from "@envoymesh/api";
-import type { AgentActivityRecord, AnswerFormat, ChainReportReceivedEvent, ChatMessage, OwnerAgentApprovalSummary, OwnerAgentDomain, OwnerAgentTurnResult, StructuredBlock } from "@envoymesh/api";
+import type { AgentActivityRecord, AnswerFormat, ChainReportReceivedEvent, ChatMessage, OwnerAgentDomain, OwnerAgentTurnResult, StructuredBlock } from "@envoymesh/api";
 import type { ChainReport } from "@envoymesh/protocol";
 import { buildMessageStacks, stackPosition } from "../../lib/chat-message-stack.js";
 import {
   chatMessageToAiMessage,
-  ENVOY_AI_THREAD_KEY,
   mergeAiChatMessages,
   type AiChatMessageView,
 } from "../../lib/envoy-ai-chat.js";
@@ -37,7 +36,9 @@ import { ChatIcon, RemoveIcon, PluginIcon, PendingIcon } from "../../icons.js";
 import type { TFunction } from "../../context/I18nContext.js";
 import { ConfigureAiBanner } from "./ConfigureAiBanner.js";
 import { SkillManagerModal } from "../SkillManagerModal.js";
-import type { PendingApprovalSummary } from "@envoymesh/api";
+import { useEnvoyAiExtras } from "../../hooks/useEnvoyAiExtras.js";
+import { EnvoyAiHeaderTools, EnvoyAiNotice } from "../envoy-ai/EnvoyAiHeaderTools.js";
+import { EnvoyAiProgressBubble, EnvoyAiTurnExtras, isEmptyStop } from "../envoy-ai/EnvoyAiTurnExtras.js";
 import type { ExtAgentCommandCatalog, RunMmxMediaCommandResult } from "@envoymesh/api";
 import {
   formatEnvoyAiSlashHelp,
@@ -55,9 +56,8 @@ import { AgentAttachmentChips } from "../AgentAttachmentChips.js";
 
 interface AiMessageTurnMeta extends Pick<
   OwnerAgentTurnResult,
-  "domain" | "jobId" | "correlationId" | "pendingApproval" | "routeId" | "intent" | "approvalItems" | "modelUsed" | "webSources"
+  "domain" | "jobId" | "correlationId" | "pendingApproval" | "routeId" | "intent" | "approvalItems" | "modelUsed" | "webSources" | "files" | "stopped"
 > {
-  approvalResolved?: Record<string, "approved" | "rejected">;
   jobStage?: string;
   jobStatusSummary?: string;
   format?: AnswerFormat;
@@ -173,52 +173,6 @@ function AiTurnMetaChips({
   );
 }
 
-function AiInlineApprovalCard({
-  item,
-  resolved,
-  busy,
-  t,
-  onApprove,
-  onReject,
-}: {
-  item: OwnerAgentApprovalSummary;
-  resolved?: "approved" | "rejected";
-  busy: boolean;
-  t: TFunction;
-  onApprove: () => void;
-  onReject: () => void;
-}) {
-  return (
-    <div className="ai-inline-approval" data-testid={`ai-inline-approval-${item.id}`}>
-      <div className="ai-inline-approval__header">
-        <strong>{item.title}</strong>
-        <span className="ai-inline-approval__type">{item.actionType}</span>
-      </div>
-      {item.description ? <p className="ai-inline-approval__desc">{item.description}</p> : null}
-      {item.draftContent ? (
-        <p className="ai-inline-approval__draft">
-          &ldquo;{item.draftContent.slice(0, 240)}
-          {item.draftContent.length > 240 ? "…" : ""}&rdquo;
-        </p>
-      ) : null}
-      {resolved ? (
-        <p className="ai-inline-approval__resolved" role="status">
-          {resolved === "approved" ? t("aiChat.turnApproved") : t("aiChat.turnRejected")}
-        </p>
-      ) : (
-        <div className="ai-inline-approval__actions">
-          <button type="button" className="accept" disabled={busy} onClick={onApprove}>
-            {busy ? t("aiChat.turnApprovalBusy") : t("aiChat.turnApprove")}
-          </button>
-          <button type="button" className="decline" disabled={busy} onClick={onReject}>
-            {t("aiChat.turnReject")}
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 function fmtDateLabel(dateStr: string, t: TFunction): string {
   const d = new Date(dateStr);
   const now = new Date();
@@ -299,14 +253,17 @@ export function AIChatPanel({
 
   const [aiMessages, setAiMessages] = useState<AiMessage[]>([]);
   const [aiInput, setAiInput] = useState("");
-  const [isAiLoading, setIsAiLoading] = useState(getEnvoyAiInflight);
-  useEffect(() => subscribeEnvoyAiInflight(() => setIsAiLoading(getEnvoyAiInflight())), []);
+  const [localLoading, setLocalLoading] = useState(getEnvoyAiInflight);
+  useEffect(() => subscribeEnvoyAiInflight(() => setLocalLoading(getEnvoyAiInflight())), []);
   const [linkedTerminalSessionId, setLinkedTerminalSessionId] = useState<string | null>(() =>
     loadAssistantLinkedTerminalSessionId(),
   );
-  const [approvalBusyId, setApprovalBusyId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ title: string; message?: string; variant?: "default" | "destructive"; onConfirm: () => void } | null>(null);
-  const [pendingApprovals, setPendingApprovals] = useState<PendingApprovalSummary[]>([]);
+  const approvalIds = useMemo(() => aiMessages.flatMap((m) => m.turn?.approvalItems?.map((i) => i.id) ?? []).join(","), [aiMessages]);
+  const extras = useEnvoyAiExtras(approvalIds, localLoading, active);
+  const isAiLoading = localLoading || Boolean(extras.progress);
+  const [switching, setSwitching] = useState(false);
+  const { conversationId, threadKey, pendingApprovals } = extras;
   const [skillsOpen, setSkillsOpen] = useState(false);
   const [showApprovals, setShowApprovals] = useState(false);
   const [envoyAiSlashCatalog, setEnvoyAiSlashCatalog] =
@@ -318,11 +275,8 @@ export function AIChatPanel({
   const ownerId = selfOwnerId || nodeConfig?.profileDir || "anonymous";
 
   useEffect(() => {
-    void nodeService
-      .listPendingApprovals()
-      .then(setPendingApprovals)
-      .catch(() => setPendingApprovals([]));
-  }, [nodeService]);
+    if (showApprovals) void extras.refreshApprovals();
+  }, [showApprovals, extras.refreshApprovals]);
 
   useEffect(() => {
     let cancelled = false;
@@ -343,10 +297,10 @@ export function AIChatPanel({
     if (!selfOwnerId) return;
     const seq = ++reloadSeqRef.current;
     try {
-      const rows = await nodeService.listChatHistory(ENVOY_AI_THREAD_KEY);
+      const rows = await nodeService.listChatHistory(threadKey);
       if (seq !== reloadSeqRef.current) return;
       let converted = rows
-        .map((row) => chatMessageToAiMessage(row, selfOwnerId))
+        .map((row) => chatMessageToAiMessage(row, selfOwnerId, conversationId))
         .filter((row): row is NonNullable<ReturnType<typeof chatMessageToAiMessage>> => row !== null)
         .map((row) => ({
           ...row,
@@ -371,6 +325,8 @@ export function AIChatPanel({
                     blocks: turn.blocks,
                     modelUsed: turn.modelUsed,
                     webSources: turn.webSources,
+                    files: turn.files,
+                    stopped: turn.stopped,
                   },
                 }
               : msg,
@@ -397,12 +353,20 @@ export function AIChatPanel({
       });
     } catch {
       /* node may still be starting */
+    } finally {
+      if (shownThreadRef.current === threadKey) setSwitching(false);
     }
-  }, [nodeService, selfOwnerId]);
+  }, [nodeService, selfOwnerId, threadKey, conversationId]);
 
+  const shownThreadRef = useRef(threadKey);
   useEffect(() => {
+    if (shownThreadRef.current !== threadKey) {
+      shownThreadRef.current = threadKey;
+      setAiMessages([]);
+      setSwitching(true);
+    }
     void reloadEnvoyAiHistory();
-  }, [reloadEnvoyAiHistory]);
+  }, [reloadEnvoyAiHistory, threadKey]);
 
   useEffect(() => {
     if (!linkedTerminalSessionId || !nodeService.isConnected) return;
@@ -492,7 +456,7 @@ export function AIChatPanel({
   useEffect(() => {
     if (!selfOwnerId) return;
     const unsub = nodeService.on("chat:message", (msg: ChatMessage) => {
-      const view = chatMessageToAiMessage(msg, selfOwnerId);
+      const view = chatMessageToAiMessage(msg, selfOwnerId, conversationId);
       if (!view) return;
       reloadSeqRef.current += 1;
       setAiMessages((prev) => {
@@ -517,12 +481,12 @@ export function AIChatPanel({
       // Only clear the "Thinking..." indicator when an AI response arrives —
       // NOT when the human message echo comes back (which would hide the
       // loading state before the AI has responded).
-      if (view.role === "ai") {
+      if (view.role === "ai" && !view.turn?.scheduled) {
         setEnvoyAiInflight(false);
       }
     });
     return unsub;
-  }, [nodeService, selfOwnerId]);
+  }, [nodeService, selfOwnerId, conversationId]);
 
   useEffect(() => {
     const unsub = nodeService.on("chain:report", (event: ChainReportReceivedEvent) => {
@@ -551,10 +515,10 @@ export function AIChatPanel({
 
   const scrollRevision = useMemo(() => {
     const last = aiMessages[aiMessages.length - 1];
-    return `${aiMessages.length}:${last?.id ?? ""}:${last?.text?.length ?? 0}:${isAiLoading ? 1 : 0}`;
-  }, [aiMessages, isAiLoading]);
+    return `${aiMessages.length}:${last?.id ?? ""}:${last?.text?.length ?? 0}:${isAiLoading ? 1 : 0}:${extras.progress?.text?.length ?? 0}`;
+  }, [aiMessages, isAiLoading, extras.progress?.text]);
   const { containerRef: messagesRef, onScroll: onMessagesScroll, pinToBottom } =
-    useChatStickToBottom(ENVOY_AI_THREAD_KEY, scrollRevision);
+    useChatStickToBottom(threadKey, scrollRevision);
 
   // Re-pin when the panel becomes visible again (e.g. return from another chat
   // while an answer was still in flight and the tree stayed mounted).
@@ -812,6 +776,7 @@ export function AIChatPanel({
       const turn = await nodeService.runOwnerAgentTurn(outbound, {
         humanMessageId: userMsg.id,
         locale,
+        ...(conversationId ? { conversationId } : {}),
       });
       await reloadEnvoyAiHistory(turn);
     } catch (error) {
@@ -839,7 +804,7 @@ export function AIChatPanel({
   };
 
   const handleDeleteAiMessage = (messageId: string) => {
-    void nodeService.deleteChatMessage(ENVOY_AI_THREAD_KEY, messageId).then((result) => {
+    void nodeService.deleteChatMessage(threadKey, messageId).then((result) => {
       if (result.ok) {
         setAiMessages((prev) => prev.filter((msg) => msg.id !== messageId));
       }
@@ -854,7 +819,7 @@ export function AIChatPanel({
       variant: "destructive",
       onConfirm: () => {
         setConfirm(null);
-        void nodeService.clearChatHistory(ENVOY_AI_THREAD_KEY).then(() => {
+        void nodeService.clearChatHistory(threadKey).then(() => {
           setAiMessages([]);
           agentDraft.clear();
         });
@@ -873,47 +838,6 @@ export function AIChatPanel({
     },
     [nodeService, toast],
   );
-
-  const resolveInlineApproval = async (
-    messageId: string,
-    itemId: string,
-    action: "approved" | "rejected",
-  ) => {
-    setApprovalBusyId(itemId);
-    try {
-      if (action === "approved") {
-        const result = await nodeService.approvePendingApproval(itemId);
-        if (!result.ok) {
-          console.error("Inline approve failed:", result.error);
-          return;
-        }
-      } else {
-        const result = await nodeService.rejectPendingApproval(itemId);
-        if (!result.ok) {
-          console.error("Inline reject failed:", result.error);
-          return;
-        }
-      }
-      setAiMessages((prev) =>
-        prev.map((msg) => {
-          if (msg.id !== messageId || !msg.turn) return msg;
-          const approvalResolved = { ...(msg.turn.approvalResolved ?? {}), [itemId]: action };
-          const items = msg.turn.approvalItems ?? [];
-          const pendingApproval = items.some((item) => !approvalResolved[item.id]);
-          return {
-            ...msg,
-            turn: {
-              ...msg.turn,
-              approvalResolved,
-              pendingApproval,
-            },
-          };
-        }),
-      );
-    } finally {
-      setApprovalBusyId(null);
-    }
-  };
 
   const effectiveModelName = localInUse
     ? (localModelName ?? t("aiChat.envoyLocalFallbackName"))
@@ -941,6 +865,11 @@ export function AIChatPanel({
             <div className="chat-header-subtitle-row">
               <span className="chat-header-kind kind-ai">{t("aiChat.subtitle")}</span>
               <div className="chat-header-links">
+                <EnvoyAiHeaderTools
+                  extras={extras}
+                  disabled={isAiLoading}
+                  onSelect={extras.selectConversation}
+                />
                 <button
                   type="button"
                   className="chat-header-link"
@@ -977,13 +906,16 @@ export function AIChatPanel({
         </div>
       </header>
       <ConfigureAiBanner onOpenSettingsAi={onOpenSettingsAi} />
+      <EnvoyAiNotice extras={extras} disabled={isAiLoading} />
       <div className="messages ai-messages-pane" ref={messagesRef} onScroll={onMessagesScroll}>
         {!assistantReady && (
           <p className="chat-reachability-hint ai-assistant-hint" role="status">
             {assistantBlockedHint}
           </p>
         )}
-        {aiMessages.length === 0 ? (
+        {switching && aiMessages.length === 0 ? (
+          <p className="envoy-ai-empty" role="status">{t("common.loading")}</p>
+        ) : aiMessages.length === 0 ? (
           <div className="ai-welcome-container">
             {/* Welcome bubble from EnvoyAI — Layer 4: a conversational intro
                 that feels like a message from a helpful contact. */}
@@ -1080,7 +1012,7 @@ export function AIChatPanel({
                                   />
                                 ) : null}
                                 <AnswerRenderer
-                                  text={msg.text}
+                                  text={isEmptyStop(msg) ? t("settings.ai.envoyAi.stopped") : msg.text}
                                   format={msg.role === "ai" ? msg.turn?.format : undefined}
                                   blocks={msg.role === "ai" ? msg.turn?.blocks : undefined}
                                   className="message-text"
@@ -1102,18 +1034,7 @@ export function AIChatPanel({
                               onOpenInbox={onOpenInbox}
                             />
                           )}
-                          {msg.role === "ai" &&
-                            msg.turn?.approvalItems?.map((item) => (
-                              <AiInlineApprovalCard
-                                key={item.id}
-                                item={item}
-                                resolved={msg.turn?.approvalResolved?.[item.id]}
-                                busy={approvalBusyId === item.id}
-                                t={t}
-                                onApprove={() => void resolveInlineApproval(msg.id, item.id, "approved")}
-                                onReject={() => void resolveInlineApproval(msg.id, item.id, "rejected")}
-                              />
-                            ))}
+                          {msg.role === "ai" && msg.turn ? <EnvoyAiTurnExtras turn={msg.turn} extras={extras} text={msg.text} /> : null}
                         </div>
                       ))}
                     </div>
@@ -1123,17 +1044,7 @@ export function AIChatPanel({
             </div>
           ))
         )}
-        {isAiLoading && (
-          <div className="message-stack-row is-incoming">
-            <span className="message-stack-avatar agent" aria-hidden>AI</span>
-            <div className="message-stack-bubbles">
-              <div className="message-bubble ai-incoming group-single">
-                <span className="message-bubble-badge">{t("aiChat.badge")}</span>
-                <p className="message-bubble-body ai-loading">{t("aiChat.thinking")}</p>
-              </div>
-            </div>
-          </div>
-        )}
+        {isAiLoading && <EnvoyAiProgressBubble extras={extras} />}
       </div>
       {linkedTerminalSessionId ? (
         <div className="ai-linked-terminal-banner" role="status">

@@ -1,7 +1,9 @@
+import { envoyAiLocales } from "./envoy-ai-locales.js";
 import { webSearchLocales } from "./web-search-locales.js";
 
 export const zhAiSettingsMessages = {
   webSearch: webSearchLocales.zh,
+  envoyAi: envoyAiLocales.zh,
   title: "AI 助手设置",
   sectionDesc: "配置 AI 如何代表你回复。",
   codingAgents: {

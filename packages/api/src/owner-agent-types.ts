@@ -21,6 +21,8 @@ export interface OwnerAgentApprovalSummary {
   contactDisplayName?: string;
   priority: string;
   requestedAt: string;
+  /** The action EnvoyAI wants to take, so apps can describe it in the user's language. */
+  tool?: { name: string; details: Array<{ key: string; value: string }> };
 }
 
 /**

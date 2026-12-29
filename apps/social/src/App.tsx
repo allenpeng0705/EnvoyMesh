@@ -4,6 +4,7 @@ import { useT } from "./context/I18nContext.js";
 import { useContentEngageNotifications, useFeedNotifications, useNodeService } from "./hooks/useNodeService.js";
 import { useInboxActivityCount } from "./hooks/useInboxActivityCount.js";
 import { ToastProvider } from "./hooks/useToast.js";
+import { EnvoyAiAlerts } from "./components/envoy-ai/EnvoyAiAlerts.js";
 import { ErrorBoundary } from "./components/ErrorBoundary.js";
 import { Header } from "./components/Header.js";
 import { PairingQRModal } from "./components/PairingQRModal.js";
@@ -863,6 +864,7 @@ export function App() {
     <ToastProvider>
       <CallSessionProvider>
       <div className="app">
+        <EnvoyAiAlerts />
         {graceOffline ? (
           <div className="ws-reconnect-banner" role="status" aria-live="polite">
             <span className="ws-reconnect-banner__text">

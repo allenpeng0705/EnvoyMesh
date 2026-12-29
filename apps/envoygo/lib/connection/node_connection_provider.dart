@@ -1272,6 +1272,7 @@ class NodeNotifier extends StateNotifier<NodeState> {
     'bond:revoked',
     'bridge:status',
     'agent:activity',
+    'envoyai:progress',
     'terminal:session-updated',
     'feed:notify',
     'content:engage',

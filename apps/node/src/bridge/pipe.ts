@@ -54,6 +54,10 @@ export interface P2PMessage {
    * external agent so it can dedup retries by id rather than by (sender, text).
    */
   messageId?: string;
+  /** Sent by another person; EnvoyAI runs it with limited access. */
+  restricted?: boolean;
+  /** Separate EnvoyAI session for this sender. */
+  session?: string;
 }
 
 export interface AgentResponse {
@@ -74,6 +78,8 @@ export async function forwardToAgent(
     fromName: msg.senderDisplayName ?? msg.senderOwnerId,
     text: msg.text,
     ...(msg.messageId ? { messageId: msg.messageId } : {}),
+    ...(msg.restricted ? { restricted: true } : {}),
+    ...(msg.session ? { session: msg.session } : {}),
   });
 
   const headers: Record<string, string> = { "Content-Type": "application/json" };

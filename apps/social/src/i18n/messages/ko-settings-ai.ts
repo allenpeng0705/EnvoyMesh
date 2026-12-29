@@ -1,7 +1,9 @@
+import { envoyAiLocales } from "./envoy-ai-locales.js";
 import { webSearchLocales } from "./web-search-locales.js";
 
 export const koAiSettingsMessages = {
   webSearch: webSearchLocales.ko,
+  envoyAi: envoyAiLocales.ko,
   title: "AI 어시스턴트 설정",
   sectionDesc: "AI가 대신 응답하는 방식을 구성합니다.",
   codingAgents: {

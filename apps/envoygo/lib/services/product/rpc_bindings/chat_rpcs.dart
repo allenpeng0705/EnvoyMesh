@@ -123,6 +123,7 @@ mixin ChatRpcs on HomeRpcSession {
     String? threadId,
     String? selfOwnerId,
     String? selfFamilyProfileId,
+    void Function(Map<String, dynamic> raw)? onRaw,
   }) async {
     final params = <String, dynamic>{
       // Router historically used peerOwnerId; thin-client docs use targetOwnerId.
@@ -136,6 +137,7 @@ mixin ChatRpcs on HomeRpcSession {
     final tid = threadId ?? peerOwnerId;
     return list.map((e) {
       final map = e as Map<String, dynamic>;
+      onRaw?.call(map);
       // Local-DB shaped rows use snake_case id/thread_id; RPC uses nested ChatMessage.
       if (map.containsKey('thread_id') ||
           (map.containsKey('id') && map['sender'] == null)) {

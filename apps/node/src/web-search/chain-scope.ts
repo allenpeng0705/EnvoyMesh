@@ -27,5 +27,5 @@ export function isPeerChain(deps: ChainOwnerLookup, chainId: string): boolean {
 }
 
 export function withChainWebSearchScope<T>(deps: ChainOwnerLookup, chainId: string, run: () => T): T {
-  return isPeerChain(deps, chainId) ? asPeerWebSearchScope(run) : run();
+  return isPeerChain(deps, chainId) ? asPeerWebSearchScope(run, "team") : run();
 }

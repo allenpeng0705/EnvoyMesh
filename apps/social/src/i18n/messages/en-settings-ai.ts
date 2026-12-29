@@ -1,7 +1,9 @@
+import { envoyAiLocales } from "./envoy-ai-locales.js";
 import { webSearchLocales } from "./web-search-locales.js";
 
 export const aiSettingsMessages = {
   webSearch: webSearchLocales.en,
+  envoyAi: envoyAiLocales.en,
   title: "AI Assistant Settings",
   sectionDesc: "Configure how the AI responds on your behalf.",
   engineHealth: {

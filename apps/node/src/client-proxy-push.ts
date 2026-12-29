@@ -89,6 +89,10 @@ export function wireClientProxyPushEvents(
     });
   }));
 
+  unsubs.push(nodeService.on("envoyai:progress", (data) => {
+    if (data.profileId === caller.profileId) push("envoyai:progress", data);
+  }));
+
   unsubs.push(nodeService.on("home:config-updated", (data) => {
     void pushTransformed("home:config-updated", data);
   }));

@@ -16,6 +16,7 @@ import '../storage/local_database.dart';
 import '../utils/group_delivery.dart';
 import '../utils/localized_labels.dart';
 import 'contact_provider.dart';
+import 'envoy_ai_provider.dart';
 import 'node_provider.dart';
 import 'social_context_provider.dart';
 import 'terminal_provider.dart';
@@ -1150,16 +1151,29 @@ class ChatNotifier extends StateNotifier<ChatState> {
     if (agentType != 'envoyai' && agentType != 'external' && !agentType.startsWith('bot:')) return;
 
     // For bot threads, use the bot: prefix as the history key.
-    final historyKey = agentType.startsWith('bot:') ? agentType : agentType;
+    var historyKey = agentType;
+    final raw = <Map<String, dynamic>>[];
+    final envoyAi = agentType == 'envoyai' ? _ref.read(envoyAiProvider.notifier) : null;
+    var conversationId = '';
+    if (envoyAi != null) {
+      await envoyAi.restore(nodeState.activeNode!.id);
+      conversationId = _ref.read(envoyAiProvider).conversationId;
+      historyKey = envoyAiHistoryKey(conversationId);
+    }
     final oldestCached = state.messages[threadId]?.lastOrNull;
     final messages = await nodeService.listChatHistory(
       historyKey,
+      onRaw: envoyAi == null ? null : raw.add,
       before: oldestCached?.createdAt,
       threadId: threadId,
       selfOwnerId: nodeState.ownerId,
       selfFamilyProfileId: nodeState.effectiveFamilyProfileId,
     );
 
+    if (envoyAi != null) {
+      if (_ref.read(envoyAiProvider).conversationId != conversationId) return;
+      envoyAi.capture(raw);
+    }
     if (messages.isEmpty) return;
 
     final byId = <String, ChatMessage>{
@@ -1410,6 +1424,42 @@ class ChatNotifier extends StateNotifier<ChatState> {
     _persistMessage(msg);
   }
 
+  /// Holds EnvoyAI events until the selected conversation is restored.
+  bool _deferEnvoyAiMessage(Map<String, dynamic> data, String nodeId) {
+    final metadata = data['metadata'];
+    final sender = data['sender'];
+    final from = sender is Map ? sender['ownerId']?.toString() ?? '' : '';
+    final isAi = (metadata is Map && metadata['deliveryChannel'] == 'ai') ||
+        from.startsWith('__envoy_ai__');
+    if (!isAi || from.startsWith('bot:')) return false;
+    final envoyAi = _ref.read(envoyAiProvider.notifier);
+    if (!envoyAi.isRestoring(nodeId)) return false;
+    unawaited(envoyAi.restore(nodeId).then((_) {
+      if (mounted) onChatMessage(data);
+    }));
+    return true;
+  }
+
+  /// Shows another EnvoyAI conversation in the EnvoyAI thread.
+  Future<void> selectEnvoyAiConversation(String conversationId, {bool load = true}) async {
+    final node = _ref.read(nodeProvider).activeNode;
+    if (node == null) return;
+    final envoyAi = _ref.read(envoyAiProvider.notifier);
+    await envoyAi.restore(node.id);
+    if (_ref.read(envoyAiProvider).conversationId == conversationId) return;
+    final threadId = '${node.id}:envoyai';
+    envoyAi.setSwitching(true);
+    try {
+      await envoyAi.select(conversationId);
+      _seenMessageIds.clear();
+      await _localDb.deleteMessagesForThread(threadId);
+      state = state.copyWith(messages: {...state.messages, threadId: []});
+      if (load) await loadAgentHistory(threadId);
+    } finally {
+      envoyAi.setSwitching(false);
+    }
+  }
+
   /// Handle a chat:message push event.
   ///
   /// Accepts both the home node's nested ChatMessage format
@@ -1432,6 +1482,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
 
     final nodeState = _ref.read(nodeProvider);
     if (nodeState.activeNode == null) return;
+    if (_deferEnvoyAiMessage(data, nodeState.activeNode!.id)) return;
 
     // Normalize: the home node emits ChatMessage with nested structure.
     final sender = data['sender'] as Map<String, dynamic>?;
@@ -1587,6 +1638,25 @@ class ChatNotifier extends StateNotifier<ChatState> {
     } else if (isAiBot) {
       threadId = '${nodeState.activeNode!.id}:$botThreadKey';
     } else if (isBuiltinAi) {
+      var conversation = envoyAiConversationOf(senderOwnerId);
+      if (conversation.isEmpty) conversation = envoyAiConversationOf(recipientOwnerId);
+      if (conversation != _ref.read(envoyAiProvider).conversationId) {
+        final nodeId = nodeState.activeNode!.id;
+        if (_ref.read(envoyAiProvider.notifier).noticeElsewhere(conversation, text ?? '', metadata)) {
+          _upsertThread(
+            threadId: '$nodeId:envoyai',
+            nodeId: nodeId,
+            type: ChatThreadType.envoyai,
+            displayName: 'EnvoyAI',
+            agentType: 'envoyai',
+            lastMessageText: text ?? '',
+            lastMessageAt: DateTime.tryParse(createdAt ?? '') ?? DateTime.now(),
+            unreadIncrement: true,
+          );
+        }
+        return;
+      }
+      _ref.read(envoyAiProvider.notifier).onLiveMessage(data);
       threadId = '${nodeState.activeNode!.id}:envoyai';
     } else if (isBridgeAgent) {
       threadId = '${nodeState.activeNode!.id}:external';
@@ -2448,7 +2518,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
       lastMessageAt: DateTime.now(),
     );
 
-    // Branch: built-in EnvoyAI uses sendToOpenClaw; external bridge uses
+    // Branch: built-in EnvoyAI uses runOwnerAgentTurn; external bridge uses
     // sendToBridge; AI bots use sendToAiBot.
     try {
       if (agentType == 'external') {
@@ -2457,7 +2527,9 @@ class ChatNotifier extends StateNotifier<ChatState> {
         final botId = agentType.substring(4); // strip "bot:" prefix
         await nodeService.sendToAiBot(botId, trimmed);
       } else {
-        await nodeService.sendToOpenClaw(trimmed);
+        final envoyAi = _ref.read(envoyAiProvider.notifier);
+        await envoyAi.restore(nodeState.activeNode!.id);
+        await envoyAi.send(nodeService, trimmed);
       }
     } catch (e) {
       unawaited(_localDb.deleteMessage(tempMsg.id));

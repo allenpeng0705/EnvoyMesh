@@ -1,7 +1,9 @@
+import { envoyAiLocales } from "./envoy-ai-locales.js";
 import { webSearchLocales } from "./web-search-locales.js";
 
 export const frAiSettingsMessages = {
   webSearch: webSearchLocales.fr,
+  envoyAi: envoyAiLocales.fr,
   title: "Paramètres de l'assistant IA",
   sectionDesc: "Configurez la façon dont l'IA répond en votre nom.",
   codingAgents: {

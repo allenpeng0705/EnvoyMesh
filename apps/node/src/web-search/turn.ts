@@ -26,11 +26,14 @@ export interface WebSearchTurn {
   profileDir?: string;
   searches: number;
   startedAt?: number;
+  envoyAi?: import("../envoy-ai/turn.js").EnvoyAiTurn;
+  /** Work for a team job another person started. */
+  teamJob?: boolean;
 }
 
 let webSearchProfileDir: string | undefined;
 const active = new Set<WebSearchTurn>();
-const peerScope = new AsyncLocalStorage<true>();
+const peerScope = new AsyncLocalStorage<"peer" | "team">();
 let idleTurn = createWebSearchTurn(undefined, "background");
 
 export function initWebSearch(profileDir: string): void {
@@ -42,8 +45,8 @@ export function getWebSearchProfileDir(): string | undefined {
 }
 
 /** Marks EnvoyAI work started inside `run` as a request from another person. */
-export function asPeerWebSearchScope<T>(run: () => T): T {
-  return peerScope.run(true, run);
+export function asPeerWebSearchScope<T>(run: () => T, kind: "peer" | "team" = "peer"): T {
+  return peerScope.run(kind, run);
 }
 
 export function createWebSearchTurn(locale?: string, scope: WebSearchScope = "chat"): WebSearchTurn {
@@ -63,7 +66,9 @@ export function webSearchTurnFor(context?: {
 }): WebSearchTurn {
   if (context?.webSearchTurn) return context.webSearchTurn;
   const peer = peerScope.getStore() || context?.retrievedContext?.contactThreadOwnerId;
-  return createWebSearchTurn(undefined, peer ? "peers" : "background");
+  const turn = createWebSearchTurn(undefined, peer ? "peers" : "background");
+  if (peerScope.getStore() === "team") turn.teamJob = true;
+  return turn;
 }
 
 export async function runInWebSearchTurn<T>(turn: WebSearchTurn, profileDir: string, run: () => Promise<T>): Promise<T> {

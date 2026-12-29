@@ -1712,6 +1712,13 @@ export class DirectCallClient implements NodeServiceClient {
     return this._ns.runOwnerAgentTurn(message, options);
   }
 
+  async envoyAi<A extends import("@envoymesh/api").EnvoyAiAction>(
+    action: A,
+    params?: import("@envoymesh/api").EnvoyAiActions[A]["params"],
+  ) {
+    return this._ns.envoyAi(action, params);
+  }
+
   // Phase 23A — AI-curated circles
   async listAgentCircles() {
     return this._ns.listAgentCircles();

@@ -353,6 +353,8 @@ export interface RunOwnerAgentTurnOptions {
   humanMessageId?: string;
   /** Client locale (e.g. "en", "zh") — used by the scripted tutor fallback. */
   locale?: string;
+  /** Separate EnvoyAI conversation; omit for the main one. */
+  conversationId?: string;
 }
 
 /** Optional flags for {@link NodeService.sendHello} (Trust-mode bond linkage). */
@@ -449,6 +451,10 @@ export interface ChatMessage {
       format?: string;
       blocks?: import("./owner-agent-types.js").StructuredBlock[];
       webSources?: import("./owner-agent-loop.js").WebSource[];
+      approvalItems?: import("./owner-agent-types.js").OwnerAgentApprovalSummary[];
+      files?: import("./envoy-ai.js").EnvoyAiFile[];
+      stopped?: boolean;
+      scheduled?: boolean;
     };
     /** Group chat: owners who have acked delivery. */
     deliveredToOwnerIds?: string[];
@@ -1392,6 +1398,7 @@ export interface NodeServiceEvents {
   "chat:auto-reply-paused": import("./auto-reply-limits.js").AutoReplyPausedNotification;
   /** Owner Activity feed row (Phase 13D — local, not wire). */
   "agent:activity": AgentActivityRecord;
+  "envoyai:progress": import("./envoy-ai.js").EnvoyAiProgress;
   "chat:delivered": { messageId: string; timestamp: string; recipientOwnerId?: string };
   "chat:read": { messageId: string; timestamp: string };
   /**
@@ -3161,6 +3168,11 @@ export interface NodeService extends CoreNodeService {
     message: string,
     options?: RunOwnerAgentTurnOptions,
   ): Promise<OwnerAgentTurnResult>;
+  /** EnvoyAI conversations, stop, schedules, reply files and MCP servers. */
+  envoyAi<A extends import("./envoy-ai.js").EnvoyAiAction>(
+    action: A,
+    params?: import("./envoy-ai.js").EnvoyAiActions[A]["params"],
+  ): Promise<import("./envoy-ai.js").EnvoyAiActions[A]["result"]>;
 
   // ----- Phase 16 — EnvoyAI postures -----
 

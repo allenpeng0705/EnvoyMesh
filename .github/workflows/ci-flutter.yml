@@ -54,7 +54,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
+          # The Android Gradle setup needs a current Flutter.
+          flutter-version: '3.50.2'
           channel: stable
       - run: flutter pub get
       - run: flutter build apk --debug

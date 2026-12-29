@@ -124,6 +124,10 @@ export const SOCIAL_EVENT_DISPOSITIONS: Readonly<Record<string, EventDisposition
     "chat:room-message": ownerOnly(),
     "chat:draft": ownerOnly(),
     "agent:activity": ownerOnly(),
+    "envoyai:progress": {
+      kind: "byProfile",
+      resolve: (data) => [(data as { profileId?: string })?.profileId || OWNER_FAMILY_PROFILE_ID],
+    },
 
     // Family rooms are profile-scoped AND remapped onto the mesh-room event
     // names/shapes, so the EnvoyGo/Social handlers stay shared.

@@ -56,6 +56,7 @@ export async function executeBridgeMeshTool(params: {
   bridgeSecret?: string;
   toolName: string;
   params?: Record<string, unknown>;
+  turn?: string;
 }): Promise<unknown> {
   const res = await fetch(bridgeExecuteToolUrl(params.bridgeUrl), {
     method: "POST",
@@ -63,6 +64,7 @@ export async function executeBridgeMeshTool(params: {
     body: JSON.stringify({
       toolName: params.toolName,
       params: params.params ?? {},
+      ...(params.turn ? { turn: params.turn } : {}),
     }),
     signal: AbortSignal.timeout(310_000),
   });

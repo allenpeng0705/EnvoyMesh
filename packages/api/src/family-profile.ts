@@ -301,7 +301,7 @@ export function threadVisibleTo(threadKey: string, profileId: string): boolean {
   }
 
   if (threadKey.startsWith("__envoy_ai__:")) {
-    return threadKey.slice("__envoy_ai__:".length) === id
+    return threadKey.slice("__envoy_ai__:".length).split("#")[0] === id
   }
 
   if (threadKey.startsWith("bot:")) {

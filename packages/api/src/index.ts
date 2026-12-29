@@ -1,4 +1,5 @@
 export * from "./envoy-ai-thread.js";
+export * from "./envoy-ai.js";
 export { ENVOYMESH_VERSION } from "./version.js";
 export type {
   OpenClawPluginInfo,

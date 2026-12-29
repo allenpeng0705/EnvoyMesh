@@ -29,6 +29,7 @@ async function unlinkSessionArtifacts(sessionFile: string): Promise<number> {
     sessionFile,
     // Companion trajectory dumps (often larger than the jsonl).
     sessionFile.replace(/\.jsonl$/i, ".trajectory.jsonl"),
+    sessionFile.replace(/\.jsonl$/i, ".trajectory-path.json"),
     `${sessionFile}.trajectory.jsonl`,
   ];
   // Also try sibling by session id stem.
@@ -58,8 +59,9 @@ async function unlinkSessionArtifacts(sessionFile: string): Promise<number> {
  */
 export async function resetOpenClawEnvoyAiSessions(
   profileDir: string,
+  scope: { agentId?: string; only?: string; exclude?: string } = {},
 ): Promise<ResetOpenClawEnvoyAiSessionsResult> {
-  const sessionsDir = join(openClawGatewayStateDir(profileDir), "agents", "main", "sessions");
+  const sessionsDir = join(openClawGatewayStateDir(profileDir), "agents", scope.agentId ?? "main", "sessions");
   const indexPath = join(sessionsDir, "sessions.json");
   if (!existsSync(indexPath)) {
     return { removedSessions: 0, removedFiles: 0 };
@@ -83,6 +85,8 @@ export async function resetOpenClawEnvoyAiSessions(
 
   for (const [key, value] of Object.entries(index)) {
     if (!isEnvoyAiOpenClawSessionKey(key)) continue;
+    if (scope.only && !key.endsWith(scope.only)) continue;
+    if (scope.exclude && key.includes(scope.exclude)) continue;
     delete next[key];
     removedSessions += 1;
     if (value && typeof value === "object" && !Array.isArray(value)) {

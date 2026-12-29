@@ -3,6 +3,8 @@ import {
   ENVOY_AI_THREAD_KEY,
   OWNER_FAMILY_PROFILE_ID,
   isEnvoyAiThreadKey,
+  envoyAiConversationThreadKey,
+  parseEnvoyAiConversationId,
   parseEnvoyAiProfileId,
   stripModelThinking,
 } from "@envoymesh/api";
@@ -14,7 +16,6 @@ export interface AiChatMessageView {
   text: string;
   timestamp: string;
   turn?: ChatMessage["metadata"]["assistantTurn"] & {
-    approvalItems?: never;
     approvalResolved?: never;
     jobStage?: string;
     jobStatusSummary?: string;
@@ -76,13 +77,23 @@ export function isEnvoyAiChatMessage(msg: ChatMessage, selfOwnerId: string): boo
   return false;
 }
 
+export function envoyAiThreadKey(conversationId: string): string {
+  return conversationId ? envoyAiConversationThreadKey(OWNER_FAMILY_PROFILE_ID, conversationId) : ENVOY_AI_THREAD_KEY;
+}
+
+export function envoyAiConversationOf(msg: ChatMessage): string {
+  return parseEnvoyAiConversationId(msg.sender?.ownerId) || parseEnvoyAiConversationId(msg.recipient?.ownerId);
+}
+
 export function chatMessageToAiMessage(
   msg: ChatMessage,
   selfOwnerId: string,
+  conversationId = "",
 ): AiChatMessageView | null {
   if (!isEnvoyAiChatMessage(msg, selfOwnerId)) {
     return null;
   }
+  if (envoyAiConversationOf(msg) !== conversationId) return null;
   const text = stripModelThinking(extractChatMessageText(msg));
   const self = selfOwnerId.trim();
   const sndO = msg.sender.ownerId?.trim();

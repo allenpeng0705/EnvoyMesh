@@ -11,6 +11,8 @@ import type {
   LibraryItem,
 } from "@envoymesh/api";
 
+import { unlessEnvoyAiCancelled } from "./envoy-ai/cancel.js";
+
 export interface RunDocumentAgentTurnContext {
   /** Get the tool-execution context (throws if not ready). */
   requireToolExecutionContext(): Promise<unknown>;
@@ -51,14 +53,14 @@ export async function runDocumentAgentTurnCoreViaRuntime(
   const context = await ctx.requireToolExecutionContext();
   const turn = await loop({
     message,
-    listLibraryItems: (query) =>
-      ctx.listLibraryItems(query ? { query: query.query } : undefined),
-    getBonds: () => ctx.getBonds(),
-    executeTool: (toolName, params) =>
-      ctx.executeTool(toolName, params),
-    knowledgeQuery: (question) => ctx.knowledgeQuery(question),
-    discoverPublishedLibrary: (p) => ctx.discoverPublishedLibrary(p),
-    sendChat: (targetOwnerId, text) => ctx.sendAgentChat(targetOwnerId, text),
+    listLibraryItems: unlessEnvoyAiCancelled((query) =>
+      ctx.listLibraryItems(query ? { query: query.query } : undefined)),
+    getBonds: unlessEnvoyAiCancelled(() => ctx.getBonds()),
+    executeTool: unlessEnvoyAiCancelled((toolName, params) =>
+      ctx.executeTool(toolName, params)),
+    knowledgeQuery: unlessEnvoyAiCancelled((question) => ctx.knowledgeQuery(question)),
+    discoverPublishedLibrary: unlessEnvoyAiCancelled((p) => ctx.discoverPublishedLibrary(p)),
+    sendChat: unlessEnvoyAiCancelled((targetOwnerId, text) => ctx.sendAgentChat(targetOwnerId, text)),
   });
   return { ...turn, answer: stripModelThinking(turn.answer) } as DocumentAgentTurnResult;
 }

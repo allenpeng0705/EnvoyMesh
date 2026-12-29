@@ -307,6 +307,7 @@ describe("AIChatPanel", () => {
 
   it("renders inline approve/reject for pending approval items", async () => {
     runOwnerAgentTurn.mockImplementation(async () => {
+      listPendingApprovals.mockResolvedValueOnce([{ id: "appr-1", title: "Send draft reply", actionType: "send_chat" }]);
       storedHistory = [
         {
           messageId: "u-appr",

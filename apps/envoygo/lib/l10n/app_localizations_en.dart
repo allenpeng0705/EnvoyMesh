@@ -5136,4 +5136,306 @@ class AppLocalizationsEn extends AppLocalizations {
   String phoneMeshDescError(String error) {
     return 'Phone mesh error: $error';
   }
+
+  @override
+  String get envoyAiConversations => 'Conversations';
+
+  @override
+  String get envoyAiMainConversation => 'Main conversation';
+
+  @override
+  String envoyAiNewIn(String name) {
+    return 'New message in $name';
+  }
+
+  @override
+  String get envoyAiOpenConversation => 'Open';
+
+  @override
+  String get envoyAiNewConversation => 'New conversation';
+
+  @override
+  String get envoyAiUntitled => 'Untitled conversation';
+
+  @override
+  String get envoyAiRename => 'Rename';
+
+  @override
+  String get envoyAiDeleteConversation => 'Delete this conversation?';
+
+  @override
+  String get envoyAiDeleteConversationBody =>
+      'Its messages and schedules will be deleted too.';
+
+  @override
+  String get envoyAiSearching => 'Looking things up…';
+
+  @override
+  String get envoyAiFiles => 'Working with files…';
+
+  @override
+  String get envoyAiBrowsing => 'Browsing the web…';
+
+  @override
+  String get envoyAiWorking => 'Working on it…';
+
+  @override
+  String get envoyAiWriting => 'Writing…';
+
+  @override
+  String get envoyAiStop => 'Stop';
+
+  @override
+  String get envoyAiStopping => 'Stopping…';
+
+  @override
+  String get envoyAiStopped => 'Stopped';
+
+  @override
+  String get envoyAiApprovalClosed => 'Already handled or expired';
+
+  @override
+  String get envoyAiApprovalFailed => 'Couldn\'t complete that. Try again.';
+
+  @override
+  String get envoyAiFileFailed => 'Couldn\'t open that file.';
+
+  @override
+  String get envoyAiSchedules => 'Schedules';
+
+  @override
+  String get envoyAiSchedulesDesc =>
+      'Get reminders, or have EnvoyAI do something for you at a set time. Your computer needs to be on.';
+
+  @override
+  String get envoyAiNoSchedules => 'Nothing is scheduled yet.';
+
+  @override
+  String get envoyAiReminder => 'Reminder';
+
+  @override
+  String get envoyAiTask => 'Task for EnvoyAI';
+
+  @override
+  String get envoyAiKind => 'Type';
+
+  @override
+  String get envoyAiReminderText => 'What should I remind you about?';
+
+  @override
+  String get envoyAiTaskText => 'What should EnvoyAI do?';
+
+  @override
+  String get envoyAiWhen => 'When';
+
+  @override
+  String get envoyAiRepeat => 'Repeat';
+
+  @override
+  String get envoyAiOnce => 'Once';
+
+  @override
+  String get envoyAiDaily => 'Every day';
+
+  @override
+  String get envoyAiWeekdays => 'Weekdays';
+
+  @override
+  String get envoyAiWeekly => 'Every week';
+
+  @override
+  String get envoyAiCustom => 'Repeats';
+
+  @override
+  String envoyAiNextRun(String time) {
+    return 'Next: $time';
+  }
+
+  @override
+  String get envoyAiAddSchedule => 'Add schedule';
+
+  @override
+  String get envoyAiFutureTime => 'Choose a time in the future.';
+
+  @override
+  String get envoyAiFailed => 'Something went wrong. Try again.';
+
+  @override
+  String get envoyAiThinking => 'Thinking…';
+
+  @override
+  String get envoyAiApprove => 'Approve';
+
+  @override
+  String get envoyAiReject => 'Reject';
+
+  @override
+  String get envoyAiApproved => 'Approved';
+
+  @override
+  String get envoyAiRejected => 'Rejected';
+
+  @override
+  String get envoyAiSources => 'Sources';
+
+  @override
+  String get envoyAiApprovalExpired => 'Expired';
+
+  @override
+  String get envoyAiApprovalRetry =>
+      'That didn\'t work. Check that everything is connected and try again.';
+
+  @override
+  String get envoyAiShowMore => 'Show more';
+
+  @override
+  String get envoyAiShowLess => 'Show less';
+
+  @override
+  String get envoyAiYes => 'Yes';
+
+  @override
+  String get envoyAiActChatSend => 'Send a message';
+
+  @override
+  String get envoyAiActShareSend => 'Share a file';
+
+  @override
+  String get envoyAiActNoteCreate => 'Create a note';
+
+  @override
+  String get envoyAiActObsidian => 'Export notes to Obsidian';
+
+  @override
+  String get envoyAiActNotesMcp => 'Send notes to a connected tool';
+
+  @override
+  String get envoyAiActIpfs => 'Publish a file to IPFS';
+
+  @override
+  String get envoyAiActRevoke => 'Remove an agent\'s access';
+
+  @override
+  String get envoyAiActTaskCancel => 'Cancel a task';
+
+  @override
+  String get envoyAiActAutopilot => 'Look for new friends';
+
+  @override
+  String get envoyAiActOther => 'EnvoyAI needs your OK';
+
+  @override
+  String get envoyAiFTo => 'To';
+
+  @override
+  String get envoyAiFMessage => 'Message';
+
+  @override
+  String get envoyAiFFile => 'File';
+
+  @override
+  String get envoyAiFFiles => 'Files';
+
+  @override
+  String get envoyAiFContent => 'Content';
+
+  @override
+  String get envoyAiFFolder => 'Folder';
+
+  @override
+  String get envoyAiFVisibility => 'Who can see it';
+
+  @override
+  String get envoyAiFObsidian => 'Also export to Obsidian';
+
+  @override
+  String get envoyAiFMcp => 'Also send to a connected tool';
+
+  @override
+  String get envoyAiFDestination => 'Destination';
+
+  @override
+  String get envoyAiFReason => 'Reason';
+
+  @override
+  String get envoyAiFNote => 'Note';
+
+  @override
+  String get envoyAiFMaxReplies => 'Most replies';
+
+  @override
+  String get envoyAiFAgent => 'Agent';
+
+  @override
+  String get envoyAiFTask => 'Task';
+
+  @override
+  String get envoyAiFMode => 'Mode';
+
+  @override
+  String get envoyAiVPublic => 'Everyone';
+
+  @override
+  String get envoyAiVFriends => 'Friends';
+
+  @override
+  String get envoyAiVPrivate => 'Only you';
+
+  @override
+  String get envoyAiPostIn => 'Post in';
+
+  @override
+  String get envoyAiEditSchedule => 'Edit schedule';
+
+  @override
+  String get envoyAiDeleteSchedule => 'Delete this schedule?';
+
+  @override
+  String envoyAiUnread(int count) {
+    return 'New messages: $count';
+  }
+
+  @override
+  String get envoyAiErrTooManyConversations =>
+      'You have too many conversations. Delete an old one first.';
+
+  @override
+  String get envoyAiErrConversationGone =>
+      'That conversation no longer exists.';
+
+  @override
+  String get envoyAiErrTooManySchedules =>
+      'You have too many schedules. Remove an old one first.';
+
+  @override
+  String get envoyAiErrScheduleGone => 'That schedule no longer exists.';
+
+  @override
+  String get envoyAiErrOwnerOnly => 'Only the owner of this home can do that.';
+
+  @override
+  String get envoyAiApprovals => 'Approvals';
+
+  @override
+  String get envoyAiNoApprovals => 'Nothing needs your approval.';
+
+  @override
+  String get envoyAiBackToMain => 'Back to main conversation';
+
+  @override
+  String get envoyAiNoPreview =>
+      'This file can\'t be previewed here. Save it or share it to open it in another app.';
+
+  @override
+  String get envoyAiSaved => 'File saved';
+
+  @override
+  String get envoyAiUpdateDesktop =>
+      'Update EnvoyMesh on your computer to review approvals here.';
+
+  @override
+  String get envoyAiPlay => 'Play';
+
+  @override
+  String get envoyAiPause => 'Pause';
 }

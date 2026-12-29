@@ -2,6 +2,7 @@ import type { OpenClawPluginApi } from "openclaw/plugin-sdk/core";
 import { Type } from "typebox";
 import { listAccountIds, resolveAccount } from "./accounts.js";
 import { executeBridgeMeshTool, listBridgeMeshTools } from "./bridge-client.js";
+import { turnForSession } from "./turn-control.js";
 
 const ExecuteToolParamsSchema = Type.Object({
   toolName: Type.String({ description: "EnvoyMesh tool name (from envoymesh_list_mesh_tools)" }),
@@ -50,7 +51,7 @@ export function registerEnvoymeshMeshBridgeTools(api: OpenClawPluginApi): void {
   );
 
   api.registerTool(
-    {
+    (ctx) => ({
       name: "envoymesh_execute_mesh_tool",
       label: "EnvoyMesh Execute Tool",
       description:
@@ -67,12 +68,14 @@ export function registerEnvoymeshMeshBridgeTools(api: OpenClawPluginApi): void {
           bridgeSecret: account.bridgeSecret,
           toolName,
           params: parsed.params,
+          turn: turnForSession(ctx),
         });
         return {
-          content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+          content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+          details: result,
         };
       },
-    },
+    }),
     { name: "envoymesh_execute_mesh_tool" },
   );
 

@@ -49,9 +49,19 @@ export type EnvoymeshInboundMessage = {
   /** @deprecated Use policyPrompt — kept for backward compatibility. */
   systemPrompt?: string;
   correlationId?: string;
+  /** Run on the separate, tool-limited agent. */
+  restricted?: boolean;
+  /** A restricted team job may also read public web pages. */
+  webFetch?: boolean;
+  /** Separate conversation session. */
+  session?: string;
+  /** Report live progress to the node. */
+  progress?: boolean;
 };
 
 export type EnvoymeshChatWebhookPayload = {
+  /** "stop" cancels the running request with this correlationId. */
+  control?: string;
   from?: string;
   fromOwnerId?: string;
   fromName?: string;
@@ -64,6 +74,14 @@ export type EnvoymeshChatWebhookPayload = {
   retrievedContext?: string;
   systemPrompt?: string;
   correlationId?: string;
+  /** Run on the separate, tool-limited agent. */
+  restricted?: boolean;
+  /** A restricted team job may also read public web pages. */
+  webFetch?: boolean;
+  /** Separate conversation session. */
+  session?: string;
+  /** Report live progress to the node. */
+  progress?: boolean;
 };
 
 export type EnvoymeshAsyncWebhookPayload = {
