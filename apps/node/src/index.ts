@@ -1,6 +1,8 @@
 import "./ensure-node-version.js";
 import "./dom-event-polyfill.js";
 import { initHarnessOasisEnv } from "./mesh-oasis-tools.js";
+import { WEB_SEARCH_BRIDGE_TOOL, executeWebSearchBridgeTool, initWebSearch } from "./web-search/turn.js";
+import { isLegacyWebSearchOwner, migrateLegacyWebSearchSettings } from "./web-search/migrate.js";
 import { ensureProcessPathHasExtAgentBins } from "@envoymesh/harness";
 // Tauri / non-login shells often omit ~/.npm-global/bin — Ext Agent CLIs
 // (codex, claude, …) live there after `npm i -g`. Augment before any probe.
@@ -969,6 +971,10 @@ if (!bridgeIdentity) {
 // Bridge config — loaded from profile dir, defaults to disabled.
 // The UI toggle in persisted config (bridgeEnabled) overrides bridge-config.json's enabled field,
 // so users can turn the bridge on/off without editing the JSON file.
+initWebSearch(args.profileDir);
+if (isLegacyWebSearchOwner(args.profileDir)) {
+  await migrateLegacyWebSearchSettings(args.profileDir).catch(() => false);
+}
 let bridgeConfig: BridgeConfig = BridgeConfigSchema.parse(DEFAULT_BRIDGE_CONFIG);
 try {
   const raw = await readFile(join(args.profileDir, "bridge-config.json"), "utf-8");
@@ -4621,6 +4627,10 @@ function createAgentBridgeInstance(cfg: BridgeConfig) {
   executeTool: async (toolName, params) => {
     if (!(nodeService instanceof NodeServiceImpl)) {
       throw new Error("NodeService not ready");
+    }
+    if (toolName === WEB_SEARCH_BRIDGE_TOOL) {
+      nodeService.recordOpenClawToolCall("web_search");
+      return executeWebSearchBridgeTool(params);
     }
     nodeService.recordOpenClawToolCall(toolName);
     const ctx = await nodeService.getToolExecutionContext();

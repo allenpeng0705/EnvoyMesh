@@ -2,8 +2,8 @@
  * Build OpenClaw gateway config fragments for web search + skill keys.
  *
  * Skill API keys in bridge-config serve two roles:
- * - Web search providers (tavily, brave, …) → plugins.entries.<id>.config.webSearch
- * - ClawHub skills → skills.entries (env vars are also set for scripts)
+ * - Web search providers (tavily, brave, …) → the node's own web search only
+ * - ClawHub skills → skills.entries
  */
 
 import type { ModelProviderConfig } from "@envoymesh/api"
@@ -52,11 +52,14 @@ export function resolveWebSearchProviderFromSkillSlug(slug: string): {
 
 export function buildOpenClawGatewaySkillEntries(
   skillApiKeys?: Record<string, string>,
-): Record<string, { enabled: boolean; apiKey: string }> {
-  const entries: Record<string, { enabled: boolean; apiKey: string }> = {};
+): Record<string, { enabled: boolean; apiKey?: string }> {
+  const entries: Record<string, { enabled: boolean; apiKey?: string }> = {};
   for (const [slug, key] of Object.entries(skillApiKeys ?? {})) {
-    const trimmed = key?.trim();
-    if (trimmed) entries[slug] = { enabled: true, apiKey: trimmed };
+    if (typeof key !== "string") continue;
+    const trimmed = key.trim();
+    if (!trimmed) continue;
+    // Search goes through the shared web_search tool so its access rules apply.
+    entries[slug] = resolveWebSearchProviderFromSkillSlug(slug) ? { enabled: false } : { enabled: true, apiKey: trimmed };
   }
   return entries;
 }
@@ -75,9 +78,11 @@ const WEB_SEARCH_PROVIDER_PRIORITY = [
   "duckduckgo",
 ] as const;
 
-function pickConfiguredWebSearchProvider(
+export function pickConfiguredWebSearchProvider(
   skillApiKeys: Record<string, string>,
+  chosen?: string,
 ): { slug: string; key: string; providerId: string; pluginId: string; envVar?: string } | null {
+  if (chosen === "duckduckgo") return null;
   const normalized = new Map<string, { slug: string; key: string }>();
   for (const [slug, key] of Object.entries(skillApiKeys)) {
     const trimmed = key?.trim();
@@ -85,6 +90,11 @@ function pickConfiguredWebSearchProvider(
     const resolved = resolveWebSearchProviderFromSkillSlug(slug);
     if (!resolved) continue;
     normalized.set(resolved.providerId, { slug, key: trimmed });
+  }
+  if (chosen) {
+    const hit = normalized.get(chosen);
+    const resolved = hit ? resolveWebSearchProviderFromSkillSlug(hit.slug) : null;
+    return hit && resolved ? { ...hit, ...resolved } : null;
   }
   for (const providerId of WEB_SEARCH_PROVIDER_PRIORITY) {
     const hit = normalized.get(providerId);
@@ -101,14 +111,18 @@ function pickConfiguredWebSearchProvider(
   return { ...hit, providerId, pluginId: resolved.pluginId, envVar: resolved.envVar };
 }
 
+/** Provider id registered by OpenClawExtension for the node's web search. */
+export const ENVOYMESH_WEB_SEARCH_PROVIDER = "envoymesh";
+
 export function resolveActiveWebSearchProvider(params: {
   webSearchEnabled: boolean;
   skillApiKeys?: Record<string, string>;
+  provider?: string;
 }): { enabled: boolean; provider?: string } {
   if (!params.webSearchEnabled) {
     return { enabled: false };
   }
-  const picked = pickConfiguredWebSearchProvider(params.skillApiKeys ?? {});
+  const picked = pickConfiguredWebSearchProvider(params.skillApiKeys ?? {}, params.provider);
   return { enabled: true, provider: picked?.providerId ?? "duckduckgo" };
 }
 
@@ -126,31 +140,10 @@ export function buildOpenClawGatewayAgentSection(params: {
   plugins: Record<string, unknown>;
   browser: { enabled: false };
 } {
-  const pluginAllow = new Set<string>(["envoymesh"]);
-  const pluginEntries: Record<string, unknown> = {
-    envoymesh: { enabled: true },
-  };
-  let webSearch: Record<string, unknown>;
-
-  if (!params.webSearchEnabled) {
-    webSearch = { enabled: false };
-  } else {
-    const picked = pickConfiguredWebSearchProvider(params.skillApiKeys ?? {});
-    if (picked) {
-      pluginAllow.add(picked.pluginId);
-      pluginEntries[picked.pluginId] = {
-        enabled: true,
-        config: {
-          webSearch: {
-            apiKey: picked.key,
-          },
-        },
-      };
-      webSearch = { enabled: true, provider: picked.providerId };
-    } else {
-      webSearch = { enabled: true, provider: "duckduckgo" };
-    }
-  }
+  // Search runs in the node for every provider, so the gateway only needs the EnvoyMesh provider.
+  const webSearch = params.webSearchEnabled
+    ? { enabled: true, provider: ENVOYMESH_WEB_SEARCH_PROVIDER }
+    : { enabled: false };
 
   return {
     tools: {
@@ -160,8 +153,8 @@ export function buildOpenClawGatewayAgentSection(params: {
       web: { search: webSearch },
     },
     plugins: {
-      allow: [...pluginAllow],
-      entries: pluginEntries,
+      allow: ["envoymesh"],
+      entries: { envoymesh: { enabled: true } },
     },
     // EnvoyAI browses through mesh.browser / Oasis, not Chromium.
     browser: { enabled: false },
@@ -179,22 +172,6 @@ export function buildOpenClawGatewayWebSearchSection(params: {
     plugins: section.plugins,
     browser: section.browser,
   };
-}
-
-/** Env vars for gateway child process (OpenClaw auto-detect + skill scripts). */
-export function buildOpenClawGatewaySearchEnv(
-  skillApiKeys?: Record<string, string>,
-): Record<string, string> {
-  const env: Record<string, string> = {};
-  for (const [slug, key] of Object.entries(skillApiKeys ?? {})) {
-    const trimmed = key?.trim();
-    if (!trimmed) continue;
-    const resolved = resolveWebSearchProviderFromSkillSlug(slug);
-    if (resolved?.envVar) {
-      env[resolved.envVar] = trimmed;
-    }
-  }
-  return env;
 }
 
 /**

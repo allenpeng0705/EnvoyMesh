@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildOpenClawGatewayAgentSection,
   buildOpenClawGatewayModelSection,
-  buildOpenClawGatewaySearchEnv,
+  buildOpenClawGatewaySkillEntries,
   buildOpenClawGatewayWebSearchSection,
   isOpenClawEnvoymeshWebhookReady,
   resolveActiveWebSearchProvider,
@@ -11,32 +11,26 @@ import {
 import { resolveAssistantAgentUrl } from "../src/bridge/config.js";
 
 describe("openclaw-gateway-config web search", () => {
-  it("maps tavily skill key to web search provider config", () => {
+  it("routes every search provider through the EnvoyMesh provider", () => {
     const section = buildOpenClawGatewayWebSearchSection({
       webSearchEnabled: true,
-      skillApiKeys: { tavily: "tvly-test-key" },
+      skillApiKeys: { perplexity: "pplx-test-key" },
     });
     expect(section).toEqual({
       tools: {
         profile: "full",
         deny: ["browser"],
-        web: { search: { enabled: true, provider: "tavily" } },
+        web: { search: { enabled: true, provider: "envoymesh" } },
       },
       plugins: {
-        allow: ["envoymesh", "tavily"],
-        entries: {
-          envoymesh: { enabled: true },
-          tavily: {
-            enabled: true,
-            config: { webSearch: { apiKey: "tvly-test-key" } },
-          },
-        },
+        allow: ["envoymesh"],
+        entries: { envoymesh: { enabled: true } },
       },
       browser: { enabled: false },
     });
   });
 
-  it("sets tools.profile full and plugins.allow for duckduckgo fallback", () => {
+  it("sets tools.profile full and plugins.allow for the EnvoyMesh provider", () => {
     const section = buildOpenClawGatewayAgentSection({
       webSearchEnabled: true,
       skillApiKeys: {},
@@ -44,7 +38,7 @@ describe("openclaw-gateway-config web search", () => {
     expect(section.tools).toEqual({
       profile: "full",
       deny: ["browser"],
-      web: { search: { enabled: true, provider: "duckduckgo" } },
+      web: { search: { enabled: true, provider: "envoymesh" } },
     });
     expect(section.plugins).toEqual({
       allow: ["envoymesh"],
@@ -60,7 +54,7 @@ describe("openclaw-gateway-config web search", () => {
     })).toEqual({ enabled: true, provider: "tavily" });
   });
 
-  it("uses duckduckgo when enabled and no provider keys", () => {
+  it("uses the EnvoyMesh provider when enabled and no provider keys", () => {
     const section = buildOpenClawGatewayWebSearchSection({
       webSearchEnabled: true,
       skillApiKeys: {},
@@ -69,7 +63,7 @@ describe("openclaw-gateway-config web search", () => {
       tools: {
         profile: "full",
         deny: ["browser"],
-        web: { search: { enabled: true, provider: "duckduckgo" } },
+        web: { search: { enabled: true, provider: "envoymesh" } },
       },
       plugins: {
         allow: ["envoymesh"],
@@ -99,16 +93,33 @@ describe("openclaw-gateway-config web search", () => {
   });
 
   it("prefers tavily over duckduckgo when both keys exist", () => {
-    const section = buildOpenClawGatewayWebSearchSection({
+    expect(resolveActiveWebSearchProvider({
       webSearchEnabled: true,
       skillApiKeys: { duckduckgo: "unused", tavily: "tvly-priority" },
-    });
-    expect((section as any).tools.web.search.provider).toBe("tavily");
+    })).toEqual({ enabled: true, provider: "tavily" });
   });
 
-  it("exports TAVILY_API_KEY for gateway env", () => {
-    expect(buildOpenClawGatewaySearchEnv({ tavily: "tvly-env" })).toEqual({
-      TAVILY_API_KEY: "tvly-env",
+  it("routes node-supported API providers through the EnvoyMesh provider", () => {
+    const section = buildOpenClawGatewayAgentSection({
+      webSearchEnabled: true,
+      skillApiKeys: { tavily: "tvly-test-key" },
+    });
+    expect((section.tools as any).web.search.provider).toBe("envoymesh");
+    expect((section.plugins as any).allow).toEqual(["envoymesh"]);
+  });
+
+  it("honors the provider chosen in Settings", () => {
+    const skillApiKeys = { perplexity: "pplx", brave: "brv" };
+    expect(resolveActiveWebSearchProvider({ webSearchEnabled: true, skillApiKeys, provider: "duckduckgo" }))
+      .toEqual({ enabled: true, provider: "duckduckgo" });
+    expect(resolveActiveWebSearchProvider({ webSearchEnabled: true, skillApiKeys, provider: "brave" }))
+      .toEqual({ enabled: true, provider: "brave" });
+  });
+
+  it("keeps search keys out of the gateway and passes other skill keys", () => {
+    expect(buildOpenClawGatewaySkillEntries({ tavily: "tvly-env", weather: "w-1" })).toEqual({
+      tavily: { enabled: false },
+      weather: { enabled: true, apiKey: "w-1" },
     });
   });
 

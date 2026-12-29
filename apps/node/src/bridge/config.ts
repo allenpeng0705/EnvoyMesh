@@ -34,6 +34,18 @@ export const BridgeConfigSchema = z.object({
   clawhubToken: z.string().optional(),
   /** API keys for installed ClawHub skills, keyed by skill slug. */
   skillApiKeys: z.record(z.string(), z.string()).optional(),
+  /** EnvoyAI web search. Default: on. */
+  webSearchEnabled: z.boolean().optional(),
+  /** Search provider chosen in Settings. Unset picks one from skillApiKeys. */
+  webSearchProvider: z.string().optional(),
+  /** Read the top results before answering. Default: on. */
+  webSearchResearch: z.boolean().optional(),
+  /** Let background jobs use web search. Default: off. */
+  webSearchBackground: z.boolean().optional(),
+  /** Let requests from other people use web search. Default: off. */
+  webSearchPeers: z.boolean().optional(),
+  /** Settings from the old ./data/default location were carried over. */
+  webSearchMigrated: z.boolean().optional(),
   /** Selected external agent id (envoy-harness, pi, homeclaw, …). */
   activeExtAgent: z.string().optional(),
   /** External agent definitions. Merged with built-in presets on read. */

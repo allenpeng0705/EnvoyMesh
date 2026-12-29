@@ -30,6 +30,7 @@ import { ChainHandoffRequestPayloadSchema, ChainSubtaskSchema } from "@envoymesh
 import { createApprovalItem, isAgentNetworkMember, rankWorkersByScore, scoreAgentNetworkWorker, compareChainWorkerTies, evaluateChainWorkerHardGates, getChainTeamStrategyPreset, resolveChainTeamStrategy, scoreChainWorkerWithStrategy, type ChainAssignmentReasonCode, type ChainTeamStrategyId } from "@envoymesh/api";
 import { hasDirectPrivateLanDialHints, type EnvoyMesh } from "@envoymesh/network";
 import { anLog, shortId } from "./agent-network-debug.js";
+import { withChainWebSearchScope } from "./web-search/chain-scope.js";
 import { resolveAssignerForChainGoal, previewSuggestedAssigner } from "./chain-assigner-select.js";
 import {
   createRemoteOwnership,
@@ -995,13 +996,14 @@ export async function buildChainInboundDeps(deps: ChainOrchestrationContext): Pr
             orch: shortPeerId(envelope.senderPeerId),
             inputArtifacts: inputArtifacts?.length ?? 0,
           });
-          void executeAcceptedSubtask(
+          const accepted = subtask;
+          void withChainWebSearchScope(deps, accepted.chainId, () => executeAcceptedSubtask(
             workerDeps,
             { getToolContext: () => deps.getToolExecutionContext() },
             envelope.senderPeerId,
-            subtask,
+            accepted,
             { inputArtifacts },
-          )
+          ))
             .then((r) => {
               chainLog("worker", "executeAcceptedSubtask done", {
                 subtaskId: subtask.subtaskId,
@@ -1845,7 +1847,8 @@ async function buildLlmMergeAsync(
 
   // Always wire the adapter: providers / OpenClaw may become ready mid-session.
   // synthesizeChain falls back to concatenate when complete() fails.
-  return createLlmMergeAdapter(llmProvider);
+  const merge = createLlmMergeAdapter(llmProvider);
+  return (input) => input.chainId ? withChainWebSearchScope(deps, input.chainId, () => merge(input)) : merge(input);
 }
 
 export async function buildChainOrchestratorDeps(
@@ -2117,7 +2120,7 @@ export async function buildChainOrchestratorDeps(
         if (runtime === "openclaw") {
           if (!deps.isOpenClawReady()) return undefined;
           return new OpenClawAdapter({
-            askViaRuntime: (prompt) => deps.askOpenClaw(prompt),
+            askViaRuntime: (prompt) => withChainWebSearchScope(deps, subtask.chainId, () => deps.askOpenClaw(prompt)),
             isReady: () => deps.isOpenClawReady(),
             workerPeerId: agentIdentity.agentPeerId,
             // Same prompt surface the worker used (constraints / role / thread /

@@ -27,10 +27,6 @@ export function AssistantTopBar({
       .listPendingApprovals()
       .then(setPendingApprovals)
       .catch(() => setPendingApprovals([]));
-    // EnvoyAI always keeps built-in web search on (no UI toggle).
-    void (nodeService as { saveWebSearchEnabled?: (enabled: boolean) => Promise<unknown> })
-      .saveWebSearchEnabled?.(true)
-      .catch(() => {});
   }, [nodeService]);
 
   return (

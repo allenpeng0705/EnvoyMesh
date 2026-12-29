@@ -177,7 +177,8 @@ export function H2AChannelView({
               onChange={async (e) => {
                 const on = e.target.checked;
                 setWebSearchOn(on);
-                await (nodeService as any).saveWebSearchEnabled?.(on);
+                const saved = await nodeService.saveWebSearchEnabled?.(on).catch(() => undefined);
+                if (!saved?.ok) setWebSearchOn(!on);
               }}
             />
           </label>

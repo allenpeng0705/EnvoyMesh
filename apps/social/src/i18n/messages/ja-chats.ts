@@ -290,7 +290,7 @@ export const jaH2aMessages = {
   contextAria: "アシスタントコンテキスト",
   webSearchTitle: "ウェブ検索",
   webSearchLabel: "内蔵ウェブ検索",
-  webSearchDesc: "検索 API キーが未設定の場合は DuckDuckGo を使用、設定済みの場合は Tavily (または Skills の他のキー) を使用。",
+  webSearchDesc: "設定で選んだ検索サービスを使います。選んでいない場合は、お使いのネットワークで使える検索エンジンを使います。",
   skillsTitle: "スキル & プラグイン",
   manageSkills: "OpenClaw スキルを管理",
   skillsDesc: "インストール済みスキルを閲覧、ClawHub を検索、新しいプラグインをインストール。",

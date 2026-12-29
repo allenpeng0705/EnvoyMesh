@@ -1,4 +1,7 @@
+import { webSearchLocales } from "./web-search-locales.js";
+
 export const aiSettingsMessages = {
+  webSearch: webSearchLocales.en,
   title: "AI Assistant Settings",
   sectionDesc: "Configure how the AI responds on your behalf.",
   engineHealth: {

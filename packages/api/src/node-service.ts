@@ -448,6 +448,7 @@ export interface ChatMessage {
       modelUsed?: "openclaw" | "envoy-harness" | "native" | "scripted-tutor";
       format?: string;
       blocks?: import("./owner-agent-types.js").StructuredBlock[];
+      webSources?: import("./owner-agent-loop.js").WebSource[];
     };
     /** Group chat: owners who have acked delivery. */
     deliveredToOwnerIds?: string[];
@@ -2755,7 +2756,7 @@ export interface NodeService extends CoreNodeService {
   uninstallOpenClawPlugin(name: string): Promise<{ ok: boolean; message: string }>;
   saveClawhubToken(token: string): Promise<{ ok: boolean }>;
   saveSkillApiKeys(keys: Record<string, string>): Promise<{ ok: boolean }>;
-  saveWebSearchEnabled(enabled: boolean): Promise<{ ok: boolean }>;
+  saveWebSearchEnabled(enabled: boolean, options?: import("./ws-protocol.js").WebSearchSettingsOptions): Promise<{ ok: boolean }>;
   sendToOpenClaw(text: string): Promise<void>;
 
   // OpenClaw extension/plugin management

@@ -5,6 +5,8 @@ import {
   requireProductStoreDir,
 } from "./product-store-availability.js";
 import { getNodeBackgroundServiceStatus, setNodeBackgroundService } from "./background-service.js";
+import { asPeerWebSearchScope } from "./web-search/turn.js";
+import { trackCodingTurn } from "./web-search/coding-tool.js";
 import {
   type ProductStateDir,
   currentProductName,
@@ -5877,6 +5879,7 @@ class NodeServiceImpl implements NodeService {
       collaborationMode?: "default" | "plan" | "review";
       /** Heartbeats / schedules — no silent continuation phases (Q2). */
       unattended?: boolean;
+      peerRequest?: boolean;
       continuationPhases?: number;
     },
   ): Promise<{ turnId: string }> {
@@ -5960,6 +5963,7 @@ class NodeServiceImpl implements NodeService {
       opts?.collaborationMode,
       continuationPhases,
     );
+    trackCodingTurn(chat?.id, opts, resultPromise);
     this._ehChatRuntime.registerTurn({
       turnId,
       chatId: chat?.id,
@@ -7977,6 +7981,7 @@ class NodeServiceImpl implements NodeService {
       await this._ehMeshWorkStore.setStatus(workId, "running", { chatId });
       const { turnId } = await this.startEnvoyHarnessTurn(item.prompt, {
         chatId,
+        ...(item.source !== "owner" ? { peerRequest: true } : {}),
       });
       const turn = this._ehChatRuntime.getTurn(turnId);
       if (!turn) {
@@ -10786,8 +10791,8 @@ class NodeServiceImpl implements NodeService {
     return uninstallOpenClawPluginViaRuntime(this._clawHubContext(), name);
   }
 
-  async saveWebSearchEnabled(enabled: boolean): Promise<{ ok: boolean }> {
-    return saveWebSearchEnabledViaRuntime(this._clawHubContext(), enabled);
+  async saveWebSearchEnabled(enabled: boolean, options?: import("@envoymesh/api").WebSearchSettingsOptions): Promise<{ ok: boolean }> {
+    return saveWebSearchEnabledViaRuntime(this._clawHubContext(), enabled, options);
   }
 
   async saveSkillApiKeys(keys: Record<string, string>): Promise<{ ok: boolean }> {
@@ -10795,7 +10800,7 @@ class NodeServiceImpl implements NodeService {
   }
 
   async saveClawhubToken(token: string): Promise<{ ok: boolean }> {
-    return saveClawhubTokenViaRuntime(token);
+    return saveClawhubTokenViaRuntime(token, this._profileDir);
   }
 
   private _openClawPluginContext(): OpenClawPluginContext {
@@ -11996,7 +12001,7 @@ class NodeServiceImpl implements NodeService {
               beginOpenClawToolTracking(this._openClawState);
               try {
                 const context = await buildOpenClawTurnContextViaRuntime(this._openClawRuntimeDeps());
-                return stripModelThinking(await this.askOpenClaw(prompt, context));
+                return stripModelThinking(await asPeerWebSearchScope(() => this.askOpenClaw(prompt, context)));
               } catch (err) {
                 console.warn("[openclaw] @envoy request failed, falling back:", err instanceof Error ? err.message : String(err));
               } finally {

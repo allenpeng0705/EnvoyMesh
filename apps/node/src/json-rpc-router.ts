@@ -35,6 +35,7 @@ import type {
 } from "@envoymesh/api";
 import { getRpcCaller, requireOwnerProfile } from "./rpc-caller-context.js";
 import { isProductScope, productFromScope } from "@envoymesh/node-core";
+import { parseWebSearchOptions } from "./web-search/settings.js";
 import { parseEhuiInvokeRequest } from "./agent-runtime-envoy/ehui-invoke.js";
 
 /**
@@ -86,6 +87,8 @@ const OWNER_ONLY_RPC_METHODS = new Set<string>([
   // Pi / Envoy Harness / closeTerminalSession: gated by CODING_GATED_RPC
   // so family profiles with codingEnabled can use Coding assistants.
   "restartOpenClaw",
+  "saveWebSearchEnabled",
+  "saveSkillApiKeys",
   "enableEnvoyLocal",
   "declineEnvoyLocalAutoProvision",
   "disableEnvoyLocal",
@@ -984,13 +987,13 @@ export async function routeRpcMethod(
       );
     case "runDocumentAgentTurn":
       return ns.runDocumentAgentTurn(params.message as string);
-    case "runOwnerAgentTurn":
-      return ns.runOwnerAgentTurn(
-        params.message as string,
-        typeof params.humanMessageId === "string"
-          ? { humanMessageId: params.humanMessageId }
-          : undefined,
-      );
+    case "runOwnerAgentTurn": {
+      const turnOptions = {
+        ...(typeof params.humanMessageId === "string" ? { humanMessageId: params.humanMessageId } : {}),
+        ...(typeof params.locale === "string" && params.locale.trim() ? { locale: params.locale.trim().slice(0, 35) } : {}),
+      };
+      return ns.runOwnerAgentTurn(params.message as string, Object.keys(turnOptions).length ? turnOptions : undefined);
+    }
     case "listSocialProxySessions":
       return ns.listSocialProxySessions();
     case "runSocialProxyPass":
@@ -1689,6 +1692,9 @@ export async function routeRpcMethod(
     case "saveClawhubToken":
       return ns.saveClawhubToken(String(params.token ?? ""));
     case "saveWebSearchEnabled":
+      if (params.options !== undefined) {
+        return ns.saveWebSearchEnabled(Boolean(params.enabled), parseWebSearchOptions(params.options));
+      }
       return ns.saveWebSearchEnabled(Boolean(params.enabled));
     case "sendToOpenClaw":
       return ns.sendToOpenClaw(String(params.text ?? ""));

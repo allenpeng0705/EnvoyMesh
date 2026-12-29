@@ -241,6 +241,7 @@ export interface ChainOrchestratorHandlerDeps extends ChainOrchestratorSendDeps 
   llmMerge?: (input: {
     contributions: WorkerContribution[];
     goal?: string;
+    chainId?: string;
   }) => Promise<
     { ok: true; mergedJson: Record<string, unknown>; costUsd: number } | { ok: false; reason: string }
   >;

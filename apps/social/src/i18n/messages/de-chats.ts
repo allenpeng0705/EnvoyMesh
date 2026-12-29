@@ -291,7 +291,7 @@ export const deH2aMessages = {
   contextAria: "Assistenten-Kontext",
   webSearchTitle: "Websuche",
   webSearchLabel: "Integrierte Websuche",
-  webSearchDesc: "Verwendet DuckDuckGo, wenn kein Such-API-Schlüssel konfiguriert ist; verwendet Tavily (oder andere Skills-Schlüssel), wenn vorhanden.",
+  webSearchDesc: "Nutzt den in den Einstellungen gewählten Suchdienst. Ohne Auswahl wird eine Suchmaschine verwendet, die in deinem Netzwerk funktioniert.",
   skillsTitle: "Skills & Plugins",
   manageSkills: "OpenClaw-Skills verwalten",
   skillsDesc: "Installierte Skills durchsuchen, in ClawHub suchen und neue Plugins installieren.",

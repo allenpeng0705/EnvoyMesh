@@ -131,6 +131,7 @@ import { buildEhSubagentFactory } from "./eh-subagent-child-allow.js";
 import { installEhSubagentTaskGuard } from "./eh-subagent-task-guard.js";
 import { stripMeshHarnessAutoTools } from "./eh-tool-surface.js";
 import { registerCodingOasisTools } from "../harness-oasis-bridge.js";
+import { registerCodingWebSearchTool } from "../web-search/coding-tool.js";
 
 /** Options for `createRealEnvoyHarnessRuntime`. */
 export interface CreateRealEnvoyHarnessRuntimeOptions {
@@ -871,6 +872,7 @@ export function createRealEnvoyHarnessRuntime(
         }
         if (params.subagentAccountKey !== "__ext_agent__:bridge") {
           registerCodingOasisTools(tools);
+          registerCodingWebSearchTool(tools, params.subagentAccountKey);
           if (params.skills !== undefined) registerSkillTools(tools, params.skills);
         }
         const hooks = new HookRegistry();

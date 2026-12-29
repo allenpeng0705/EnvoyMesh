@@ -297,7 +297,7 @@ export const koH2aMessages = {
   contextAria: "어시스턴트 컨텍스트",
   webSearchTitle: "웹 검색",
   webSearchLabel: "내장 웹 검색",
-  webSearchDesc: "검색 API 키가 설정되지 않으면 DuckDuckGo를 사용하고, 설정되어 있으면 Tavily(또는 Skills의 다른 키)를 사용합니다.",
+  webSearchDesc: "설정에서 선택한 검색 서비스를 사용합니다. 선택하지 않으면 네트워크에서 작동하는 검색 엔진을 사용합니다.",
   skillsTitle: "스킬 & 플러그인",
   manageSkills: "OpenClaw 스킬 관리",
   skillsDesc: "설치된 스킬을 탐색하고, ClawHub를 검색하고, 새 플러그인을 설치하세요.",

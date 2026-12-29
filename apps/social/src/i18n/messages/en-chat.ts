@@ -473,7 +473,7 @@ export const h2aMessages = {
   webSearchOff: "Web: Off",
   webSearchLabel: "Built-in web search",
   webSearchDesc:
-    "Uses DuckDuckGo when no search API key is configured; uses Tavily (or other keys from Skills) when present.",
+    "Uses the search service chosen in Settings. Without one, it picks a search engine that works on your network.",
   skillsTitle: "Skills & Plugins",
   manageSkills: "Manage OpenClaw Skills",
   skillsDesc: "Browse installed skills, search ClawHub, and install new plugins.",

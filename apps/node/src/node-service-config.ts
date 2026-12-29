@@ -12,6 +12,7 @@
 import { createAuditEvent } from "@envoymesh/local-store";
 import { parseFriendMatchingPreferencesPayload } from "@envoymesh/protocol";
 import type { PersistedNodeConfig } from "./node-config-store.js";
+import { loadWebSearchSettings } from "./web-search/settings.js";
 import { createDefaultPersistedNodeConfig } from "./node-config-store.js";
 import {
   ensureDefaultAutonomousPoliciesForModel,
@@ -117,6 +118,7 @@ export async function getNodeConfigViaRuntime(
       lazyCapabilityDiscovery: config.lazyCapabilityDiscovery,
       idleTimerStretch: config.idleTimerStretch,
     });
+    const webSearch = await loadWebSearchSettings(ctx.getProfileDir());
     return {
       profileDir: config.profileDir,
       nodeInitialized: true,
@@ -156,6 +158,10 @@ export async function getNodeConfigViaRuntime(
       bridgeStatus: ctx.getBridgeStatus() ?? undefined,
       skillApiKeys: await ctx.loadBridgeConfigSkillApiKeys(),
       webSearchEnabled: await ctx.loadBridgeConfigWebSearchEnabled(),
+      webSearchProvider: webSearch.provider,
+      webSearchResearch: webSearch.research,
+      webSearchBackground: webSearch.background,
+      webSearchPeers: webSearch.peers,
       companionPairingAutoAcceptWithToken:
         config.companionPairingAutoAcceptWithToken ?? false,
       relayPublicWsUrl: config.relayPublicWsUrl ?? ctx.getRelayPublicWsUrl() ?? undefined,
@@ -334,6 +340,10 @@ export async function updateNodeConfigViaRuntime(
     bridgeStatus: _bridgeStatus,
     skillApiKeys: _skillApiKeys,
     webSearchEnabled: _webSearchEnabled,
+    webSearchProvider: _webSearchProvider,
+    webSearchResearch: _webSearchResearch,
+    webSearchBackground: _webSearchBackground,
+    webSearchPeers: _webSearchPeers,
     effectiveConnectivityMode: _effectiveConnectivityMode,
     leanBootstrapActive: _leanBootstrapActive,
     leanBootstrapReason: _leanBootstrapReason,

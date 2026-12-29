@@ -1,4 +1,7 @@
+import { webSearchLocales } from "./web-search-locales.js";
+
 export const itAiSettingsMessages = {
+  webSearch: webSearchLocales.it,
   title: "Impostazioni assistente IA",
   sectionDesc: "Configura come l'IA risponde per tuo conto.",
   codingAgents: {

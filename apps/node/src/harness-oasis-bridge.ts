@@ -8,6 +8,7 @@
 
 import { randomBytes } from "node:crypto";
 import { existsSync, realpathSync } from "node:fs";
+import { readFile, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -28,6 +29,7 @@ import {
   MESH_PRINT_FORMATS,
   ensureOasisWorkspaceCwd,
 } from "./mesh-oasis-tools.js";
+import { prepareHtml } from "./web-search/html.js";
 
 type Rec = Record<string, unknown>;
 
@@ -422,4 +424,48 @@ export async function executeMeshPrintTool(params: Rec): Promise<OasisHostToolRe
     return argFailure(error);
   }
   return toHostResult(await runOasisTool("oasis_print", args, Date.now() + OASIS_CALL_TIMEOUT_MS));
+}
+
+let anonymousSession: { cwd: string; session: InMemorySession } | undefined;
+
+/** Render a whole page in a separate Oasis session that never loads saved logins. */
+export async function renderAnonymousPage(
+  url: string,
+  timeoutMs: number,
+): Promise<{ url: string; html: string }> {
+  const tool: Tool | undefined = OASIS_TOOLS.find((candidate) => candidate.name === "oasis_print");
+  if (!tool) throw new Error("Oasis rendering is not available");
+  const cwd = ensureOasisWorkspaceCwd();
+  if (anonymousSession?.cwd !== cwd) {
+    anonymousSession = {
+      cwd,
+      session: new InMemorySession(newSessionId(), { cwd, permissionMode: "workspace-write", startedAt: new Date().toISOString() }),
+    };
+  }
+  const path = `.oasis/web-search/${randomBytes(8).toString("hex")}.html`;
+  const args = tool.parameters.parse({
+    url,
+    format: "html",
+    path,
+    options: { allowPrivateNetwork: false, timeoutMs: Math.max(1, Math.floor(timeoutMs)) },
+  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), Math.max(1, timeoutMs));
+  timer.unref?.();
+  const file = join(cwd, path);
+  try {
+    const executed = await tool.execute(args, {
+      cwd,
+      session: anonymousSession.session,
+      abortSignal: controller.signal,
+      sandboxPolicy: OASIS_SANDBOX,
+    });
+    const call = decodeOasisResult(executed.content, executed.isError === true);
+    if (!call.ok) throw new Error(call.text || "Oasis could not open the page");
+    const html = prepareHtml((await readFile(file, "utf8")).slice(0, 8_000_000)).slice(0, 1_500_000);
+    return { url: typeof call.data.url === "string" ? call.data.url : url, html };
+  } finally {
+    clearTimeout(timer);
+    await rm(file, { force: true }).catch(() => undefined);
+  }
 }

@@ -1,4 +1,7 @@
+import { webSearchLocales } from "./web-search-locales.js";
+
 export const jaAiSettingsMessages = {
+  webSearch: webSearchLocales.ja,
   title: "AI アシスタント設定",
   sectionDesc: "AI があなたに代わって応答する方法を設定します。",
   codingAgents: {

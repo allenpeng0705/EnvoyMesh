@@ -31,6 +31,8 @@ import type { EnvoyMesh } from "@envoymesh/network";
 import type { OpenClawRuntime } from "@envoymesh/openclaw-runtime";
 import { resolveBundledSkillsDir } from "./bundled-paths.js";
 import { resolveAssistantAgentUrl } from "./bridge/config.js";
+import { loadWebSearchSettings } from "./web-search/settings.js";
+import { appendWebSources, createWebSearchTurn, runInWebSearchTurn, webSearchAllowed, webSearchTurnFor, type WebSearchTurn } from "./web-search/turn.js";
 import {
   loadBridgeConfigSkillApiKeys,
   loadBridgeConfigWebSearchEnabled,
@@ -40,7 +42,6 @@ import { buildEnvoyMeshRetrievedContext } from "./openclaw-turn-context.js";
 import {
   buildOpenClawGatewayAgentSection,
   buildOpenClawGatewayModelSection,
-  buildOpenClawGatewaySearchEnv,
   buildOpenClawGatewaySkillEntries,
   isOpenClawEnvoymeshWebhookReady,
   resolveActiveWebSearchProvider,
@@ -561,6 +562,7 @@ export async function persistEnvoyAiChatExchangeViaRuntime(
     modelUsed: turn.modelUsed,
     format: turn.format,
     ...(turn.blocks?.length ? { blocks: turn.blocks } : {}),
+    ...(turn.webSources?.length ? { webSources: turn.webSources } : {}),
   };
 
   if (trimmed && !humanMessageId) {
@@ -675,8 +677,8 @@ export function buildOpenClawRuntimeDeps(host: any): OpenClawRuntimeDeps {
       if (caller) return caller.isOwnerProfile;
       return host._callerFamilyProfileId() === OWNER_FAMILY_PROFILE_ID;
     },
-    loadBridgeConfigWebSearchEnabled: () => loadBridgeConfigWebSearchEnabled(),
-    loadBridgeConfigSkillApiKeys: () => loadBridgeConfigSkillApiKeys(),
+    loadBridgeConfigWebSearchEnabled: () => loadBridgeConfigWebSearchEnabled(host._profileDir),
+    loadBridgeConfigSkillApiKeys: () => loadBridgeConfigSkillApiKeys(host._profileDir),
     getProfileDir: () => host._profileDir,
     getProductDir: () => host._productDir,
     getProfileOwnerId: () => host._profile?.owner?.ownerId,
@@ -1150,6 +1152,7 @@ async function buildEnvoyMeshOpenClawPrompts(
   deps: OpenClawRuntimeDeps,
   message: string,
   options?: {
+    webSearchTurn?: WebSearchTurn;
     retrievedContext?: {
       knowledgeAccess?: import("./ai-context.js").KnowledgeAccessLevel;
       knowledgeScope?: import("@envoymesh/api").AiKnowledgeBaseScope;
@@ -1172,7 +1175,12 @@ async function buildEnvoyMeshOpenClawPrompts(
   const isOwnerCaller = deps.isCallerOwnerProfile?.() ?? true;
   const webSearchEnabled = (await deps.loadBridgeConfigWebSearchEnabled()) ?? true;
   const skillApiKeys = (await deps.loadBridgeConfigSkillApiKeys()) ?? {};
-  const webSearch = resolveActiveWebSearchProvider({ webSearchEnabled, skillApiKeys });
+  const searchSettings = await loadWebSearchSettings(deps.getProfileDir());
+  const activeSearch = resolveActiveWebSearchProvider({ webSearchEnabled, skillApiKeys, provider: searchSettings.provider });
+  const scope = options?.webSearchTurn?.scope ?? "background";
+  const webSearch = activeSearch.enabled && webSearchAllowed({ ...searchSettings, enabled: true }, scope)
+    ? { ...activeSearch, research: searchSettings.research }
+    : { enabled: false };
   const { buildAgentConfig, buildOpenClawSystemPrompt } = await import(
     "@envoymesh/openclaw-runtime/tool-bridge"
   );
@@ -1485,7 +1493,6 @@ async function startOpenClawInner(
   } catch { /* use defaults */ }
   const skillEntries = buildOpenClawGatewaySkillEntries(skillApiKeys);
   const agentSection = buildOpenClawGatewayAgentSection({ webSearchEnabled, skillApiKeys });
-  const gatewaySearchEnv = buildOpenClawGatewaySearchEnv(skillApiKeys);
   let localContextWindow: number | undefined;
   if (inferModelProviderPreset(modelProviderCfg).id === "envoy-local") {
     try {
@@ -1543,7 +1550,6 @@ async function startOpenClawInner(
     nodeCwd,
     gatewayPort,
     gatewayEnv: {
-      ...gatewaySearchEnv,
       OPENCLAW_STATE_DIR: gwStateDirAbs,
       OPENCLAW_CONFIG_PATH: gwConfigPathAbs,
       ENVOYMESH_BRIDGE_URL: bridgeUrl,
@@ -1819,16 +1825,21 @@ export async function askOpenClawViaRuntime(
       knowledgeScope?: import("@envoymesh/api").AiKnowledgeBaseScope;
       contactThreadOwnerId?: string;
     };
+    webSearchTurn?: WebSearchTurn;
   },
 ): Promise<string> {
+  const webSearchTurn = webSearchTurnFor(context);
   if (!(await ensureOpenClawReadyViaRuntime(state, deps))) {
     throw new Error("OpenClaw not available");
   }
   const { policyPrompt, retrievedContext } = await buildEnvoyMeshOpenClawPrompts(deps, prompt, {
     retrievedContext: context?.retrievedContext,
+    webSearchTurn,
   });
   const reply = await withOpenClawAskLock(state, () =>
-    askOpenClawViaWebhook(state, deps, prompt, { policyPrompt, retrievedContext }),
+    runInWebSearchTurn(webSearchTurn, deps.getProfileDir(), () =>
+      askOpenClawViaWebhook(state, deps, prompt, { policyPrompt, retrievedContext }),
+    ),
   );
   // Phase 70 — soft-fail Context Memory write after a successful turn.
   try {
@@ -1887,10 +1898,11 @@ export async function sendToOpenClawViaRuntime(
   };
   recordEnvoyAiChatMessageViaRuntime(deps, outboundMsg, threadKey);
 
+  const webSearchTurn = createWebSearchTurn();
   let policyPrompt: string | undefined;
   let retrievedContext: string | undefined;
   try {
-    const prompts = await buildEnvoyMeshOpenClawPrompts(deps, text);
+    const prompts = await buildEnvoyMeshOpenClawPrompts(deps, text, { webSearchTurn });
     policyPrompt = prompts.policyPrompt;
     retrievedContext = prompts.retrievedContext;
   } catch {
@@ -1917,7 +1929,7 @@ export async function sendToOpenClawViaRuntime(
     headers.Authorization = `Bearer ${state.assistantAgentSecret}`;
   }
 
-  const [answer] = await Promise.all([
+  const [reply] = await runInWebSearchTurn(webSearchTurn, deps.getProfileDir(), () => Promise.all([
     replyPromise,
     (async () => {
       const resp = await postOpenClawWebhook(state.assistantAgentUrl, {
@@ -1932,7 +1944,8 @@ export async function sendToOpenClawViaRuntime(
         cancelOpenClawReply(state, correlationId, new Error(`OpenClaw webhook ${resp.status}`));
       }
     })(),
-  ]);
+  ]));
+  const answer = appendWebSources(reply, webSearchTurn.sources);
 
   await persistEnvoyAiChatExchangeViaRuntime(deps, text, {
     answer,

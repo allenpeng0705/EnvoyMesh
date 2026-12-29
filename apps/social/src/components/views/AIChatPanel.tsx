@@ -32,6 +32,7 @@ import { takeEnvoyAiDraftHint } from "../../lib/open-envoy-ai-nav.js";
 import { ChatMessageBubble } from "../ChatMessageBubble.js";
 import { ChatComposer } from "../ChatComposer.js";
 import { AnswerRenderer } from "../AnswerRenderer.js";
+import { WebSources } from "../WebSources.js";
 import { ChatIcon, RemoveIcon, PluginIcon, PendingIcon } from "../../icons.js";
 import type { TFunction } from "../../context/I18nContext.js";
 import { ConfigureAiBanner } from "./ConfigureAiBanner.js";
@@ -54,7 +55,7 @@ import { AgentAttachmentChips } from "../AgentAttachmentChips.js";
 
 interface AiMessageTurnMeta extends Pick<
   OwnerAgentTurnResult,
-  "domain" | "jobId" | "correlationId" | "pendingApproval" | "routeId" | "intent" | "approvalItems" | "modelUsed"
+  "domain" | "jobId" | "correlationId" | "pendingApproval" | "routeId" | "intent" | "approvalItems" | "modelUsed" | "webSources"
 > {
   approvalResolved?: Record<string, "approved" | "rejected">;
   jobStage?: string;
@@ -321,11 +322,6 @@ export function AIChatPanel({
       .listPendingApprovals()
       .then(setPendingApprovals)
       .catch(() => setPendingApprovals([]));
-    // EnvoyAI always keeps built-in web search on (no UI toggle).
-    void Promise.resolve(
-      (nodeService as { saveWebSearchEnabled?: (enabled: boolean) => Promise<unknown> })
-        .saveWebSearchEnabled?.(true),
-    ).catch(() => {});
   }, [nodeService]);
 
   useEffect(() => {
@@ -374,6 +370,7 @@ export function AIChatPanel({
                     format: turn.format,
                     blocks: turn.blocks,
                     modelUsed: turn.modelUsed,
+                    webSources: turn.webSources,
                   },
                 }
               : msg,
@@ -1094,6 +1091,9 @@ export function AIChatPanel({
                               </>
                             )}
                           </ChatMessageBubble>
+                          {msg.role === "ai" && msg.turn?.webSources?.length ? (
+                            <WebSources sources={msg.turn.webSources} />
+                          ) : null}
                           {msg.role === "ai" && msg.turn && (
                             <AiTurnMetaChips
                               turn={msg.turn}

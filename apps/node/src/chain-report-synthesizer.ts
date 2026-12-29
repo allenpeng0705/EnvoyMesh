@@ -92,6 +92,7 @@ export interface SynthesizeChainReportInput {
   llmMerge?: (input: {
     contributions: WorkerContribution[];
     goal?: string;
+    chainId?: string;
   }) => Promise<{
     ok: true;
     mergedJson: Record<string, unknown>;
@@ -256,6 +257,7 @@ async function doMergeStructured(
   const result = await input.llmMerge({
     contributions: input.contributions,
     goal: input.goal,
+    chainId: input.chainMandate.chainId,
   });
   if (!result.ok) {
     return { ok: false, reason: "merge_llm_failed" };

@@ -1,4 +1,4 @@
-import type { NodeService, NodeServiceEvents } from "@envoymesh/api";
+import type { NodeService, NodeServiceEvents, WebSearchSettingsOptions } from "@envoymesh/api";
 import type { NodeServiceClient } from "../hooks/useNodeService.js";
 
 type EventHandler = (data: unknown) => void;
@@ -1337,7 +1337,7 @@ export class DirectCallClient implements NodeServiceClient {
   async uninstallOpenClawPlugin(name: string) { return this._ns.uninstallOpenClawPlugin(name); }
   async saveClawhubToken(token: string) { return this._ns.saveClawhubToken(token); }
   async saveSkillApiKeys(keys: Record<string, string>) { return this._ns.saveSkillApiKeys(keys); }
-  async saveWebSearchEnabled(enabled: boolean) { return this._ns.saveWebSearchEnabled(enabled); }
+  async saveWebSearchEnabled(enabled: boolean, options?: WebSearchSettingsOptions) { return this._ns.saveWebSearchEnabled(enabled, options); }
   async sendToOpenClaw(text: string) { return this._ns.sendToOpenClaw(text); }
   async sendToAiBot(botId: string, text: string) { return this._ns.sendToAiBot(botId, text); }
   async getPairedDiagnostics() { return this._ns.getPairedDiagnostics(); }

@@ -18,7 +18,8 @@
       "envoymesh_execute_mesh_tool",
       "envoymesh_current_time",
       "envoymesh_remind"
-    ]
+    ],
+    "webSearchProviders": ["envoymesh"]
   },
   "configSchema": {
     "type": "object",

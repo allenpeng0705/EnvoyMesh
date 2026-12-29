@@ -12,7 +12,7 @@ function registerEnvoymeshFull(api: OpenClawPluginApi): void {
   register(api);
 }
 
-export default defineBundledChannelEntry({
+const entry = defineBundledChannelEntry({
   id: "envoymesh",
   name: "EnvoyMesh",
   description: "EnvoyMesh P2P bridge channel plugin for OpenClaw",
@@ -27,3 +27,20 @@ export default defineBundledChannelEntry({
   },
   registerFull: registerEnvoymeshFull,
 });
+
+const registerChannelEntry = entry.register;
+entry.register = (api: OpenClawPluginApi) => {
+  registerChannelEntry(api);
+  // OpenClaw looks up web search providers with a discovery-mode load.
+  if (api.registrationMode === "discovery") {
+    const createProvider = loadBundledEntryExportSync<
+      () => Parameters<OpenClawPluginApi["registerWebSearchProvider"]>[0]
+    >(import.meta.url, {
+      specifier: "./web-search-provider.js",
+      exportName: "createEnvoymeshWebSearchProvider",
+    });
+    api.registerWebSearchProvider(createProvider());
+  }
+};
+
+export default entry;

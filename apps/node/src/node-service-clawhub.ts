@@ -7,63 +7,53 @@ import {
   UNCONFIGURED_PROFILE_DIR,
   hasProfileDir,
 } from "./product-store-availability.js";
-import { join, dirname } from "node:path";
+import { dirname } from "node:path";
+import {
+  loadWebSearchSettings,
+  patchBridgeConfigFile,
+  readBridgeConfigFile,
+  saveWebSearchSettings,
+} from "./web-search/settings.js";
+import type { WebSearchSettingsOptions } from "@envoymesh/api";
 import { ensureOpenClawWorkspace } from "./openclaw-workspace.js";
 import { resolveBundledSkillsDir } from "./bundled-paths.js";
-
-function bridgeConfigPath(cwd = process.cwd()): string {
-  return join(cwd, "data", "default", "bridge-config.json");
-}
 
 export interface ClawHubContext {
   resolveOpenClawWorkspaceDir(): string;
   loadBridgeConfigClawhubToken(): Promise<string | undefined>;
   stopOpenClaw(): Promise<void>;
   startOpenClaw(): Promise<boolean>;
+  /** Profile directory holding bridge-config.json. */
+  getProfileDir?(): string;
 }
 
 export function buildClawHubContext(host: any): ClawHubContext {
   return {
     resolveOpenClawWorkspaceDir: () => host._resolveOpenClawWorkspaceDir(),
-    loadBridgeConfigClawhubToken: () => loadBridgeConfigClawhubToken(),
+    loadBridgeConfigClawhubToken: () => loadBridgeConfigClawhubToken(host._profileDir),
     stopOpenClaw: () => host.stopOpenClaw(),
     startOpenClaw: () => host.startOpenClaw(),
+    getProfileDir: () => host._profileDir,
   };
 }
 
 export async function loadBridgeConfigWebSearchEnabled(
-  cwd = process.cwd(),
+  profileDir?: string,
 ): Promise<boolean | undefined> {
-  try {
-    const { readFile } = await import("node:fs/promises");
-    const cfg = JSON.parse(await readFile(bridgeConfigPath(cwd), "utf-8"));
-    return typeof cfg?.webSearchEnabled === "boolean" ? cfg.webSearchEnabled : undefined;
-  } catch {
-    return undefined;
-  }
+  const cfg = await readBridgeConfigFile(profileDir);
+  return typeof cfg.webSearchEnabled === "boolean" ? cfg.webSearchEnabled : undefined;
 }
 
 export async function loadBridgeConfigSkillApiKeys(
-  cwd = process.cwd(),
+  profileDir?: string,
 ): Promise<Record<string, string> | undefined> {
-  try {
-    const { readFile } = await import("node:fs/promises");
-    const cfg = JSON.parse(await readFile(bridgeConfigPath(cwd), "utf-8"));
-    return cfg?.skillApiKeys;
-  } catch {
-    return undefined;
-  }
+  const cfg = await readBridgeConfigFile(profileDir);
+  return cfg.skillApiKeys as Record<string, string> | undefined;
 }
 
-export async function loadBridgeConfigClawhubToken(cwd = process.cwd()): Promise<string | undefined> {
-  try {
-    const { readFile } = await import("node:fs/promises");
-    const cfg = JSON.parse(await readFile(bridgeConfigPath(cwd), "utf-8"));
-    const token = cfg?.clawhubToken;
-    return typeof token === "string" && token.trim() ? token.trim() : undefined;
-  } catch {
-    return undefined;
-  }
+export async function loadBridgeConfigClawhubToken(profileDir?: string): Promise<string | undefined> {
+  const { clawhubToken: token } = await readBridgeConfigFile(profileDir);
+  return typeof token === "string" && token.trim() ? token.trim() : undefined;
 }
 
 export function resolveOpenClawWorkspaceDirFromProfile(
@@ -279,16 +269,18 @@ export async function uninstallOpenClawPluginViaRuntime(
 export async function saveWebSearchEnabledViaRuntime(
   ctx: ClawHubContext,
   enabled: boolean,
-  cwd = process.cwd(),
+  options?: WebSearchSettingsOptions,
 ): Promise<{ ok: boolean }> {
   try {
-    const { readFileSync, writeFileSync } = await import("node:fs");
-    const cfgPath = bridgeConfigPath(cwd);
-    const cfg = JSON.parse(readFileSync(cfgPath, "utf-8"));
-    cfg.webSearchEnabled = enabled;
-    writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + "\n", "utf-8");
-    await ctx.stopOpenClaw();
-    await ctx.startOpenClaw();
+    const profileDir = ctx.getProfileDir?.();
+    const before = await loadWebSearchSettings(profileDir);
+    await saveWebSearchSettings(profileDir, { ...options, enabled });
+    const after = await loadWebSearchSettings(profileDir);
+    // The node reads these settings on each search; only turning the tool on or off needs a restart.
+    if (before.enabled !== after.enabled) {
+      await ctx.stopOpenClaw();
+      await ctx.startOpenClaw();
+    }
     return { ok: true };
   } catch {
     return { ok: false };
@@ -298,14 +290,11 @@ export async function saveWebSearchEnabledViaRuntime(
 export async function saveSkillApiKeysViaRuntime(
   ctx: ClawHubContext,
   keys: Record<string, string>,
-  cwd = process.cwd(),
 ): Promise<{ ok: boolean }> {
   try {
-    const { readFileSync, writeFileSync } = await import("node:fs");
-    const bridgeCfgPath = bridgeConfigPath(cwd);
-    const bridgeCfg = JSON.parse(readFileSync(bridgeCfgPath, "utf-8"));
-    bridgeCfg.skillApiKeys = Object.keys(keys).length > 0 ? keys : undefined;
-    writeFileSync(bridgeCfgPath, JSON.stringify(bridgeCfg, null, 2) + "\n", "utf-8");
+    await patchBridgeConfigFile(ctx.getProfileDir?.(), {
+      skillApiKeys: Object.keys(keys).length > 0 ? keys : undefined,
+    });
     await ctx.stopOpenClaw();
     await ctx.startOpenClaw();
     return { ok: true };
@@ -316,14 +305,10 @@ export async function saveSkillApiKeysViaRuntime(
 
 export async function saveClawhubTokenViaRuntime(
   token: string,
-  cwd = process.cwd(),
+  profileDir?: string,
 ): Promise<{ ok: boolean }> {
   try {
-    const { readFileSync, writeFileSync } = await import("node:fs");
-    const cfgPath = bridgeConfigPath(cwd);
-    const cfg = JSON.parse(readFileSync(cfgPath, "utf-8"));
-    cfg.clawhubToken = token || undefined;
-    writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + "\n", "utf-8");
+    await patchBridgeConfigFile(profileDir, { clawhubToken: token || undefined });
     return { ok: true };
   } catch {
     return { ok: false };

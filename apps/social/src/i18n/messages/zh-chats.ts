@@ -333,7 +333,7 @@ export const zhH2aMessages = {
   webSearchOn: "网络: 开",
   webSearchOff: "网络: 关",
   webSearchLabel: "内置网络搜索",
-  webSearchDesc: "未配置搜索 API key 时使用 DuckDuckGo；已配置时使用 Tavily（或来自 Skills 的其他 key）。",
+  webSearchDesc: "使用设置中选择的搜索服务。如果没有选择，会使用在你的网络上可用的搜索引擎。",
   skillsTitle: "技能与插件",
   manageSkills: "管理 OpenClaw 技能",
   skillsDesc: "浏览已安装的技能，搜索 ClawHub，并安装新插件。",

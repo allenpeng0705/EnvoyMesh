@@ -22,12 +22,20 @@ export type {
   StructuredBlock,
 } from "./owner-agent-types.js";
 
+/** A web page used to answer an EnvoyAI turn. */
+export interface WebSource {
+  title: string;
+  url: string;
+}
+
 export interface OwnerAgentTurnResult {
   answer: string;
   domain: OwnerAgentDomain;
   /** routeId, document intent kind, or "knowledge" */
   intent: string;
   toolsUsed: string[];
+  /** Web pages behind this answer. */
+  webSources?: WebSource[];
   routeId?: string;
   jobId?: string;
   correlationId?: string;

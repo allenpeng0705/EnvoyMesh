@@ -143,10 +143,10 @@ install_envoymesh_extension() {
   (
     cd "$ext_dir"
     ESBUILD=""
-    if [ -f "$ROOT/$oc_root/node_modules/esbuild/bin/esbuild" ]; then
-      ESBUILD="node $ROOT/$oc_root/node_modules/esbuild/bin/esbuild"
-    elif [ -x "$ROOT/$oc_root/node_modules/.bin/esbuild" ]; then
+    if [ -x "$ROOT/$oc_root/node_modules/.bin/esbuild" ]; then
       ESBUILD="$ROOT/$oc_root/node_modules/.bin/esbuild"
+    elif [ -f "$ROOT/$oc_root/node_modules/esbuild/bin/esbuild" ]; then
+      ESBUILD="node $ROOT/$oc_root/node_modules/esbuild/bin/esbuild"
     else
       ESBUILD="npx --yes esbuild"
     fi

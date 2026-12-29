@@ -13,6 +13,7 @@ import {
 } from "./node-service-contexts.js";
 export type { DesktopConnectionPrefs, ModelProviderUiScope } from "./node-service-contexts.js";
 import type {
+  WebSearchSettingsOptions,
   AgentShareProposal,
   BondRecord,
   BridgeStatus,
@@ -984,7 +985,7 @@ export interface NodeServiceClient {
   uninstallOpenClawPlugin?(name: string): Promise<{ ok: boolean; message: string }>;
   saveClawhubToken?(token: string): Promise<{ ok: boolean }>;
   saveSkillApiKeys(keys: Record<string, string>): Promise<{ ok: boolean }>;
-  saveWebSearchEnabled?(enabled: boolean): Promise<{ ok: boolean }>;
+  saveWebSearchEnabled?(enabled: boolean, options?: WebSearchSettingsOptions): Promise<{ ok: boolean }>;
   sendToOpenClaw?(text: string): Promise<void>;
   sendToAiBot?(botId: string, text: string): Promise<void>;
   getPairedDiagnostics?(): Promise<Record<string, unknown>>;
@@ -3095,7 +3096,7 @@ function createWsNodeServiceClient(
     async runOwnerAgentTurn(message: string, options?: import("@envoymesh/api").RunOwnerAgentTurnOptions) {
       return wsClient.rpc(
         "runOwnerAgentTurn",
-        { message, humanMessageId: options?.humanMessageId },
+        { message, humanMessageId: options?.humanMessageId, locale: options?.locale },
         { timeoutMs: 300_000 },
       ) as Promise<import("@envoymesh/api").OwnerAgentTurnResult>;
     },
@@ -3145,8 +3146,8 @@ function createWsNodeServiceClient(
     async saveSkillApiKeys(keys: Record<string, string>) {
       return wsClient.rpc("saveSkillApiKeys", { keys }) as Promise<{ ok: boolean }>;
     },
-    async saveWebSearchEnabled(enabled: boolean) {
-      return wsClient.rpc("saveWebSearchEnabled", { enabled }) as Promise<{ ok: boolean }>;
+    async saveWebSearchEnabled(enabled: boolean, options?: WebSearchSettingsOptions) {
+      return wsClient.rpc("saveWebSearchEnabled", { enabled, options }) as Promise<{ ok: boolean }>;
     },
     async sendToOpenClaw(text: string) {
       return wsClient.rpc("sendToOpenClaw", { text }) as Promise<void>;

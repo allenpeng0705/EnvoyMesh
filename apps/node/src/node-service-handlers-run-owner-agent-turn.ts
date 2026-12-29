@@ -20,6 +20,7 @@
  * `routingSignals` so the Social UI can surface the routing
  * decision.
  */
+import { createWebSearchTurn } from "./web-search/turn.js";
 import { randomUUID } from "node:crypto";
 import {
   parseTerminalAssistantCorrelationId,
@@ -440,11 +441,15 @@ export async function runOwnerAgentTurnViaRuntime(
     ctx.beginOpenClawToolTracking();
     try {
       const openclawContext = await ctx.buildOpenClawTurnContext();
-      const answer = stripModelThinking(await ctx.askOpenClaw(effectiveMessage, openclawContext));
+      const webSearchTurn = createWebSearchTurn(options?.locale);
+      const answer = stripModelThinking(
+        await ctx.askOpenClaw(effectiveMessage, { ...(openclawContext as object | undefined), webSearchTurn }),
+      );
       const result = buildRoutedResult({
         answer,
         toolsUsed: ctx.endOpenClawToolTracking(),
         modelUsed: "openclaw",
+        ...(webSearchTurn.sources.length ? { webSources: webSearchTurn.sources } : {}),
       });
       await ctx.persistEnvoyAiChatExchange(message, result, humanMsgId);
       ctx.maybeIngestTerminalAssistantReply(terminalSessionId, answer);

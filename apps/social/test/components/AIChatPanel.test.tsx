@@ -189,6 +189,37 @@ describe("AIChatPanel", () => {
     expect(await screen.findByText(/report\.txt/i)).toBeDefined();
   });
 
+  it("leaves the web search setting alone and lists the answer's sources", async () => {
+    const webSources = [{ title: "Rust book", url: "https://doc.rust-lang.org/book/" }];
+    runOwnerAgentTurn.mockImplementation(async () => {
+      storedHistory = [
+        {
+          messageId: "a-web",
+          sender: { ownerId: "__envoy_ai__", nodeId: "agent", displayName: "AI", actorRole: "agent" },
+          recipient: { ownerId: "envoy:owner:test", nodeId: "n1" },
+          content: { text: "Rust uses ownership." },
+          metadata: {
+            timestamp: new Date().toISOString(),
+            deliveryChannel: "ai",
+            assistantTurn: { domain: "knowledge", intent: "knowledge" },
+          },
+          signature: "",
+        },
+      ];
+      return { answer: "Rust uses ownership.", domain: "knowledge", intent: "knowledge", toolsUsed: ["web_search"], webSources };
+    });
+    renderWithI18n(<AIChatPanel />);
+    fireEvent.change(screen.getByPlaceholderText(/Ask Envoy AI anything/i), { target: { value: "what is rust" } });
+    await waitFor(() => {
+      expect((screen.getByRole("button", { name: /^Send$/i }) as HTMLButtonElement).disabled).toBe(false);
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^Send$/i }));
+    const link = (await screen.findByTitle("Rust book")) as HTMLAnchorElement;
+    expect(link.href).toBe("https://doc.rust-lang.org/book/");
+    expect(link.target).toBe("_blank");
+    expect(saveWebSearchEnabled).not.toHaveBeenCalled();
+  });
+
   it("does not call runOwnerAgentTurn while node is starting", async () => {
     nodeStatus = "starting";
     renderWithI18n(<AIChatPanel />);

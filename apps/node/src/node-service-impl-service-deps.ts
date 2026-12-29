@@ -201,8 +201,8 @@ export function buildServiceContextDeps(host: any): ServiceContextDeps {
             saveNodeConfig: (config) => host._configStore.save(config),
             getBridgeStatus: () => host._bridgeStatus ?? undefined,
             getRelayPublicWsUrl: () => host._relayPublicWsUrl ?? null,
-            loadBridgeConfigSkillApiKeys: async () => (await loadBridgeConfigSkillApiKeys()) ?? ({} as Record<string, string>),
-            loadBridgeConfigWebSearchEnabled: async () => Boolean(await loadBridgeConfigWebSearchEnabled()),
+            loadBridgeConfigSkillApiKeys: async () => (await loadBridgeConfigSkillApiKeys(host._profileDir)) ?? ({} as Record<string, string>),
+            loadBridgeConfigWebSearchEnabled: async () => (await loadBridgeConfigWebSearchEnabled(host._profileDir)) ?? true,
             loadBridgeExtAgentSettings: async () => {
               try {
                 const cfg = await loadBridgeConfigFromProfile(host._profileDir);

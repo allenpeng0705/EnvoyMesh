@@ -635,6 +635,33 @@ export interface ExternalPublishConfig {
   pinningProvider?: import("./ipfs-pinning.js").IpfsPinningProvider;
 }
 
+export type WebSearchProviderChoice =
+  | "duckduckgo"
+  | "tavily"
+  | "brave"
+  | "exa"
+  | "firecrawl"
+  | "perplexity"
+  | "gemini"
+  | "grok"
+  | "kimi"
+  | "minimax"
+  | "ollama"
+  | "searxng";
+
+/** Extra web search settings saved alongside `saveWebSearchEnabled`. */
+export interface WebSearchSettingsOptions {
+  provider?: WebSearchProviderChoice;
+  /** Read the top results before answering. */
+  research?: boolean;
+  /** Allow background jobs to search. */
+  background?: boolean;
+  /** Allow requests from other people to search. */
+  peers?: boolean;
+  /** Replaces the chosen provider's key (server address for SearXNG); an empty string removes it. */
+  apiKey?: string;
+}
+
 export interface NodeConfig {
   profileDir: string;
   /** False when `node-config.json` has not been written yet (first-run setup pending). */
@@ -752,8 +779,16 @@ export interface NodeConfig {
   bridgeStatus?: BridgeStatus;
   /** API keys for ClawHub skills. */
   skillApiKeys?: Record<string, string>;
-  /** Whether built-in web search (DuckDuckGo) is enabled. Default: true. */
+  /** Whether built-in web search is enabled. Default: true. */
   webSearchEnabled?: boolean;
+  /** Active web search provider. */
+  webSearchProvider?: string;
+  /** Whether web search also reads the top results. Default: true. */
+  webSearchResearch?: boolean;
+  /** Whether background jobs may use web search. Default: false. */
+  webSearchBackground?: boolean;
+  /** Whether requests from other people may use web search. Default: false. */
+  webSearchPeers?: boolean;
   /**
    * Whether the agent bridge is enabled (toggle in Settings UI).
    * When true, the bridge is active on next node start. Default: true (D1C revised — Ext Agent ships on with Pi).

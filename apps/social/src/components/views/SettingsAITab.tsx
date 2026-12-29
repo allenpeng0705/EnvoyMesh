@@ -96,6 +96,7 @@ import {
 import { resolveEmbeddingConfig } from "@envoymesh/rag/embedding-resolver";
 import { useEnvoyLocalEmbedReadiness } from "../../hooks/useEnvoyLocalEmbedReadiness.js";
 import { StrataSettingsCard } from "./settings/StrataSettingsCard.js";
+import { WebSearchSettings } from "./settings/WebSearchSettings.js";
 import { waitForEnvoyLocalIdle } from "../../lib/envoy-local-wait.js";
 import { friendlyEmbedError, friendlyKbError } from "../../lib/display.js";
 import { localizeEnvoyLocalDownloadProgress } from "../../lib/localize-envoy-local-progress.js";
@@ -4597,6 +4598,8 @@ export function SettingsAITab() {
           <p className="settings-hint">{t("settings.ai.aiEngine.loading")}</p>
         )}
       </section>
+
+      <WebSearchSettings nodeConfig={nodeConfig} refreshNodeConfig={refreshNodeConfig} />
 
       <section className="settings-section">
         <EnvoyLocalSettings refreshNodeConfig={refreshNodeConfig} />
