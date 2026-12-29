@@ -1,3 +1,5 @@
+import { isShellHeldForUpdate } from "./ws-reconnect-policy.js";
+
 type TauriInvoke = (command: string, args?: Record<string, unknown>) => Promise<unknown>;
 
 function readTauriInvoke(): TauriInvoke | null {
@@ -24,6 +26,9 @@ export async function restartTauriNodeProcess(): Promise<{ ok: true } | { ok: fa
   const invoke = readTauriInvoke();
   if (!invoke) {
     return { ok: false, reason: "not-tauri" };
+  }
+  if (isShellHeldForUpdate()) {
+    return { ok: false, reason: "update-in-progress" };
   }
   try {
     await invoke("restart_node_process");

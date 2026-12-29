@@ -474,6 +474,7 @@ export const fr = mergeMessages(
       updateProgressInstall: "Installation… l’application va redémarrer.",
       updateError: "Impossible de vérifier ou d’installer les mises à jour : {reason}",
       updateUnavailable: "Les mises à jour ne sont disponibles que dans l’application de bureau.",
+      updateNoPackage: "La dernière version ne propose pas encore de mise à jour pour cet ordinateur.",
     },
   },
   chat: frChatMessages,

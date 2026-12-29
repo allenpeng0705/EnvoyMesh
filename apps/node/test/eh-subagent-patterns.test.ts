@@ -11,6 +11,8 @@ describe("eh-subagent-patterns (FH-P2-B)", () => {
         "read_file",
         "task",
         "mcp__foo",
+        "oasis_native",
+        "browser_navigate",
         "bash",
         "  ",
       ]),

@@ -61,6 +61,14 @@ Require-File (Join-Path $Res "openclaw\dist\config\config.js") "OpenClaw config 
 Require-File (Join-Path $Res "openclaw\extensions\envoymesh\index.js") "EnvoyMesh channel extension (compiled)"
 Require-File (Join-Path $Res "openclaw\dist\extensions\envoymesh\index.js") "EnvoyMesh channel extension (in dist/extensions/ -- plugin discovery root)"
 Require-File (Join-Path $Res "openclaw\dist\extensions\envoymesh\openclaw.plugin.json") "EnvoyMesh plugin manifest (in dist/extensions/)"
+foreach ($ocRoot in @("openclaw", "openclaw\node_modules\openclaw")) {
+    foreach ($extDir in @("extensions", "dist\extensions", "dist-runtime\extensions")) {
+        $browserDir = Join-Path $Res "$ocRoot\$extDir\browser"
+        if (Test-Path -LiteralPath $browserDir) {
+            Write-Fail "OpenClaw Chromium browser plugin is still staged at $browserDir -- EnvoyAI uses Oasis (mesh.browser). Re-run OpenClaw staging."
+        }
+    }
+}
 Require-File (Join-Path $Res "openclaw-envoymesh\index.js") "EnvoyMesh extension seed (runtime heal source)"
 Require-File (Join-Path $Res "openclaw\dist\cli\run-main.js") "OpenClaw CLI runtime entry"
 Require-DirNonEmpty (Join-Path $Res "openclaw\node_modules") "OpenClaw node_modules"
@@ -171,6 +179,15 @@ if ($env:STAGE_ENVOY_HARNESS -ne "0" -or $env:ENVOYMESH_ALLOW_BROKEN_HARNESS_SKI
     if (-not (Test-Path -LiteralPath (Join-Path $Res "node\node_modules\smol-toml"))) {
         Write-Fail "smol-toml missing from resources/node/node_modules -- envoy-harness config loader will fail at runtime"
     }
+    $ErrorActionPreference = "Continue"
+    $oasisOutput = @(& $nodeSidecar (Join-Path $Root "scripts\lib\oasis-runtime.mjs") verify (Join-Path $Res "node") 2>&1)
+    $oasisExit = $LASTEXITCODE
+    $ErrorActionPreference = "Stop"
+    foreach ($line in $oasisOutput) { Write-Host "$line" }
+    if ($oasisExit -ne 0) {
+        Write-Fail "Oasis runtime is incomplete in resources/node -- re-run node runtime staging"
+    }
+    Require-DirNonEmpty (Join-Path $nm "envoy-harness\skills") "envoy-harness bundled skills"
     if (-not (Test-Path -LiteralPath (Join-Path $nm "agent-adapter"))) {
         Write-Fail "@envoymesh/agent-adapter missing from resources/node/node_modules -- required by envoy-harness-adapter"
     }
@@ -226,15 +243,16 @@ if (Test-Path -LiteralPath $rootPush) {
     if (Get-Command node -ErrorAction SilentlyContinue) {
         $keyBase = & node -e "const c=require('fs').readFileSync(process.argv[1],'utf8'); const j=JSON.parse(c); const p=(j.apns&&j.apns.keyPath)||''; process.stdout.write(require('path').basename(p||'AuthKey_LKPCR48WHW.p8'))" $pushCfg
         $saBase = & node -e "const c=require('fs').readFileSync(process.argv[1],'utf8'); const j=JSON.parse(c); const p=(j.fcm&&j.fcm.serviceAccountJsonPath)||''; process.stdout.write(require('path').basename(p||'serviceAccountKey.json'))" $pushCfg
+        $pushMissing = if ($env:REQUIRE_PUSH_CREDENTIALS -eq "0") { "Write-WarnMsg" } else { "Write-Fail" }
         if (Test-Path -LiteralPath (Join-Path $Res "node\$keyBase")) {
             Write-Host "  APNs key:      $keyBase"
         } else {
-            Write-Fail "push-config.json bundled but missing $keyBase in resources/node/"
+            & $pushMissing "push-config.json bundled but missing $keyBase in resources/node/"
         }
         if (Test-Path -LiteralPath (Join-Path $Res "node\$saBase")) {
             Write-Host "  FCM account:   $saBase"
         } else {
-            Write-Fail "push-config.json bundled but missing $saBase in resources/node/"
+            & $pushMissing "push-config.json bundled but missing $saBase in resources/node/"
         }
     }
 } elseif (Test-Path -LiteralPath $pushCfg) {

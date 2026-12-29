@@ -54,6 +54,7 @@ import {
   resolveRegistryToolName,
 } from "@envoymesh/api";
 import { evaluateToolCallFirewall } from "@envoymesh/models";
+import { MESH_OASIS_TOOLS, executeMeshOasisTool } from "./mesh-oasis-tools.js";
 
 /**
  * Sensitivity ceiling for a tool.
@@ -981,6 +982,8 @@ export class ToolRegistry {
       requiresApproval: false,
       isMeshTool: false,
     });
+
+    for (const tool of MESH_OASIS_TOOLS) this.register(tool);
 
     this.register({
       name: "mesh.capability_provider.start",
@@ -3029,6 +3032,16 @@ export async function executeTool(
       return {
         ok: cfg.ok,
         result: { config: cfg.config, nextScheduledAt: cfg.nextScheduledAt },
+        toolName,
+        correlationId,
+        latencyMs: Date.now() - startTime,
+      };
+    } else if (toolName === "mesh.browser" || toolName === "mesh.print") {
+      const executed = await executeMeshOasisTool(toolName, params);
+      return {
+        ok: executed.ok,
+        result: executed.result,
+        error: executed.error,
         toolName,
         correlationId,
         latencyMs: Date.now() - startTime,

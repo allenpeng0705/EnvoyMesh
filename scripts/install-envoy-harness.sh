@@ -9,6 +9,7 @@
 #   ./scripts/install-envoy-harness.sh
 #   ./scripts/install-envoy-harness.sh --local /path/to/envoy-harness
 #   ./scripts/install-envoy-harness.sh --skip-build
+#   ./scripts/install-envoy-harness.sh --clone-only
 #
 set -euo pipefail
 
@@ -16,6 +17,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO_URL="${ENVOY_HARNESS_REPO_URL:-https://github.com/allenpeng0705/envoy-harness.git}"
 LOCAL_PATH=""
 SKIP_BUILD=0
+CLONE_ONLY=0
 
 print_usage() {
   cat <<'USAGE'
@@ -24,6 +26,7 @@ Usage: ./scripts/install-envoy-harness.sh [options]
 Options:
   --local /path/to/envoy-harness  Use an existing checkout (symlink as sibling if needed).
   --skip-build                    Skip pnpm install + build when dist already looks ready.
+  --clone-only                    Only fetch the checkout; do not install or build.
   -h, --help                      Show this message and exit.
 
 Env:
@@ -38,6 +41,7 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] || { echo "Missing value for --local" >&2; exit 1; }
       LOCAL_PATH="$2"; shift 2 ;;
     --skip-build) SKIP_BUILD=1; shift ;;
+    --clone-only) CLONE_ONLY=1; shift ;;
     -h|--help) print_usage; exit 0 ;;
     *) echo "Unknown argument: $1" >&2; print_usage >&2; exit 1 ;;
   esac
@@ -52,6 +56,8 @@ harness_dist_ready() {
   [ -f "$d/packages/envoy-harness/dist/index.js" ] || return 1
   [ -f "$d/packages/envoy-harness-adapter/dist/index.js" ] || return 1
   [ -f "$d/packages/envoy-harness-client/dist/index.js" ] || return 1
+  [ -f "$d/packages/agent-catalog/dist/index.js" ] || return 1
+  [ -f "$d/packages/envoy-harness-ehui/dist/index.js" ] || return 1
   return 0
 }
 
@@ -108,7 +114,7 @@ if [ ! -d "$HARNESS_DIR" ]; then
     exit 1
   fi
   echo "  Cloning $REPO_URL -> $DEFAULT_SIBLING"
-  git clone --depth 1 "$REPO_URL" "$DEFAULT_SIBLING"
+  node "$ROOT/scripts/lib/harness-install.mjs" clone "$DEFAULT_SIBLING" "$REPO_URL"
   HARNESS_DIR="$DEFAULT_SIBLING"
 elif [ ! -f "$HARNESS_DIR/packages/envoy-harness/package.json" ]; then
   echo "  ✗ $HARNESS_DIR exists but is not an envoy-harness monorepo" >&2
@@ -132,12 +138,17 @@ if [ ! -e "$DEFAULT_SIBLING" ] && [ "$HARNESS_DIR" != "$DEFAULT_SIBLING" ]; then
   link_or_copy_local "$HARNESS_DIR" "$DEFAULT_SIBLING"
 fi
 
+if [ "$CLONE_ONLY" = "1" ]; then
+  exit 0
+fi
+
 if ! command -v pnpm >/dev/null 2>&1; then
   echo "  Installing pnpm..."
-  npm install -g pnpm || { echo "  ✗ Could not install pnpm" >&2; exit 1; }
+  npm install -g pnpm@10 || { echo "  ✗ Could not install pnpm" >&2; exit 1; }
 fi
 
 if [ "$SKIP_BUILD" = "1" ] && harness_dist_ready "$HARNESS_DIR"; then
+  node "$ROOT/scripts/lib/harness-install.mjs" link-mesh "$HARNESS_DIR"
   echo "  ✓ envoy-harness dist ready (--skip-build)"
   exit 0
 fi
@@ -147,17 +158,7 @@ if [ "$SKIP_BUILD" = "1" ]; then
 fi
 
 echo "  pnpm install + build in $HARNESS_DIR ..."
-(
-  cd "$HARNESS_DIR"
-  pnpm install
-  # Seed order breaks the peer↔harness cycle for stale Windows dist:
-  # process → peer (discovery exports) → harness → client, then full workspace.
-  pnpm --filter @envoymesh/envoy-process run build
-  pnpm --filter @envoymesh/envoy-harness-peer run build
-  pnpm --filter @envoymesh/envoy-harness run build
-  pnpm --filter @envoymesh/envoy-harness-client run build
-  pnpm -r run build
-)
+node "$ROOT/scripts/lib/harness-install.mjs" install "$HARNESS_DIR" --build
 
 if ! harness_dist_ready "$HARNESS_DIR"; then
   echo "  ✗ envoy-harness build did not produce expected dist/ entries" >&2

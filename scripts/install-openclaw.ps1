@@ -101,12 +101,22 @@ if ($openclawOnPath) {
 # ---- Clone source if missing ----
 Write-Host "[2/4] Cloning OpenClaw source..."
 if (-not (Test-Path $SourceDir)) {
+    # Fresh clones use the tested commit; newer upstream needs a newer Node.
+    $openclawPin = (Get-Content (Join-Path $PSScriptRoot "openclaw.pin") -Raw).Trim()
+    New-Item -ItemType Directory -Force -Path $SourceDir | Out-Null
     $cloneOk = $true
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
     try {
-        git clone --depth 1 $OpenClawRepo $SourceDir 2>&1 | Out-Null
+        git -C $SourceDir init -q 2>&1 | Out-Null
+        if ($LASTEXITCODE -eq 0) { git -C $SourceDir remote add origin $OpenClawRepo 2>&1 | Out-Null }
+        if ($LASTEXITCODE -eq 0) { git -C $SourceDir fetch -q --depth 1 origin $openclawPin 2>&1 | Out-Null }
+        if ($LASTEXITCODE -eq 0) { git -C $SourceDir checkout -q --detach FETCH_HEAD 2>&1 | Out-Null }
         if ($LASTEXITCODE -ne 0) { $cloneOk = $false }
     } catch { $cloneOk = $false }
+    $ErrorActionPreference = $prevEap
     if (-not $cloneOk) {
+        Remove-Item -Recurse -Force $SourceDir -ErrorAction SilentlyContinue
         Write-Host "  Could not clone $OpenClawRepo" -ForegroundColor Red
         Write-Host ""
         Write-Host "  Try:"

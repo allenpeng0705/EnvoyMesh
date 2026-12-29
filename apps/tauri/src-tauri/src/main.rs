@@ -30,6 +30,8 @@ struct NodeSpawnConfig {
 struct NodeGuardianState {
     /// When true, the monitor must not respawn (app quit, OTA stop, manual restart).
     suppress_respawn: bool,
+    /// The node is stopped while an app update installs; leave it alone.
+    stopped_for_update: bool,
     /// Wall-clock times of recent auto-respawns (rate limit window).
     recent_respawn_at: Vec<Instant>,
     /// Consecutive failed GET /health probes while the child is still running.
@@ -916,6 +918,51 @@ fn restart_background_service() {
     }
 }
 
+/// Start an installed login service that is not running, for example after an
+/// update install stopped it. A service that is already running is left alone.
+fn start_background_service_if_stopped() {
+    #[cfg(target_os = "macos")]
+    if let Some(uid) = current_uid() {
+        let domain = format!("gui/{uid}");
+        let target = format!("{domain}/{NODE_SERVICE_LABEL}");
+        let Ok(output) = Command::new("launchctl").args(["print", &target]).output() else {
+            return;
+        };
+        if !output.status.success() {
+            if let Some(path) = background_service_unit_path() {
+                info!("Starting the stopped background service");
+                let _ = Command::new("launchctl")
+                    .args(["bootstrap", &domain, &path.to_string_lossy()])
+                    .status();
+            }
+        } else if !String::from_utf8_lossy(&output.stdout).contains("state = running") {
+            info!("Starting the stopped background service");
+            let _ = Command::new("launchctl")
+                .args(["kickstart", &target])
+                .status();
+        }
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    if !service_job_running() {
+        info!("Starting the stopped background service");
+        let _ = Command::new("systemctl")
+            .args([
+                "--user",
+                "start",
+                "--no-block",
+                &format!("{NODE_SERVICE_LABEL}.service"),
+            ])
+            .status();
+    }
+    // The task ignores a new start while it runs, so no status check is needed.
+    #[cfg(windows)]
+    {
+        let _ = Command::new("schtasks")
+            .args(["/Run", "/TN", NODE_SERVICE_LABEL])
+            .output();
+    }
+}
+
 /// Point an installed service at this app's node when an upgrade moved the bundle.
 /// Returns true when the supervisor was asked to restart.
 fn refresh_service_launcher(profile_dir: &Path, config: &NodeSpawnConfig) -> bool {
@@ -1076,6 +1123,26 @@ fn stop_background_service_job() {
 
 /// After the app-owned node exits so a service can take the home: wait for that
 /// service, and start an app-owned node if it never answers.
+/// Kill a process and everything it started, so no file stays locked (Windows).
+#[cfg(windows)]
+fn kill_windows_process_tree(pid: u32) {
+    let _ = Command::new("taskkill")
+        .args(["/PID", &pid.to_string(), "/T", "/F"])
+        .output();
+}
+
+/// Give a node that was asked to stop time to exit. Returns whether it exited.
+fn wait_for_pid_exit(pid: u32, timeout: Duration) -> bool {
+    let start = Instant::now();
+    while is_pid_alive(pid) {
+        if start.elapsed() >= timeout {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    true
+}
+
 fn finish_service_handoff(state: &NodeProcessState) -> bool {
     let flag = service_starting_flag(&state.config.profile_dir);
     if !flag.is_file() {
@@ -1434,6 +1501,14 @@ fn start_node_guardian(app: tauri::AppHandle) {
             let Some(state) = app.try_state::<NodeProcessState>() else {
                 break;
             };
+            if state
+                .guardian
+                .lock()
+                .map(|guardian| guardian.stopped_for_update)
+                .unwrap_or(false)
+            {
+                continue;
+            }
 
             // --- Path A: process exited ---
             let exited = {
@@ -1968,6 +2043,11 @@ fn get_home_node_mode(state: State<'_, NodeProcessState>) -> Result<HomeNodeMode
 
 #[tauri::command]
 fn restart_node_process(state: State<'_, NodeProcessState>) -> Result<(), String> {
+    state
+        .guardian
+        .lock()
+        .map_err(|e| e.to_string())?
+        .stopped_for_update = false;
     {
         let attached = state.attached.lock().map_err(|e| e.to_string())?;
         if let Some(info) = attached.as_ref() {
@@ -2061,12 +2141,49 @@ fn restart_node_process(state: State<'_, NodeProcessState>) -> Result<(), String
 fn stop_node_process(state: State<'_, NodeProcessState>) -> Result<(), String> {
     if let Ok(mut guardian) = state.guardian.lock() {
         guardian.suppress_respawn = true;
+        guardian.stopped_for_update = true;
     }
     let mut child_guard = state.child.lock().map_err(|e| e.to_string())?;
+    #[cfg(windows)]
+    if let Some(child) = child_guard.as_mut() {
+        if matches!(child.try_wait(), Ok(None)) {
+            kill_windows_process_tree(child.id());
+        }
+    }
     stop_node_child(&mut child_guard);
+    drop(child_guard);
     if background_service_unit_installed() {
         info!("Stopping the background service for update install");
+        let profile = &state.config.profile_dir;
+        let attached_pid = state
+            .attached
+            .lock()
+            .ok()
+            .and_then(|attached| attached.as_ref().map(|node| node.pid));
+        let service_pid = read_node_sidecar_descriptor(profile)
+            .filter(|desc| desc.managed_by.as_deref() == Some("service"))
+            .map(|desc| desc.pid)
+            // Only a node that answers as ours, so a reused pid is never touched.
+            .filter(|pid| {
+                attached_pid == Some(*pid)
+                    || try_attach_existing_home_node(profile).is_some_and(|node| node.pid == *pid)
+            });
+        #[cfg(windows)]
+        if let Some(pid) = service_pid {
+            kill_windows_process_tree(pid);
+        }
         stop_background_service_job();
+        if let Some(pid) = service_pid {
+            if !wait_for_pid_exit(pid, Duration::from_secs(15)) {
+                warn!("Background service pid {pid} is still running after it was stopped");
+            }
+        }
+        // Forget the service we stopped, so a restart after a failed update can start it again.
+        if let Ok(mut attached) = state.attached.lock() {
+            if service_pid.is_some() && attached.as_ref().map(|node| node.pid) == service_pid {
+                *attached = None;
+            }
+        }
     }
     info!("Node process stopped for update install");
     Ok(())
@@ -2669,6 +2786,9 @@ fn main() {
                 info!(
                     "Background service is installed; this window will use it instead of starting a second node"
                 );
+                if !restarted {
+                    start_background_service_if_stopped();
+                }
                 (None, None)
             } else {
                 match spawn_node_process(&spawn_config) {
@@ -2693,6 +2813,7 @@ fn main() {
                 config: spawn_config,
                 guardian: Mutex::new(NodeGuardianState {
                     suppress_respawn,
+                    stopped_for_update: false,
                     recent_respawn_at: Vec::new(),
                     consecutive_liveness_failures: 0,
                     child_started_at: if attached.is_none() {

@@ -37,7 +37,9 @@ export function filterEhChildAllowTools(raw: unknown): string[] {
         !DENY_CHILD_TOOLS.has(t) &&
         !t.startsWith("ha_") &&
         !t.startsWith("mqtt_") &&
-        !t.startsWith("mcp__"),
+        !t.startsWith("mcp__") &&
+        !t.startsWith("oasis_") &&
+        !t.startsWith("browser_"),
     )
     .slice(0, 12);
 }

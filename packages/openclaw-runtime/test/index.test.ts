@@ -87,8 +87,8 @@ describe("discoverOpenClaw", () => {
 // ENVOY_TOOL_CATALOG — schema validation
 // =========================================================================
 describe("ENVOY_TOOL_CATALOG", () => {
-  it("contains 17 tools", () => {
-    expect(ENVOY_TOOL_CATALOG).toHaveLength(17);
+  it("contains 19 tools", () => {
+    expect(ENVOY_TOOL_CATALOG).toHaveLength(19);
   });
 
   it("every tool has required fields", () => {
@@ -130,6 +130,8 @@ describe("ENVOY_TOOL_CATALOG", () => {
     expect(names).toContain("mesh.intro.run_autopilot");
     expect(names).toContain("mesh.task.propose");
     expect(names).toContain("mesh.chat_rag_search");
+    expect(names).toContain("mesh.browser");
+    expect(names).toContain("mesh.print");
   });
 });
 

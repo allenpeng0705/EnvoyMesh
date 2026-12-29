@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prune unused OpenClaw extensions from the staged Tauri resources.
 #
-# Called by build:win / build:linux (and optionally build:mac) to keep the
+# Standalone helper to keep the
 # staged openclaw tree under NSIS's 2 GB hard cap. The full set is ~143
 # extensions with ~2.2 GB of production node_modules deps; EnvoyMesh uses
 # the agent allowlist (envoymesh + search/agent utils; no Diff UI / chat channels).
@@ -19,7 +19,7 @@ if [ ! -d "$EXT_DIR" ]; then
   exit 0
 fi
 
-ALLOWLIST="envoymesh device-pair webhooks policy browser file-transfer openshell memory-wiki active-memory llm-task canvas duckduckgo brave exa firecrawl google xai moonshot minimax ollama perplexity searxng tavily"
+ALLOWLIST="envoymesh device-pair webhooks policy file-transfer openshell memory-wiki active-memory llm-task canvas duckduckgo brave exa firecrawl google xai moonshot minimax ollama perplexity searxng tavily"
 
 removed=0
 for ext_dir in "$EXT_DIR"/*/; do
@@ -45,3 +45,9 @@ if [ "$removed" -gt 0 ]; then
 else
   echo "[prune-openclaw-extensions] Already pruned ($kept extensions in allowlist)"
 fi
+
+# EnvoyAI uses Oasis. Drop the Chromium plugin even if an older cache kept it.
+OC_DIR="$ROOT/apps/tauri/src-tauri/resources/openclaw"
+for oc_root in "$OC_DIR" "$OC_DIR/node_modules/openclaw"; do
+  rm -rf "$oc_root/dist/extensions/browser" "$oc_root/dist-runtime/extensions/browser" "$oc_root/extensions/browser"
+done

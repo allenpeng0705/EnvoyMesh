@@ -35,6 +35,10 @@
 #   release/envoymesh-desktop-{version}-linux-{arch}.deb
 #   release/envoymesh-desktop-{version}-linux-{arch}.AppImage
 #   release/envoymesh-desktop-{version}-{platform}-{arch}/   (folder with all of the above)
+#   release/envoymesh-desktop-{version}-macos-{arch}.app.tar.gz + .sig + latest.json
+#               In-app update files, written when ~/.tauri/envoymesh.key exists.
+#               ENVOYMESH_RELEASE_TAG=<tag> sets the GitHub tag used in latest.json.
+#               ENVOYMESH_UPDATE_FILES=0 skips them.
 #
 # Stable mirror filenames (envoymesh-desktop.dmg / .exe on Windows) are overwritten
 # on each publish. Sites link to https://gpt4people.online/EnvoyMesh/ with those
@@ -118,11 +122,11 @@
 #   Users can install extra extensions later via Skill Manager.
 #   OPENCLAW_EXTENSIONS=all — ship the full OpenClaw extension tree.
 #
-#   Slim/full entry points for Windows live in apps/tauri/package.json:
-#     npm run build:win:slim   → tauri.conf.slim.json   (no Kubo; Pi omitted)
-#     npm run build:win:full   → tauri.conf.full.json   (Kubo; Pi omitted)
+#   npm entry points in apps/tauri/package.json run the desktop builders:
+#     npm run build:win:slim   → build-desktop.ps1        (no Kubo; Pi omitted)
+#     npm run build:win:full   → build-desktop.ps1 -Full  (Kubo; Pi omitted)
 #     npm run build:win        → build:win:full
-#     npm run build            → tauri.conf.json        (OpenClaw + EH; no Kubo; no Pi)
+#     npm run build            → host desktop builder     (OpenClaw + EH; no Kubo; no Pi)
 #     npm run stage:pi         → maintainer opt-in Pi tree (STAGE_PI_BUNDLE=1)
 #
 #   This script (mac/linux) defaults to tauri.conf.json (Pi not bundled).
@@ -130,6 +134,8 @@
 #
 # Usage: ./scripts/build-desktop.sh [macos|linux|all]
 #   all  = native host only (darwin→macos, linux→linux). Not a cross-compile.
+#   macos builds for the host architecture (arm64 or x64).
+#   ENVOYMESH_STAGE_ONLY=1 stages and verifies resources, then stops (CI).
 #
 # Pi pin override (advanced): export ENVOYMESH_PI_VERSION=<version> to
 #   override the pinned 0.82.1 default. fetch-pi-sidecar.sh,
@@ -508,6 +514,13 @@ else
   echo "  file: peer package links present"
 fi
 
+# envoy-harness imports these EnvoyMesh packages, so they must exist first.
+echo "  Building EnvoyMesh packages used by envoy-harness..."
+if ! npx tsc -b packages/identity packages/agent-adapter; then
+  echo "error: could not build packages/identity and packages/agent-adapter" >&2
+  exit 1
+fi
+
 echo "  Building peer envoy-harness (required for tsc)..."
 if ! npm run build:envoy-harness; then
   echo "error: npm run build:envoy-harness failed" >&2
@@ -590,7 +603,9 @@ if [ "${USE_FULL}" = "1" ]; then
     exit 1
   fi
 fi
-bash scripts/stage-tauri-node-bundle.sh
+# Probe the staged runtime with the Node binary that ships in the bundle.
+ENVOYMESH_NODE_EXE="${PROJECT_DIR}/apps/tauri/src-tauri/resources/node-runtime/node" \
+  bash scripts/stage-tauri-node-bundle.sh
 # Stage push-config.json + AuthKey_*.p8 + serviceAccountKey.json into
 # resources/node/ (after node staging, which recreates that dir). Relative
 # paths in push-config.json resolve via ENVOYMESH_NODE_BUNDLE_DIR at runtime.
@@ -682,6 +697,11 @@ if [ "$(uname -s)" = "Darwin" ]; then
       fi
       ;;
   esac
+fi
+
+if [ "${ENVOYMESH_STAGE_ONLY:-0}" = "1" ]; then
+  echo "ENVOYMESH_STAGE_ONLY=1 — resources staged and verified; skipping the Tauri build."
+  exit 0
 fi
 
 # Step 4: Build Tauri
@@ -825,15 +845,20 @@ fi
 
 case "${TARGET}" in
     macos)
+        # The bundled Node and native modules are built for one architecture,
+        # so the app shell has to match the host that staged them.
+        case "$(node -p process.arch)" in
+          arm64) MAC_TARGET="aarch64-apple-darwin" ;;
+          x64) MAC_TARGET="x86_64-apple-darwin" ;;
+          *) echo "error: unsupported macOS architecture $(node -p process.arch)" >&2; exit 1 ;;
+        esac
+        # Only publish artifacts from this target.
+        TAURI_TARGET_ROOT="${TAURI_TARGET_ROOT}/${MAC_TARGET}"
         if [ "${MAC_APP_STORE:-0}" = "1" ]; then
           echo "  Building for Mac App Store (experimental)..."
           apply_apple_appstore_signing_env
           install_tauri_cli
-          if run_tauri_build --target universal-apple-darwin 2>&1; then
-              :
-          elif run_tauri_build --target aarch64-apple-darwin 2>&1; then
-              :
-          else
+          if ! run_tauri_build --target "${MAC_TARGET}" 2>&1; then
               echo "error: Mac App Store Tauri build failed" >&2
               exit 1
           fi
@@ -844,15 +869,9 @@ case "${TARGET}" in
           echo "  Building for macOS (direct download DMG)..."
           apply_apple_signing_env
           install_tauri_cli
-          if run_tauri_build --target universal-apple-darwin 2>&1; then
-              :
-          elif run_tauri_build --target aarch64-apple-darwin 2>&1; then
-              :
-          elif run_tauri_build --target x86_64-apple-darwin 2>&1; then
-              :
-          else
+          if ! run_tauri_build --target "${MAC_TARGET}" 2>&1; then
               echo "error: Tauri macOS build failed. Install Xcode CLT: xcode-select --install" >&2
-              echo "  Also ensure rustup targets: rustup target add aarch64-apple-darwin x86_64-apple-darwin" >&2
+              echo "  Also ensure the rustup target: rustup target add ${MAC_TARGET}" >&2
               exit 1
           fi
           echo ""
@@ -882,6 +901,37 @@ esac
 cd "${PROJECT_DIR}"
 echo ""
 
+# Step 5.5: Signed in-app update files and latest.json for GitHub.
+if [ -n "$PUBLISHED" ] && [ "${MAC_APP_STORE:-0}" != "1" ]; then
+  RELEASE_DIR="${PROJECT_DIR}/${OUT_DIR}"
+  # Drop update files left from an earlier build of this version.
+  rm -f "${RELEASE_DIR}/envoymesh-desktop-${VERSION}-${TARGET}-$(node -p process.arch).app.tar.gz" \
+    "${RELEASE_DIR}/envoymesh-desktop-${VERSION}-${TARGET}-"*.sig
+  UPDATE_KEY_DIR="${TAURI_UPDATER_KEY_DIR:-${HOME}/.tauri}"
+  UPDATE_KEY="${TAURI_UPDATER_KEY_PATH:-${UPDATE_KEY_DIR}/envoymesh.key}"
+  if [ "${APPLE_REVIEW:-0}" = "1" ]; then
+    echo "Skipping in-app update files for the Apple review build."
+  elif [ "${ENVOYMESH_UPDATE_FILES:-1}" = "0" ]; then
+    echo "Skipping in-app update files (ENVOYMESH_UPDATE_FILES=0)."
+  elif [ "${TARGET}" = "linux" ] && compgen -G "${RELEASE_DIR}/envoymesh-desktop-${VERSION}-macos-*.dmg" >/dev/null; then
+    echo "Skipping in-app update files: run scripts/release.sh on the Mac to include the .dmg."
+  elif [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ] || [ -n "${TAURI_SIGNING_PRIVATE_KEY_PATH:-}" ] || [ -f "$UPDATE_KEY" ]; then
+    echo "[5.5/6] Preparing in-app update files..."
+    RELEASE_TAG="${ENVOYMESH_RELEASE_TAG:-EnvoyMesh-${VERSION//./-}}"
+    if ! node scripts/prepare-desktop-update.mjs "$RELEASE_TAG" --dir "$RELEASE_DIR"; then
+      rm -f "${RELEASE_DIR}/latest.json"
+      echo "error: could not prepare the in-app update files. The installer is in ${OUT_DIR}/." >&2
+      echo "  Fix the problem and rerun: npm run release:update -- ${RELEASE_TAG} --dir ${RELEASE_DIR}" >&2
+      exit 1
+    fi
+    UPDATE_FILES_WRITTEN=1
+  else
+    echo "  ⚠ In-app update files skipped: no signing key at ${UPDATE_KEY}. See docs/ota.md."
+  fi
+  [ "${UPDATE_FILES_WRITTEN:-0}" = "1" ] || rm -f "${RELEASE_DIR}/latest.json"
+  echo ""
+fi
+
 # Step 6: Summary
 echo "[6/6] Build complete"
 echo ""
@@ -894,6 +944,13 @@ if [ -n "$PUBLISHED" ]; then
   ls -lh "${PROJECT_DIR}/${OUT_DIR}"/envoymesh-desktop-"${VERSION}"-* 2>/dev/null || true
   ls -lh "${PROJECT_DIR}/${OUT_DIR}"/envoymesh-desktop-appstore-"${VERSION}".pkg 2>/dev/null || true
   ls -lh "${PROJECT_DIR}/${OUT_DIR}"/envoymesh-desktop.dmg 2>/dev/null || true
+  if [ -f "${PROJECT_DIR}/${OUT_DIR}/latest.json" ] && [ -n "${RELEASE_TAG:-}" ]; then
+    ls -lh "${PROJECT_DIR}/${OUT_DIR}/latest.json"
+    echo ""
+    RELEASE_ARGS="${RELEASE_TAG}"
+    [ "${OUT_DIR}" = "release" ] || RELEASE_ARGS="${RELEASE_TAG} --dir ${RELEASE_DIR}"
+    echo "  When every installer is in ${OUT_DIR}/, run: scripts/release.sh ${RELEASE_ARGS}"
+  fi
 else
   echo "  (no artifacts published — check Tauri build logs above)"
 fi

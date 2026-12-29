@@ -5,8 +5,7 @@
 # The arch is detected from the Rust target triple in the file path
 # (e.g. aarch64-apple-darwin → arm64, x86_64-pc-windows-msvc → x64).
 #
-# Used by `npm run tauri:build:mac` etc. after the Tauri build finishes.
-# Also callable standalone:  bash scripts/publish-tauri-artifact.sh macos
+# Callable standalone:  bash scripts/publish-tauri-artifact.sh macos
 #
 # Produces the SAME file name as scripts/build-desktop.sh so that regardless
 # of which build command you use, the output in release/ is always consistent:

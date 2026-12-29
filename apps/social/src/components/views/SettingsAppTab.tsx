@@ -56,6 +56,10 @@ export function SettingsAppTab() {
       setUpdateMessage(t("settings.app.upToDate"));
       return;
     }
+    if (result.status === "no-package") {
+      setUpdateMessage(t("settings.app.updateNoPackage"));
+      return;
+    }
     if (result.status === "error") {
       setUpdateError(t("settings.app.updateError", { reason: result.reason }));
       return;
@@ -68,7 +72,7 @@ export function SettingsAppTab() {
     if (!pendingUpdate) return;
     setUpdateBusy(true);
     setUpdateError(null);
-    setInstallProgress({ phase: "stopping-node" });
+    setInstallProgress({ phase: "downloading", downloaded: 0, total: null });
     const result = await installDesktopUpdate(pendingUpdate, setInstallProgress);
     if (!result.ok) {
       setUpdateBusy(false);
@@ -181,7 +185,7 @@ export function SettingsAppTab() {
           </div>
           {updateMessage ? <p className="settings-hint">{updateMessage}</p> : null}
           {pendingUpdate?.body ? (
-            <p className="settings-hint">
+            <p className="settings-hint" style={{ whiteSpace: "pre-line" }}>
               <strong>{t("settings.app.updateNotes")}: </strong>
               {pendingUpdate.body}
             </p>
@@ -196,7 +200,7 @@ export function SettingsAppTab() {
               })}
             </p>
           ) : null}
-          {installProgress?.phase === "installing" || installProgress?.phase === "relaunching" ? (
+          {installProgress?.phase === "stopping-node" || installProgress?.phase === "installing" || installProgress?.phase === "relaunching" ? (
             <p className="muted">{t("settings.app.updateProgressInstall")}</p>
           ) : null}
           {updateError ? <p className="muted" role="alert">{updateError}</p> : null}

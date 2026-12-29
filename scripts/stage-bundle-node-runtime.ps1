@@ -181,6 +181,8 @@ function Copy-EnvoyHarnessPkg([string]$Pkg) {
     New-Item -ItemType Directory -Force -Path $destPkg | Out-Null
     Copy-Item -Force $srcJson $destPkg
     Copy-Item -Recurse -Force $srcDist $destPkg
+    $srcSkills = Join-Path $srcPkg "skills"
+    if (Test-Path $srcSkills) { Copy-Item -Recurse -Force $srcSkills $destPkg }
 }
 
 if ($stageEnvoyHarnessIntoNode) {
@@ -198,6 +200,24 @@ if ($stageEnvoyHarnessIntoNode) {
             Write-Error "ENVOY_HARNESS_DIR=$envoyHarnessDir is missing packages/$pkg. Place the sibling monorepo at $envoyHarnessDir, or set ENVOY_HARNESS_DIR."
         }
     }
+    # Windows PowerShell 5.1 treats native stderr as fatal under Stop.
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $pinMerged = @(& node (Join-Path $Root "scripts\lib\resolve-harness-pin.mjs") $envoyHarnessDir --ensure-built 2>&1)
+    $pinExit = $LASTEXITCODE
+    $ErrorActionPreference = $prevEap
+    $pinnedHarnessDir = ""
+    foreach ($item in $pinMerged) {
+        if ($item -is [System.Management.Automation.ErrorRecord]) {
+            Write-Host "  $($item.ToString())"
+        } elseif ("$item".Trim()) {
+            $pinnedHarnessDir = "$item".Trim()
+        }
+    }
+    if ($pinExit -ne 0 -or -not $pinnedHarnessDir) {
+        Write-Error "could not resolve the envoy-harness pin"
+    }
+    $envoyHarnessDir = $pinnedHarnessDir
     Copy-EnvoyHarnessPkg "envoy-process"
     Copy-EnvoyHarnessPkg "envoy-harness"
     Copy-EnvoyHarnessPkg "envoy-harness-adapter"
@@ -812,8 +832,20 @@ if ($stageEnvoyHarnessIntoNode) {
 # package.json "exports" maps. Failures here are converted from runtime
 # crashes (which only surface after the user installs the bundle) into
 # build-time errors with a clear list of what's missing.
-Write-Host "  End-to-end import check..."
 $nodeExe = if ($env:ENVOYMESH_NODE_EXE) { $env:ENVOYMESH_NODE_EXE } else { "node" }
+if ($stageEnvoyHarnessIntoNode) {
+    Write-Host "  Staging Oasis runtime..."
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $oasisOutput = @(& $nodeExe (Join-Path $Root "scripts\lib\oasis-runtime.mjs") stage $envoyHarnessDir $Dest 2>&1)
+    $oasisExit = $LASTEXITCODE
+    $ErrorActionPreference = $prevEap
+    foreach ($line in $oasisOutput) { Write-Host "$line" }
+    if ($oasisExit -ne 0) {
+        Write-Error "could not stage the Oasis runtime"
+    }
+}
+Write-Host "  End-to-end import check..."
 $harnessProbeMods = ""
 if ($stageEnvoyHarnessIntoNode) {
     $harnessProbeMods = @"

@@ -682,6 +682,7 @@ export const zh = mergeMessages(en, {
       updateProgressInstall: "正在安装…应用将重新启动。",
       updateError: "无法检查或安装更新：{reason}",
       updateUnavailable: "仅桌面应用支持更新。",
+      updateNoPackage: "最新版本暂无适用于这台电脑的更新。",
       homeProfileTitle: "主页配置",
       homeAttached: "此窗口正在使用本机上另一个应用的主节点。",
       homeSupervised: "此应用正在运行该配置对应的主节点。",

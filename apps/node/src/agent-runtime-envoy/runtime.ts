@@ -94,6 +94,7 @@ import {
   InMemorySession,
   ToolRegistry,
   installToolPermissionAskHook,
+  registerSkillTools,
   type AskHandler,
   type AskForApproval,
   type ModelAdapter,
@@ -129,6 +130,7 @@ import {
 import { buildEhSubagentFactory } from "./eh-subagent-child-allow.js";
 import { installEhSubagentTaskGuard } from "./eh-subagent-task-guard.js";
 import { stripMeshHarnessAutoTools } from "./eh-tool-surface.js";
+import { registerCodingOasisTools } from "../harness-oasis-bridge.js";
 
 /** Options for `createRealEnvoyHarnessRuntime`. */
 export interface CreateRealEnvoyHarnessRuntimeOptions {
@@ -866,6 +868,10 @@ export function createRealEnvoyHarnessRuntime(
               tools.register(t);
             }
           }
+        }
+        if (params.subagentAccountKey !== "__ext_agent__:bridge") {
+          registerCodingOasisTools(tools);
+          if (params.skills !== undefined) registerSkillTools(tools, params.skills);
         }
         const hooks = new HookRegistry();
         installToolPermissionAskHook(hooks, {

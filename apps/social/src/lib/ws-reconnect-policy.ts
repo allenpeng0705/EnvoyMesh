@@ -7,6 +7,20 @@ export const WS_HYDRATION_HOLD_MS = 10_000;
 /** After this offline, Tauri re-arms wait/restart recovery (post first connect). */
 export const TAURI_RECOVERY_AFTER_MS = 45_000;
 
+let updateHold = false;
+
+/**
+ * While a desktop update installs, the node is stopped on purpose: keep the
+ * shell on screen and do not try to bring the node back.
+ */
+export function holdShellForUpdate(hold: boolean): void {
+  updateHold = hold;
+}
+
+export function isShellHeldForUpdate(): boolean {
+  return updateHold;
+}
+
 /**
  * Full-screen "Connecting to EnvoyMesh" vs in-app reconnect banner.
  *
@@ -19,7 +33,7 @@ export function shouldShowFullConnectingSplash(opts: {
   offlineMs: number;
   graceMs?: number;
 }): boolean {
-  if (opts.isConnected) return false;
+  if (opts.isConnected || updateHold) return false;
   if (!opts.hadConnected) return true;
   return opts.offlineMs >= (opts.graceMs ?? WS_OFFLINE_GRACE_MS);
 }
@@ -31,7 +45,7 @@ export function shouldShowReconnectGraceBanner(opts: {
   offlineMs: number;
   graceMs?: number;
 }): boolean {
-  if (opts.isConnected || !opts.hadConnected) return false;
+  if (opts.isConnected || !opts.hadConnected || updateHold) return false;
   return opts.offlineMs < (opts.graceMs ?? WS_OFFLINE_GRACE_MS);
 }
 
@@ -59,7 +73,7 @@ export function tauriRecoveryDueInMs(opts: {
   nowMs?: number;
   afterMs?: number;
 }): number | null {
-  if (!opts.tauriShell || opts.isConnected || !opts.hadConnected) return null;
+  if (!opts.tauriShell || opts.isConnected || !opts.hadConnected || updateHold) return null;
   if (opts.alreadyAttempted || opts.offlineSince == null) return null;
   const after = opts.afterMs ?? TAURI_RECOVERY_AFTER_MS;
   const elapsed = (opts.nowMs ?? Date.now()) - opts.offlineSince;

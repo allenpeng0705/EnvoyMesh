@@ -27,7 +27,7 @@ DEST="$ROOT/apps/tauri/src-tauri/resources/openclaw"
 # EnvoyMesh agent allowlist: envoymesh channel + agent utils + web search.
 # Excludes OpenClaw Diff UI and all third-party chat/IM channels — Social is
 # the chat surface; users can install those later via Skill Manager.
-_OPENCLAW_DEFAULT_ALLOWLIST="envoymesh device-pair webhooks policy browser file-transfer openshell memory-wiki active-memory llm-task canvas duckduckgo brave exa firecrawl google xai moonshot minimax ollama perplexity searxng tavily"
+_OPENCLAW_DEFAULT_ALLOWLIST="envoymesh device-pair webhooks policy file-transfer openshell memory-wiki active-memory llm-task canvas duckduckgo brave exa firecrawl google xai moonshot minimax ollama perplexity searxng tavily"
 
 # Resolve extension filter: "all" = keep everything; empty/"default" = allowlist;
 # otherwise treat as a space-separated list of extensions to keep.
@@ -405,6 +405,10 @@ if [ "$_try_reuse" = "1" ]; then
         fi
       done
     fi
+    for oc_root in "$DEST" "$DEST/node_modules/openclaw"; do
+      rm -rf "$oc_root/dist/extensions/browser" "$oc_root/dist-runtime/extensions/browser" "$oc_root/extensions/browser"
+    done
+    echo "  Removed OpenClaw Chromium browser plugin (Oasis is the EnvoyAI browser)"
 
     # Scrub dev-only tooling (typescript/vite/esbuild/etc.) — verified
     # unused by dist/*.js. Idempotent; safe on every reuse.
@@ -500,7 +504,7 @@ stage_from_source() {
     cd "$SOURCE"
     if ! command -v pnpm >/dev/null 2>&1; then
       echo "  Installing pnpm..."
-      npm install -g pnpm@9 2>/dev/null || corepack enable 2>/dev/null || true
+      npm install -g pnpm@10 2>/dev/null || corepack enable 2>/dev/null || true
     fi
     CI=true pnpm install --no-frozen-lockfile 2>&1 | tail -8
     CI=true pnpm exec tsx scripts/generate-bundled-channel-config-metadata.ts 2>&1 | tail -3 || true
@@ -721,6 +725,12 @@ with open(p, 'w') as f: json.dump(d, f, indent=2); f.write('\n')
   else
     echo "  Keeping all OpenClaw extensions (OPENCLAW_EXTENSIONS=all)"
   fi
+
+  # EnvoyAI browses with Oasis. Never ship the Chromium browser plugin.
+  for oc_root in "$DEST" "$DEST/node_modules/openclaw"; do
+    rm -rf "$oc_root/dist/extensions/browser" "$oc_root/dist-runtime/extensions/browser" "$oc_root/extensions/browser"
+  done
+  echo "  Removed OpenClaw Chromium browser plugin (Oasis is the EnvoyAI browser)"
 
   # Scrub dev-only tooling (typescript/vite/esbuild/etc.) — verified
   # unused by dist/*.js. Idempotent; safe on every stage.

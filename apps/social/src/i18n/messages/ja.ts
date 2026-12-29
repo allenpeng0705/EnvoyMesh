@@ -472,6 +472,7 @@ export const ja = mergeMessages(
       updateProgressInstall: "インストール中…アプリが再起動します。",
       updateError: "アップデートの確認またはインストールに失敗しました: {reason}",
       updateUnavailable: "アップデートはデスクトップアプリでのみ利用できます。",
+      updateNoPackage: "最新リリースには、このコンピューター向けのアップデートがまだありません。",
     },
   },
   chat: jaChatMessages,

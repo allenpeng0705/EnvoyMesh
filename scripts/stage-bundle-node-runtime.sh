@@ -142,6 +142,9 @@ copy_envoy_harness_pkg() {
   mkdir -p "$dest_pkg"
   cp "$src_pkg/package.json" "$dest_pkg/"
   cp -R "$src_pkg/dist" "$dest_pkg/"
+  if [ -d "$src_pkg/skills" ]; then
+    cp -R "$src_pkg/skills" "$dest_pkg/"
+  fi
 }
 
 if [ "$STAGE_ENVOY_HARNESS_INTO_NODE" = "1" ]; then
@@ -154,6 +157,7 @@ if [ "$STAGE_ENVOY_HARNESS_INTO_NODE" = "1" ]; then
       exit 1
     fi
   done
+  ENVOY_HARNESS_DIR="$(node "$ROOT/scripts/lib/resolve-harness-pin.mjs" "$ENVOY_HARNESS_DIR" --ensure-built)"
   copy_envoy_harness_pkg "envoy-process"
   copy_envoy_harness_pkg "envoy-harness"
   copy_envoy_harness_pkg "envoy-harness-adapter"
@@ -384,8 +388,8 @@ case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) SHARP_OS=win32 ;;
   *) SHARP_OS=linux ;;
 esac
-case "$(uname -m)" in
-  arm64|aarch64) SHARP_CPU=arm64 ;;
+case "$(node -p process.arch)" in
+  arm64) SHARP_CPU=arm64 ;;
   *) SHARP_CPU=x64 ;;
 esac
 # sharp@0.35: libvips is a sibling optionalDep on darwin/linux; on win32 it is
@@ -602,8 +606,12 @@ fi
 # Failures here are converted from runtime crashes (which only surface
 # after the user installs the bundle) into build-time errors with a
 # clear list of what's missing.
-echo "  End-to-end import check..."
 NODE_BIN="${ENVOYMESH_NODE_EXE:-node}"
+if [ "$STAGE_ENVOY_HARNESS_INTO_NODE" = "1" ]; then
+  echo "  Staging Oasis runtime..."
+  "$NODE_BIN" "$ROOT/scripts/lib/oasis-runtime.mjs" stage "$ENVOY_HARNESS_DIR" "$DEST"
+fi
+echo "  End-to-end import check..."
 # Build the probe script. When envoy-harness is wired in, include it in the
 # critical import list so a missing package fails the build instead of the
 # user's first launch.

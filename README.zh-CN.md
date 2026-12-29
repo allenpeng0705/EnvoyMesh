@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" />
-  <img src="https://img.shields.io/badge/node-%3E%3D22.13.0-green.svg" alt="Node.js" />
+  <img src="https://img.shields.io/badge/node-%3E%3D22.19.0-green.svg" alt="Node.js" />
   <img src="https://img.shields.io/badge/typescript-6.0-blue.svg" alt="TypeScript" />
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows%20%7C%20iOS%20%7C%20Android-lightgrey.svg" alt="Platforms" />
 </p>

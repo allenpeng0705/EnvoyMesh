@@ -1,6 +1,6 @@
 const MIN_NODE_MAJOR = 22;
 const MIN_NODE_MINOR = 5;
-const RECOMMENDED_NODE_MINOR = 13;
+const RECOMMENDED_NODE_MINOR = 19;
 
 function parseNodeVersion(version: string): [number, number, number] {
   const [major = 0, minor = 0, patch = 0] = version.split(".").map((part) => Number(part));
@@ -31,6 +31,6 @@ if (!isNodeVersionAtLeast(current, MIN_NODE_MAJOR, MIN_NODE_MINOR)) {
 
 if (!isNodeVersionAtLeast(current, MIN_NODE_MAJOR, RECOMMENDED_NODE_MINOR)) {
   console.warn(
-    `[node] Node ${MIN_NODE_MAJOR}.${RECOMMENDED_NODE_MINOR}+ is recommended (you have v${process.versions.node}). Older 22.x may require NODE_OPTIONS=--experimental-sqlite.`,
+    `[node] Node ${MIN_NODE_MAJOR}.${RECOMMENDED_NODE_MINOR}+ is recommended (you have v${process.versions.node}). Older 22.x may require NODE_OPTIONS=--experimental-sqlite and cannot run Coding or browsing.`,
   );
 }

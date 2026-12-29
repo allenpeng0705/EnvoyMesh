@@ -83,7 +83,16 @@ fi
 # ---- Clone source if missing ----
 echo "[2/4] Cloning OpenClaw source..."
 if [ ! -d "$SOURCE_DIR" ]; then
-  if ! git clone --depth 1 "$OPENCLAW_REPO" "$SOURCE_DIR" 2>/dev/null; then
+  # Fresh clones use the tested commit; newer upstream needs a newer Node.
+  OPENCLAW_PIN="$(tr -d '[:space:]' < "$(dirname "$0")/openclaw.pin")"
+  mkdir -p "$SOURCE_DIR"
+  if ! {
+    git -C "$SOURCE_DIR" init -q &&
+    git -C "$SOURCE_DIR" remote add origin "$OPENCLAW_REPO" &&
+    git -C "$SOURCE_DIR" fetch -q --depth 1 origin "$OPENCLAW_PIN" &&
+    git -C "$SOURCE_DIR" checkout -q --detach FETCH_HEAD
+  } 2>/dev/null; then
+    rm -rf "$SOURCE_DIR"
     echo "  ✗ Could not clone $OPENCLAW_REPO"
     echo ""
     echo "  Try:"
@@ -91,7 +100,7 @@ if [ ! -d "$SOURCE_DIR" ]; then
     echo "    ./scripts/install-openclaw.sh --local /path/to/openclaw"
     exit 1
   fi
-  echo "  ✓ Cloned to $SOURCE_DIR"
+  echo "  ✓ Cloned ${OPENCLAW_PIN} to $SOURCE_DIR"
 else
   echo "  ✓ $SOURCE_DIR already exists"
 fi

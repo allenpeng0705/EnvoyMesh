@@ -717,6 +717,7 @@ export const en = {
       updateProgressInstall: "Installing… the app will relaunch.",
       updateError: "Could not check or install updates: {reason}",
       updateUnavailable: "Updates are only available in the desktop app.",
+      updateNoPackage: "The latest release has no update for this computer yet.",
       homeProfileTitle: "Home profile",
       homeAttached: "This window is using another app’s home node on this computer.",
       homeSupervised: "This app is running the home node for this profile.",

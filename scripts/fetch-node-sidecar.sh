@@ -13,9 +13,15 @@ mkdir -p "$DEST"
 # Reuse an already-staged sidecar to avoid re-downloading on every build
 # (and to allow offline rebuilds). Override with FETCH_NODE_SIDECAR=1.
 if [ -x "$DEST/node" ] && [ "${FETCH_NODE_SIDECAR:-0}" != "1" ]; then
-  echo "[fetch-node-sidecar] Reusing staged sidecar: $DEST/node ($("$DEST/node" --version))"
-  echo "[fetch-node-sidecar] Set FETCH_NODE_SIDECAR=1 to force a fresh download."
-  exit 0
+  STAGED_VERSION="$("$DEST/node" --version 2>/dev/null || true)"
+  STAGED_ARCH="$("$DEST/node" -p process.arch 2>/dev/null || true)"
+  if [ "$STAGED_ARCH" = "$(node -p process.arch)" ] &&
+    node "$ROOT/scripts/resolve-node-sidecar-version.mjs" --check "$STAGED_VERSION" 2>/dev/null; then
+    echo "[fetch-node-sidecar] Reusing staged sidecar: $DEST/node ($STAGED_VERSION)"
+    echo "[fetch-node-sidecar] Set FETCH_NODE_SIDECAR=1 to force a fresh download."
+    exit 0
+  fi
+  echo "[fetch-node-sidecar] Staged sidecar ($STAGED_VERSION $STAGED_ARCH) is unusable — downloading a new one."
 fi
 
 if [ -n "${1:-}" ]; then
@@ -27,10 +33,10 @@ else
 fi
 
 OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
-ARCH="$(uname -m)"
+# Match the host Node so the sidecar agrees with the installed native modules.
+ARCH="$(node -p process.arch)"
 case "$ARCH" in
-  x86_64|amd64) ARCH="x64" ;;
-  arm64|aarch64) ARCH="arm64" ;;
+  x64|arm64) ;;
   *) echo "Unsupported arch: $ARCH" >&2; exit 1 ;;
 esac
 case "$OS" in

@@ -472,6 +472,7 @@ export const ko = mergeMessages(
       updateProgressInstall: "설치 중… 앱이 다시 시작됩니다.",
       updateError: "업데이트를 확인하거나 설치할 수 없습니다: {reason}",
       updateUnavailable: "업데이트는 데스크톱 앱에서만 사용할 수 있습니다.",
+      updateNoPackage: "최신 릴리스에는 이 컴퓨터용 업데이트가 아직 없습니다.",
     },
   },
   chat: koChatMessages,

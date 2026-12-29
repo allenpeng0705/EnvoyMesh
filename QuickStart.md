@@ -30,7 +30,7 @@ Requirements narrative: [docs/UserStory.md](docs/UserStory.md). Scenario backlog
 ## Requirements
 
 - macOS, Linux, or Windows with a recent terminal.
-- Node.js **22.13+** required (matches the repo's `engines.node` pin in `package.json`).
+- Node.js **22.19+** required (matches the repo's `engines.node` pin in `package.json`).
 - npm (included with Node.js) and **pnpm** (setup installs pnpm if missing).
 - **Sibling repo [envoy-harness](https://github.com/allenpeng0705/envoy-harness)** — coding-agent runtime. `setup` clones it next to EnvoyMesh when missing.
 

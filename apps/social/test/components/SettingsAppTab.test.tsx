@@ -106,6 +106,28 @@ beforeEach(() => {
 
 afterEach(() => cleanup());
 
+describe("SettingsAppTab updates", () => {
+  const internals = window as Window & { __TAURI_INTERNALS__?: unknown };
+
+  beforeEach(() => {
+    internals.__TAURI_INTERNALS__ = { invoke: async () => null };
+  });
+
+  afterEach(() => {
+    delete internals.__TAURI_INTERNALS__;
+  });
+
+  it("says so when the latest release has no update for this computer", async () => {
+    const { check } = await import("@tauri-apps/plugin-updater");
+    vi.mocked(check).mockRejectedValueOnce(
+      'None of the fallback platforms `["darwin-x86_64"]` were found in the response `platforms` object',
+    );
+    renderAppTab();
+    fireEvent.click(await screen.findByRole("button", { name: "Check for updates" }));
+    expect(await screen.findByText("The latest release has no update for this computer yet.")).toBeDefined();
+  });
+});
+
 describe("SettingsAppTab (Language / Appearance / Authorized Devices / Activity)", () => {
   it("renders all four sections", async () => {
     renderAppTab();

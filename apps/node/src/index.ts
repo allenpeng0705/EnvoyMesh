@@ -1,5 +1,6 @@
 import "./ensure-node-version.js";
 import "./dom-event-polyfill.js";
+import { initHarnessOasisEnv } from "./mesh-oasis-tools.js";
 import { ensureProcessPathHasExtAgentBins } from "@envoymesh/harness";
 // Tauri / non-login shells often omit ~/.npm-global/bin — Ext Agent CLIs
 // (codex, claude, …) live there after `npm i -g`. Augment before any probe.
@@ -512,6 +513,7 @@ if (damaged) {
 const productState = resolveProductStateDirFor(args.profileDir, resolveAppName());
 const productDir = productState.dir;
 console.log(describeProductStateDir(productState));
+initHarnessOasisEnv({ stateDir: productDir });
 
 let profile: Awaited<ReturnType<typeof loadOrCreateNodeProfile>>;
 try {

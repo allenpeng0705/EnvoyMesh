@@ -19,6 +19,7 @@ describe("openclaw-gateway-config web search", () => {
     expect(section).toEqual({
       tools: {
         profile: "full",
+        deny: ["browser"],
         web: { search: { enabled: true, provider: "tavily" } },
       },
       plugins: {
@@ -31,6 +32,7 @@ describe("openclaw-gateway-config web search", () => {
           },
         },
       },
+      browser: { enabled: false },
     });
   });
 
@@ -41,12 +43,14 @@ describe("openclaw-gateway-config web search", () => {
     });
     expect(section.tools).toEqual({
       profile: "full",
+      deny: ["browser"],
       web: { search: { enabled: true, provider: "duckduckgo" } },
     });
     expect(section.plugins).toEqual({
       allow: ["envoymesh"],
       entries: { envoymesh: { enabled: true } },
     });
+    expect(section.browser).toEqual({ enabled: false });
   });
 
   it("resolveActiveWebSearchProvider reports tavily when configured", () => {
@@ -64,12 +68,14 @@ describe("openclaw-gateway-config web search", () => {
     expect(section).toEqual({
       tools: {
         profile: "full",
+        deny: ["browser"],
         web: { search: { enabled: true, provider: "duckduckgo" } },
       },
       plugins: {
         allow: ["envoymesh"],
         entries: { envoymesh: { enabled: true } },
       },
+      browser: { enabled: false },
     });
   });
 
@@ -81,12 +87,14 @@ describe("openclaw-gateway-config web search", () => {
     expect(section).toEqual({
       tools: {
         profile: "full",
+        deny: ["browser"],
         web: { search: { enabled: false } },
       },
       plugins: {
         allow: ["envoymesh"],
         entries: { envoymesh: { enabled: true } },
       },
+      browser: { enabled: false },
     });
   });
 

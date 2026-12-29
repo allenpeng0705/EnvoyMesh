@@ -121,7 +121,11 @@ export function isOpenClawEnvoymeshWebhookReady(httpStatus: number): boolean {
 export function buildOpenClawGatewayAgentSection(params: {
   webSearchEnabled: boolean;
   skillApiKeys?: Record<string, string>;
-}): { tools: Record<string, unknown>; plugins: Record<string, unknown> } {
+}): {
+  tools: Record<string, unknown>;
+  plugins: Record<string, unknown>;
+  browser: { enabled: false };
+} {
   const pluginAllow = new Set<string>(["envoymesh"]);
   const pluginEntries: Record<string, unknown> = {
     envoymesh: { enabled: true },
@@ -152,12 +156,15 @@ export function buildOpenClawGatewayAgentSection(params: {
     tools: {
       // "coding" profile includes web_search/web_fetch; "full" allows everything.
       profile: "full",
+      deny: ["browser"],
       web: { search: webSearch },
     },
     plugins: {
       allow: [...pluginAllow],
       entries: pluginEntries,
     },
+    // EnvoyAI browses through mesh.browser / Oasis, not Chromium.
+    browser: { enabled: false },
   };
 }
 
@@ -170,6 +177,7 @@ export function buildOpenClawGatewayWebSearchSection(params: {
   return {
     tools: section.tools,
     plugins: section.plugins,
+    browser: section.browser,
   };
 }
 

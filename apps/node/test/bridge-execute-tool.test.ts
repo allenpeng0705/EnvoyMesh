@@ -47,6 +47,20 @@ describe("bridge execute-tool (ADB-E)", () => {
       expect(json.ok).toBe(true);
       expect(json.result.ok).toBe(true);
       expect(executeTool).toHaveBeenCalledWith("mesh.library_list", {});
+
+      executeTool.mockResolvedValueOnce({
+        ok: false,
+        error: "open requires url",
+        toolName: "mesh.browser",
+        correlationId: "c2",
+        latencyMs: 1,
+      } as any);
+      const failed = await fetch(`http://127.0.0.1:${port}/bridge/execute-tool`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer secret" },
+        body: JSON.stringify({ toolName: "mesh.browser", params: {} }),
+      });
+      expect(await failed.json()).toMatchObject({ ok: false, reason: "open requires url", error: "open requires url" });
     } finally {
       await bridge.stop();
     }

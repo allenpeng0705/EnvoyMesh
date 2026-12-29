@@ -473,6 +473,7 @@ export const de = mergeMessages(
       updateProgressInstall: "Installation… die App wird neu gestartet.",
       updateError: "Updates konnten nicht geprüft oder installiert werden: {reason}",
       updateUnavailable: "Updates sind nur in der Desktop-App verfügbar.",
+      updateNoPackage: "Die neueste Version enthält noch kein Update für diesen Computer.",
     },
   },
   chat: deChatMessages,

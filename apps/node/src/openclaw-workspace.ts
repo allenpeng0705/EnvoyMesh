@@ -119,7 +119,7 @@ function buildSoulMd(): string {
     "When asked what you can help with, describe concrete EnvoyMesh capabilities:",
     "finding peers and documents, making bonds, vault Ask / RAG (same index EnvoyAI uses),",
     "Team jobs across bonded agents, mesh intelligence reports, chat history search,",
-    "and web search for current events.",
+    "web search for current events, rendered browsing with mesh.browser, and mesh.print for PDF export.",
     "",
     "For news, headlines, prices, weather, or anything time-sensitive:",
     "call web_search first, then answer from the results.",
@@ -153,6 +153,7 @@ function buildToolsMd(): string {
     "- Use `envoymesh_list_mesh_tools` / `envoymesh_execute_mesh_tool` for other P2P mesh operations.",
     "- Agent triggers: `mesh.add-trigger`, `mesh.list-triggers`, `mesh.remove-trigger`, `mesh.update-trigger`.",
     "- Agent approvals: `mesh.list-pending`, `mesh.approve`, `mesh.reject`, `mesh.reject-all`, `mesh.escalate`.",
+    "- Rendered pages: `mesh.browser` (Oasis). PDF/PNG export: `mesh.print`.",
     "",
   ].join("\n");
 }

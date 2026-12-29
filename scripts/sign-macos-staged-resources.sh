@@ -42,6 +42,7 @@ codesign_macos_unlock_keychain
 candidate_paths() {
   find "$RESOURCES" -depth -type f \( \
     -name '*.node' -o -name '*.dylib' -o -name 'spawn-helper' \
+    -o -path '*/@oasiswww/*/oasis-*' \
     -o -path '*/bin/fd' -o -path '*/bin/rg' \
   \) 2>/dev/null
 }

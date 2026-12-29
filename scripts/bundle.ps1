@@ -160,6 +160,11 @@ try {
     Write-Fail "Node.js not found. Install Node 22+ first: https://nodejs.org"
     exit 1
 }
+$Arch = (node -p "process.arch")
+if ($Arch -ne "x64" -and $Arch -ne "arm64") {
+    Write-Fail "Unsupported architecture: $Arch"
+    exit 1
+}
 $nodeMajor = [int](node -p "process.versions.node.split('.')[0]")
 if ($nodeMajor -lt 22) {
     Write-Warn "Node $nodeMajor detected - Node 22+ recommended"
@@ -357,6 +362,12 @@ export * from "../src/cli/run-main.ts";
 Write-Step "5/8  Building EnvoyMesh node..."
 
 if (-not (Test-Path "apps/node/dist/src/index.js")) {
+    # envoy-harness imports these EnvoyMesh packages, so they must exist first.
+    $preBuildExit = Invoke-ExternalQuiet npx tsc -b packages/identity packages/agent-adapter
+    if ($preBuildExit -ne 0) {
+        Write-Fail "could not build packages/identity and packages/agent-adapter (exit $preBuildExit)"
+        exit 1
+    }
     if ($SkipTypecheck) {
         $nodeBuildExit = Invoke-ExternalQuiet npm run node:build
         if ($nodeBuildExit -ne 0) {
@@ -423,10 +434,62 @@ New-Item -ItemType Directory -Force -Path (Join-Path $BundleDir "node")      | O
 New-Item -ItemType Directory -Force -Path (Join-Path $BundleDir "openclaw")  | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $BundleDir "social")    | Out-Null
 
+# Node sidecar
+if ($NoBundledNode) {
+    Write-Warn "-NoBundledNode set - target machine must have Node 22.19+"
+} else {
+    Write-Info "Fetching Node.js sidecar..."
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $nodeVersion = "$(& node (Join-Path $PSScriptRoot "resolve-node-sidecar-version.mjs") --prefer-host)".Trim()
+    $nodeVersionExit = $LASTEXITCODE
+    $ErrorActionPreference = $prevEap
+    if ($nodeVersionExit -ne 0 -or -not $nodeVersion) {
+        Write-Fail "Could not resolve a Node.js sidecar version"
+        exit 1
+    }
+    $nodeArchive = "node-v${nodeVersion}-${Platform}-${Arch}.zip"
+    $nodeUrl = "https://nodejs.org/dist/v${nodeVersion}/${nodeArchive}"
+    $nodeTmp = Join-Path ([System.IO.Path]::GetTempPath()) ("node-sidecar-" + [System.Guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Force -Path $nodeTmp | Out-Null
+    try {
+        $zipPath = Join-Path $nodeTmp $nodeArchive
+        try {
+            Invoke-WebRequest -UseBasicParsing -Uri $nodeUrl -OutFile $zipPath -ErrorAction Stop
+            Expand-Archive -Path $zipPath -DestinationPath $nodeTmp -Force
+        } catch {
+            Write-Warn "Failed to fetch $nodeUrl - bundle will use system node on the target."
+        }
+        $exeName = if ($Arch -eq "x64") { "node.exe" } else { "node.exe" } # both archs use node.exe on win
+        $srcNode = Join-Path $nodeTmp "node-v${nodeVersion}-${Platform}-${Arch}\$exeName"
+        if (Test-Path $srcNode) {
+            Copy-Item -Force $srcNode (Join-Path $BundleDir "bin\node.exe")
+            Write-Ok "Bundled node: $((Get-Item (Join-Path $BundleDir 'bin\node.exe')).VersionInfo.FileVersion) at bin\node.exe"
+        } else {
+            Write-Warn "node.exe not found after expanding $nodeArchive - target must have Node on PATH."
+        }
+    } finally {
+        Remove-Item -Recurse -Force $nodeTmp -ErrorAction SilentlyContinue
+    }
+}
+
+
 # EnvoyMesh node (dist + workspace packages + production npm deps)
 Write-Info "Staging EnvoyMesh node runtime..."
 $nodeDest = Join-Path $BundleDir "node"
-& (Join-Path $RepoRoot "scripts/stage-bundle-node-runtime.ps1") -Dest $nodeDest
+$bundledNode = Join-Path $BundleDir "bin\node.exe"
+$prevNodeExe = $env:ENVOYMESH_NODE_EXE
+if (Test-Path $bundledNode) { $env:ENVOYMESH_NODE_EXE = $bundledNode }
+try {
+    & (Join-Path $RepoRoot "scripts/stage-bundle-node-runtime.ps1") -Dest $nodeDest
+    $stageNodeExit = $LASTEXITCODE
+} finally {
+    $env:ENVOYMESH_NODE_EXE = $prevNodeExe
+}
+if ($stageNodeExit -ne 0) {
+    Write-Fail "stage-bundle-node-runtime.ps1 failed (exit $stageNodeExit)"
+    exit 1
+}
 
 # OpenClaw
 Write-Info "Copying OpenClaw..."
@@ -485,6 +548,18 @@ if ((Test-Path "packages/openclaw/openclaw.mjs") -or (Test-Path "packages/opencl
     } else {
         Write-Fail "No OpenClaw source or binary found"
         exit 1
+    }
+}
+# EnvoyAI browses with Oasis. Never ship the Chromium browser plugin.
+$bundledOpenClaw = Join-Path $BundleDir "openclaw"
+foreach ($ocRoot in @($bundledOpenClaw, (Join-Path $bundledOpenClaw "node_modules\openclaw"))) {
+    $rootItem = Get-Item -LiteralPath $ocRoot -Force -ErrorAction SilentlyContinue
+    if (-not $rootItem -or ($rootItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+    foreach ($extDir in @("extensions", "dist\extensions", "dist-runtime\extensions")) {
+        $topItem = Get-Item -LiteralPath (Join-Path $ocRoot ($extDir.Split("\")[0])) -Force -ErrorAction SilentlyContinue
+        if (-not $topItem -or ($topItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+        $browserDir = Join-Path $ocRoot "$extDir\browser"
+        if (Test-Path -LiteralPath $browserDir) { Remove-Item -LiteralPath $browserDir -Recurse -Force }
     }
 }
 
@@ -618,38 +693,6 @@ $env:ENVOYMESH_PROFILE = "$PWD\var\profile"
 Set-Content -Path (Join-Path $BundleDir "README.md") -Value $readme -Encoding UTF8
 Set-Content -Path (Join-Path $BundleDir "VERSION") -Value $Version -Encoding UTF8
 Write-Ok "Staged at $BundleDir"
-
-# Node sidecar
-if ($NoBundledNode) {
-    Write-Warn "-NoBundledNode set - target machine must have Node 22+"
-} else {
-    Write-Info "Fetching Node.js sidecar..."
-    $nodeVersion = (node -p "process.versions.node")
-    $nodeArchive = "node-v${nodeVersion}-${Platform}-${Arch}.zip"
-    $nodeUrl = "https://nodejs.org/dist/v${nodeVersion}/${nodeArchive}"
-    $nodeTmp = Join-Path ([System.IO.Path]::GetTempPath()) ("node-sidecar-" + [System.Guid]::NewGuid().ToString("N"))
-    New-Item -ItemType Directory -Force -Path $nodeTmp | Out-Null
-    try {
-        $zipPath = Join-Path $nodeTmp $nodeArchive
-        try {
-            Invoke-WebRequest -UseBasicParsing -Uri $nodeUrl -OutFile $zipPath -ErrorAction Stop
-        } catch {
-            Write-Warn "Failed to fetch $nodeUrl - bundle will use system node on the target."
-            return
-        }
-        Expand-Archive -Path $zipPath -DestinationPath $nodeTmp -Force
-        $exeName = if ($Arch -eq "x64") { "node.exe" } else { "node.exe" } # both archs use node.exe on win
-        $srcNode = Join-Path $nodeTmp "node-v${nodeVersion}-${Platform}-${Arch}\$exeName"
-        if (Test-Path $srcNode) {
-            Copy-Item -Force $srcNode (Join-Path $BundleDir "bin\node.exe")
-            Write-Ok "Bundled node: $((Get-Item (Join-Path $BundleDir 'bin\node.exe')).VersionInfo.FileVersion) at bin\node.exe"
-        } else {
-            Write-Warn "node.exe not found after expanding $nodeArchive - target must have Node on PATH."
-        }
-    } finally {
-        Remove-Item -Recurse -Force $nodeTmp -ErrorAction SilentlyContinue
-    }
-}
 
 Write-Host ""
 

@@ -98,10 +98,11 @@ case "$(uname -s)" in
      exit 1 ;;
 esac
 
-case "$(uname -m)" in
-  x86_64|amd64) ARCH="x64" ;;
+ARCH="$(node -p process.arch 2>/dev/null || uname -m)"
+case "$ARCH" in
+  x64|x86_64|amd64) ARCH="x64" ;;
   arm64|aarch64) ARCH="arm64" ;;
-  *) echo "Unsupported arch: $(uname -m)" >&2; exit 1 ;;
+  *) echo "Unsupported arch: $ARCH" >&2; exit 1 ;;
 esac
 
 # ---- header ---------------------------------------------------------------
@@ -251,6 +252,8 @@ echo ""
 
 echo "[5/8] Building EnvoyMesh node..."
 if [ ! -d "apps/node/dist" ] || [ ! -f "apps/node/dist/src/index.js" ]; then
+  # envoy-harness imports these EnvoyMesh packages, so they must exist first.
+  npx tsc -b packages/identity packages/agent-adapter
   if [ "$SKIP_TYPECHECK" = "1" ]; then
     npm run node:build 2>&1 | tail -10 || { echo "  ✗ EnvoyMesh node build failed" >&2; exit 1; }
   else
@@ -286,9 +289,45 @@ mkdir -p "$BUNDLE_DIR/node"
 mkdir -p "$BUNDLE_DIR/openclaw"
 mkdir -p "$BUNDLE_DIR/social"
 
+# ---- Node sidecar (unless suppressed) ------------------------------------
+
+if [ "$NO_BUNDLED_NODE" = "1" ]; then
+  echo "  ⚠ --no-bundled-node set — bundle is NOT self-contained."
+  echo "    Target machine must have Node 22.19+ on PATH for the .app to launch."
+  echo "    Re-run without --no-bundled-node to ship a self-contained bundle."
+else
+  echo "  Fetching Node.js sidecar..."
+  NODE_VERSION="$(node "$ROOT/scripts/resolve-node-sidecar-version.mjs" --prefer-host)"
+  case "$PLATFORM" in
+    macos) NODE_PLATFORM="darwin" ;;
+    linux) NODE_PLATFORM="linux" ;;
+  esac
+  NODE_ARCHIVE="node-v${NODE_VERSION}-${NODE_PLATFORM}-${ARCH}.tar.gz"
+  NODE_URL="https://nodejs.org/dist/v${NODE_VERSION}/${NODE_ARCHIVE}"
+
+  NODE_TMP="$(mktemp -d)"
+  trap 'rm -rf "$NODE_TMP"' EXIT
+  if curl -fsSL --max-time 120 "$NODE_URL" -o "$NODE_TMP/$NODE_ARCHIVE" 2>&1 | tail -3; then
+    tar -xzf "$NODE_TMP/$NODE_ARCHIVE" -C "$NODE_TMP"
+    install -m 755 "$NODE_TMP/node-v${NODE_VERSION}-${NODE_PLATFORM}-${ARCH}/bin/node" "$BUNDLE_DIR/bin/node"
+    echo "  ✓ Bundled node: $("$BUNDLE_DIR/bin/node" --version) at $BUNDLE_DIR/bin/node"
+    echo "    Bundle is self-contained — no Node.js install required on the target."
+  else
+    echo "  ✗ Failed to fetch $NODE_URL"
+    echo "    The bundle is NOT self-contained. Re-run with network access,"
+    echo "    or use --no-bundled-node if you know the target has Node 22.19+."
+    rm -rf "$BUNDLE_DIR/bin/node"
+  fi
+fi
+echo ""
+
 # EnvoyMesh node (dist + workspace packages + production npm deps)
 echo "  Staging EnvoyMesh node runtime..."
-bash "$ROOT/scripts/stage-bundle-node-runtime.sh" "$BUNDLE_DIR/node"
+if [ -x "$BUNDLE_DIR/bin/node" ]; then
+  ENVOYMESH_NODE_EXE="$BUNDLE_DIR/bin/node" bash "$ROOT/scripts/stage-bundle-node-runtime.sh" "$BUNDLE_DIR/node"
+else
+  bash "$ROOT/scripts/stage-bundle-node-runtime.sh" "$BUNDLE_DIR/node"
+fi
 
 # OpenClaw — prefer the source tree if it has openclaw.mjs, else the binary
 echo "  Copying OpenClaw..."
@@ -341,6 +380,15 @@ else
     exit 1
   fi
 fi
+# EnvoyAI browses with Oasis. Never ship the Chromium browser plugin.
+for oc_root in "$BUNDLE_DIR/openclaw" "$BUNDLE_DIR/openclaw/node_modules/openclaw"; do
+  # A symlinked self-reference could point back at packages/openclaw.
+  [ -L "$oc_root" ] && continue
+  for ext_dir in extensions dist/extensions dist-runtime/extensions; do
+    [ -L "$oc_root/${ext_dir%%/*}" ] && continue
+    rm -rf "$oc_root/$ext_dir/browser"
+  done
+done
 
 # Social UI
 if [ -d "apps/social/dist" ]; then
@@ -463,38 +511,6 @@ README
 
 echo "$VERSION" > "$BUNDLE_DIR/VERSION"
 echo "  ✓ Staged at $BUNDLE_DIR"
-
-# ---- Node sidecar (unless suppressed) ------------------------------------
-
-if [ "$NO_BUNDLED_NODE" = "1" ]; then
-  echo "  ⚠ --no-bundled-node set — bundle is NOT self-contained."
-  echo "    Target machine must have Node 22+ on PATH for the .app to launch."
-  echo "    Re-run without --no-bundled-node to ship a self-contained bundle."
-else
-  echo "  Fetching Node.js sidecar..."
-  NODE_VERSION="$(node -p "process.versions.node")"
-  case "$PLATFORM" in
-    macos) NODE_PLATFORM="darwin" ;;
-    linux) NODE_PLATFORM="linux" ;;
-  esac
-  NODE_ARCHIVE="node-v${NODE_VERSION}-${NODE_PLATFORM}-${ARCH}.tar.gz"
-  NODE_URL="https://nodejs.org/dist/v${NODE_VERSION}/${NODE_ARCHIVE}"
-
-  NODE_TMP="$(mktemp -d)"
-  trap 'rm -rf "$NODE_TMP"' EXIT
-  if curl -fsSL --max-time 120 "$NODE_URL" -o "$NODE_TMP/$NODE_ARCHIVE" 2>&1 | tail -3; then
-    tar -xzf "$NODE_TMP/$NODE_ARCHIVE" -C "$NODE_TMP"
-    install -m 755 "$NODE_TMP/node-v${NODE_VERSION}-${NODE_PLATFORM}-${ARCH}/bin/node" "$BUNDLE_DIR/bin/node"
-    echo "  ✓ Bundled node: $("$BUNDLE_DIR/bin/node" --version) at $BUNDLE_DIR/bin/node"
-    echo "    Bundle is self-contained — no Node.js install required on the target."
-  else
-    echo "  ✗ Failed to fetch $NODE_URL"
-    echo "    The bundle is NOT self-contained. Re-run with network access,"
-    echo "    or use --no-bundled-node if you know the target has Node 22+."
-    rm -rf "$BUNDLE_DIR/bin/node"
-  fi
-fi
-echo ""
 
 # ---- portable archive ---------------------------------------------------
 

@@ -216,7 +216,10 @@ export function createBridgeClient(
           params,
           auditTag: "mcp-server",
         }),
-        signal: AbortSignal.timeout(TOOL_TIMEOUT_MS),
+        // Oasis browser and print calls get three minutes on the node.
+        signal: AbortSignal.timeout(
+          toolName === "mesh.browser" || toolName === "mesh.print" ? 190_000 : TOOL_TIMEOUT_MS,
+        ),
       });
       if (!resp.ok) throw new Error(`execute-tool HTTP ${resp.status}`);
       const body = (await readJson(resp)) as {

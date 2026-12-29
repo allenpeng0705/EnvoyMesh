@@ -15,6 +15,28 @@ import { promisify } from "node:util"
 
 const execFileAsync = promisify(execFile)
 
+/** Chromium plugin id. EnvoyAI uses Oasis instead. */
+const OMITTED_CHROMIUM_BROWSER_PLUGIN = "browser"
+const OASIS_BROWSER_PLUGIN_MESSAGE =
+  "EnvoyAI browses with Oasis. The Chromium browser plugin is not used."
+
+export function isOmittedChromiumBrowserPlugin(idOrSpec: string): boolean {
+  const value = idOrSpec.trim().toLowerCase().replace(/\\/g, "/").replace(/\/+$/, "")
+  if (value === OMITTED_CHROMIUM_BROWSER_PLUGIN) return true
+  const spec = value.replace(/^(npm|clawhub):/, "")
+  if (/^@openclaw\/browser(-plugin)?(@.+)?$/.test(spec)) return true
+  return /(^|\/)extensions\/browser$/.test(value)
+}
+
+function withoutOmittedBrowserPlugins<T extends { id?: string; name?: string; pluginId?: string }>(
+  plugins: T[],
+): T[] {
+  return plugins.filter((p) => {
+    const id = String(p.id ?? p.pluginId ?? p.name ?? "").trim().toLowerCase()
+    return id !== OMITTED_CHROMIUM_BROWSER_PLUGIN
+  })
+}
+
 // ---------------------------------------------------------------------------
 // Filesystem-based plugin discovery (fallback when CLI is unavailable)
 // ---------------------------------------------------------------------------
@@ -112,6 +134,7 @@ function scanBundledPluginsFromDisk(ocDir: string, workspaceDir?: string): impor
       } catch {
         // no package.json
       }
+      if (manifest.id.trim().toLowerCase() === OMITTED_CHROMIUM_BROWSER_PLUGIN) continue
       seen.set(name, {
         id: manifest.id,
         name: manifest.id,
@@ -267,7 +290,7 @@ export async function listOpenClawExtensionPluginsViaRuntime(
     const data = JSON.parse(stdout)
     // The CLI returns an array of plugin records
     const plugins: any[] = Array.isArray(data) ? data : data?.plugins ?? data?.items ?? []
-    return plugins.map((p: any) => ({
+    return withoutOmittedBrowserPlugins(plugins).map((p: any) => ({
       id: p.id ?? p.name ?? p.pluginId ?? "unknown",
       name: p.name ?? p.manifestName ?? p.id ?? "unknown",
       version: p.version ?? p.packageVersion,
@@ -292,6 +315,7 @@ export async function inspectOpenClawExtensionPluginViaRuntime(
   ctx: OpenClawPluginContext,
   id: string,
 ): Promise<import("@envoymesh/api/core").OpenClawPluginDetail | null> {
+  if (isOmittedChromiumBrowserPlugin(id)) return null
   try {
     const workspaceDir = ctx.resolveOpenClawWorkspaceDir()
     const stdout = await runOpenClawPluginsCommandInWorkspace(
@@ -325,6 +349,9 @@ export async function enableOpenClawExtensionPluginViaRuntime(
   ctx: OpenClawPluginContext,
   id: string,
 ): Promise<{ ok: boolean; message: string }> {
+  if (isOmittedChromiumBrowserPlugin(id)) {
+    return { ok: false, message: OASIS_BROWSER_PLUGIN_MESSAGE }
+  }
   try {
     const workspaceDir = ctx.resolveOpenClawWorkspaceDir()
     await runOpenClawPluginsCommandInWorkspace(
@@ -366,6 +393,9 @@ export async function installOpenClawExtensionPluginViaRuntime(
   ctx: OpenClawPluginContext,
   spec: string,
 ): Promise<{ ok: boolean; message: string }> {
+  if (isOmittedChromiumBrowserPlugin(spec)) {
+    return { ok: false, message: OASIS_BROWSER_PLUGIN_MESSAGE }
+  }
   try {
     const workspaceDir = ctx.resolveOpenClawWorkspaceDir()
     await runOpenClawPluginsCommandInWorkspace(
@@ -408,6 +438,9 @@ export async function updateOpenClawExtensionPluginViaRuntime(
   ctx: OpenClawPluginContext,
   id: string,
 ): Promise<{ ok: boolean; message: string }> {
+  if (isOmittedChromiumBrowserPlugin(id)) {
+    return { ok: false, message: OASIS_BROWSER_PLUGIN_MESSAGE }
+  }
   try {
     const workspaceDir = ctx.resolveOpenClawWorkspaceDir()
     await runOpenClawPluginsCommandInWorkspace(

@@ -50,6 +50,13 @@ require_file "$RES/openclaw/dist/config/config.js" "OpenClaw config module"
 require_file "$RES/openclaw/extensions/envoymesh/index.js" "EnvoyMesh channel extension (compiled)"
 require_file "$RES/openclaw/dist/extensions/envoymesh/index.js" "EnvoyMesh channel extension (in dist/extensions/ — plugin discovery root)"
 require_file "$RES/openclaw/dist/extensions/envoymesh/openclaw.plugin.json" "EnvoyMesh plugin manifest (in dist/extensions/)"
+for oc_root in "$RES/openclaw" "$RES/openclaw/node_modules/openclaw"; do
+  for ext_dir in extensions dist/extensions dist-runtime/extensions; do
+    if [ -d "$oc_root/$ext_dir/browser" ]; then
+      fail "OpenClaw Chromium browser plugin is still staged at $oc_root/$ext_dir/browser — EnvoyAI uses Oasis (mesh.browser). Re-run stage-tauri-openclaw-bundle.sh"
+    fi
+  done
+done
 require_file "$RES/openclaw-envoymesh/index.js" "EnvoyMesh extension seed (runtime heal source)"
 require_file "$RES/openclaw/dist/cli/run-main.js" "OpenClaw CLI runtime entry"
 require_dir_nonempty "$RES/openclaw/node_modules" "OpenClaw node_modules"
@@ -183,6 +190,10 @@ if [ "${STAGE_ENVOY_HARNESS:-}" != "0" ] || [ "${ENVOYMESH_ALLOW_BROKEN_HARNESS_
   if [ ! -d "$RES/node/node_modules/smol-toml" ]; then
     fail "smol-toml missing from resources/node/node_modules — envoy-harness config loader will fail at runtime"
   fi
+  if ! "$NODE_SIDECAR" "$ROOT/scripts/lib/oasis-runtime.mjs" verify "$RES/node"; then
+    fail "Oasis runtime is incomplete in resources/node — re-run stage-tauri-node-bundle.sh"
+  fi
+  require_dir_nonempty "$ENVOY_HARNESS_NODE_MOD/skills" "envoy-harness bundled skills"
   if [ ! -d "$RES/node/node_modules/@envoymesh/agent-adapter" ]; then
     fail "@envoymesh/agent-adapter missing from resources/node/node_modules — required by envoy-harness-adapter"
   fi
@@ -252,15 +263,19 @@ if [ -f "$ROOT_PUSH" ]; then
   if command -v node >/dev/null 2>&1; then
     key_base="$(node -e "const c=require('fs').readFileSync(process.argv[1],'utf8'); const j=JSON.parse(c); const p=(j.apns&&j.apns.keyPath)||''; process.stdout.write(require('path').basename(p||'AuthKey_LKPCR48WHW.p8'))" "$PUSH_CFG")"
     sa_base="$(node -e "const c=require('fs').readFileSync(process.argv[1],'utf8'); const j=JSON.parse(c); const p=(j.fcm&&j.fcm.serviceAccountJsonPath)||''; process.stdout.write(require('path').basename(p||'serviceAccountKey.json'))" "$PUSH_CFG")"
+    push_missing=fail
+    if [ "${REQUIRE_PUSH_CREDENTIALS:-1}" = "0" ]; then
+      push_missing=warn
+    fi
     if [ -f "$RES/node/$key_base" ]; then
       echo "  APNs key:      $key_base"
     else
-      fail "push-config.json bundled but missing $key_base in resources/node/ (required for EnvoyGo iOS push) — place it at repo root and re-run stage-tauri-push-credentials.sh"
+      "$push_missing" "push-config.json bundled but missing $key_base in resources/node/ (required for EnvoyGo iOS push) — place it at repo root and re-run stage-tauri-push-credentials.sh"
     fi
     if [ -f "$RES/node/$sa_base" ]; then
       echo "  FCM account:   $sa_base"
     else
-      fail "push-config.json bundled but missing $sa_base in resources/node/ (required for EnvoyGo Android push) — place it at repo root and re-run stage-tauri-push-credentials.sh"
+      "$push_missing" "push-config.json bundled but missing $sa_base in resources/node/ (required for EnvoyGo Android push) — place it at repo root and re-run stage-tauri-push-credentials.sh"
     fi
   fi
 elif [ -f "$PUSH_CFG" ]; then

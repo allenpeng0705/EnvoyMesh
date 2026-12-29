@@ -60,6 +60,7 @@ import {
 } from "./lib/storage.js";
 import { resolveDevLoopbackWsUrlHeal } from "./lib/discover-local-node.js";
 import {
+  isShellHeldForUpdate,
   shouldShowFullConnectingSplash,
   shouldShowReconnectGraceBanner,
   tauriRecoveryDueInMs,
@@ -842,7 +843,7 @@ export function App() {
     );
   }
 
-  if (!nodeStatusHydrated) {
+  if (!nodeStatusHydrated && !isShellHeldForUpdate()) {
     return (
       <ToastProvider>
         <LoadingNodeSplash />

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Oasis browser + print (Phase 72):** Coding / Envoy Harness sessions get native-first Oasis tools (`oasis_native`, `oasis_print`, optional Playwright-compat `browser_*`). EnvoyAI uses `mesh.browser` and `mesh.print` through the mesh tool bridge, with a restricted action set and private-network access blocked. The OpenClaw Chromium `browser` plugin is left out of desktop bundles and disabled in gateway config. Desktop staging copies `@oasiswww/browser`, its platform native package, and its dependencies from the pinned envoy-harness. Ext Agent chat gets no Oasis tools. Design: [`docs/oasis-browser.md`](docs/oasis-browser.md).
+
+### Fixed
+
+- **Desktop packaging:** the release workflow now fetches the pinned envoy-harness and OpenClaw commits and stages resources with the desktop builders. Mac builds match the build machine's architecture, bundled Node is at least 22.19, `npm run tauri:build*` runs the full desktop builders, and Windows builds can be Authenticode-signed through `scripts/sign-windows-release.env`.
+
 ## [1.0.3] - 2026-12-10
 
 ### Added

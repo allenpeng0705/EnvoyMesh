@@ -7,7 +7,13 @@
  * steering pair.
  */
 
-import type { ToolRegistry } from "@envoymesh/envoy-harness";
+import {
+  BROWSER_TOOL_NAMES,
+  MOBILE_DEVICE_TOOL_NAMES,
+  type ToolRegistry,
+} from "@envoymesh/envoy-harness";
+
+const DOMAIN_TOOLS = new Set<string>([...BROWSER_TOOL_NAMES, ...MOBILE_DEVICE_TOOL_NAMES]);
 
 export const MESH_EH_ALLOWED_AUTO_TOOLS = new Set([
   "suggest_follow_ups",
@@ -27,4 +33,11 @@ export function stripMeshHarnessAutoTools(
   for (const tool of registry.list()) {
     if (!allowed.has(tool.name)) registry.unregister(tool.name);
   }
+  // session/set_policy re-adds every browser and mobile tool later on.
+  const register = registry.register.bind(registry);
+  registry.register = (tool) => {
+    const domain = DOMAIN_TOOLS.has(tool.name) || tool.name.startsWith("mcp__oasis__");
+    if (domain && !allowed.has(tool.name)) return registry;
+    return register(tool);
+  };
 }

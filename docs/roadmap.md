@@ -38,6 +38,7 @@ When shipping: flip checkboxes in that phase section, add one **Changelog** row,
 | **Active epic** | Phase 64D — AN release sign-off (automated 64–67 done; human per-OS / a11y / threat) | [`agent-network-release-checklist.md`](./agent-network-release-checklist.md) |
 | **Implemented** | Phase EA — EH built-in Ext Agent; unbundle Pi; simpler UX | [`eh-builtin-ext-agent-design.md`](./eh-builtin-ext-agent-design.md) · [Phase EA](./implementation-plan.md#phase-ea--eh-as-built-in-ext-agent-pi-optional-unbundled) · [CHANGELOG](../CHANGELOG.md) |
 | **Implemented** | Phase 71 — Envoy Local Strata engine tier | [`envoy-local-strata.md`](./envoy-local-strata.md) · [Phase 71](./implementation-plan.md#phase-71--envoy-local-strata-engine-tier) · [CHANGELOG](../CHANGELOG.md) |
+| **Implemented** | Phase 72 — Oasis browser + print (Coding + EnvoyAI first slice) | [`oasis-browser.md`](./oasis-browser.md) · [Phase 72](./implementation-plan.md#phase-72--oasis-browser--print) · [CHANGELOG](../CHANGELOG.md) |
 | **Next pull** | Phase 69 closeout polish (optional C1 chips / Market idle later) after **69A–D1** shipped during 64D | [Story P](./UserStory.md#story-p-dual-mode-autonomy) · [Epic 69](./scenarios.md#epic-69-dual-mode-autonomy) · [Phase 69](./implementation-plan.md#phase-69--dual-mode-envoyai-autonomy-chat--background) |
 | Done | Phase 68 — Coding tab (Social **C1–C7** + EnvoyGo parity; **68-FH** waves 0–4) | [`../product_coding_tab_design.md`](../product_coding_tab_design.md) · [`implementation-plan.md` Phase 68](./implementation-plan.md#phase-68--coding-tab-social--envoygo) · [`family-harness-alignment-design.md`](./family-harness-alignment-design.md) |
 | Done | Phase 67 — AN product UX | [`implementation-plan.md` Phase 67](./implementation-plan.md#phase-67--agent-network-product-ux-templates-chat--job-live-progress) |
@@ -65,6 +66,7 @@ When shipping: flip checkboxes in that phase section, add one **Changelog** row,
 | EnvoyGo | [satellite-app-adr.md](./satellite-app-adr.md) · [ADR-0002 social-lite dual persona](./adr/0002-envoygo-social-lite-dual-persona.md) · [wire compat](./envoygo-social-lite-wire-compat.md) · [archived Phase 31](./implementation-plan-archived.md) |
 | Relays | [relay-server-design.md](./relay-server-design.md) · [HTTP/WS endpoints](./relay-http-endpoints.md) · [Capacity tuning](./relay-capacity-tuning.md) · [Add-relay runbook](./add-relay-runbook.md) · [Deployment / liveness](./relay_server_deployment.md) |
 | Web content / Browser | [web-content-browsing-design.md](./web-content-browsing-design.md) |
+| Oasis agent browser + print | [oasis-browser.md](./oasis-browser.md) |
 
 ---
 

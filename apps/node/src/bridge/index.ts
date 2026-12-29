@@ -420,7 +420,13 @@ export function createBridge(options: CreateBridgeOptions): {
             : {},
         );
         res.writeHead(200, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ ok: result.ok, result }));
+        res.end(
+          JSON.stringify({
+            ok: result.ok,
+            result,
+            ...(!result.ok && result.error ? { reason: result.error, error: result.error } : {}),
+          }),
+        );
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Internal error";
         console.error(`[bridge] execute-tool failed:`, msg);

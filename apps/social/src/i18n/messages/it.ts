@@ -472,6 +472,7 @@ export const it = mergeMessages(
       updateProgressInstall: "Installazione… l’app si riavvierà.",
       updateError: "Impossibile verificare o installare gli aggiornamenti: {reason}",
       updateUnavailable: "Gli aggiornamenti sono disponibili solo nell’app desktop.",
+      updateNoPackage: "L’ultima versione non ha ancora un aggiornamento per questo computer.",
     },
   },
   chat: itChatMessages,

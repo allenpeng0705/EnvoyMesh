@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=22.19.0"
   },
   "workspaces": [
     "apps/*",
@@ -39,6 +39,7 @@
     "postinstall": "node scripts/fix-node-pty-perms.js",
     "cli": "tsx apps/cli/src/index.ts",
     "build:envoy-harness": "cd ../envoy-harness && pnpm run build",
+    "harness:update": "node scripts/update-harness-pin.mjs",
     "peer:deps:check": "node scripts/check-peer-deps.mjs",
     "check:family-catalog": "node scripts/check-family-catalog-drift.mjs",
     "node:dev": "npm run peer:deps:check && tsc -b packages/api packages/local-store && npm run build:envoy-harness && cd apps/node && tsx src/index.ts",
@@ -53,11 +54,12 @@
     "relay:dev": "npm exec -w @envoymesh/relay -- tsx src/index.ts",
     "relay:build": "npm run build -w @envoymesh/relay",
     "tauri:dev": "npm run dev -w @envoymesh/tauri --",
-    "tauri:build": "tsc -b && npm run social:build && npm run node:build && npm run test:discovery && npm run build -w @envoymesh/tauri --",
-    "tauri:build:mac": "tsc -b && npm run social:build && npm run node:build && npm run test:discovery && npm run build:mac -w @envoymesh/tauri -- && bash scripts/publish-tauri-artifact.sh macos",
-    "tauri:build:win": "tsc -b && npm run social:build && npm run node:build && npm run test:discovery && npm run build:win:full -w @envoymesh/tauri -- && bash scripts/publish-tauri-artifact.sh windows",
-    "tauri:build:win:slim": "tsc -b && npm run social:build && npm run node:build && npm run test:discovery && npm run build:win:slim -w @envoymesh/tauri -- && bash scripts/publish-tauri-artifact.sh windows",
-    "tauri:build:linux": "tsc -b && npm run social:build && npm run node:build && npm run test:discovery && npm run build:linux -w @envoymesh/tauri -- && bash scripts/publish-tauri-artifact.sh linux",
+    "tauri:build": "node scripts/run-desktop-build.mjs auto",
+    "tauri:build:mac": "node scripts/run-desktop-build.mjs macos",
+    "tauri:build:win": "node scripts/run-desktop-build.mjs windows --full",
+    "tauri:build:win:slim": "node scripts/run-desktop-build.mjs windows",
+    "tauri:build:linux": "node scripts/run-desktop-build.mjs linux",
+    "release:update": "node scripts/prepare-desktop-update.mjs",
     "social:dev": "npm run build:envoy-harness && node scripts/run-with-env.mjs VITE_ENVOYMESH_WS_URL=ws://127.0.0.1:3030/ws -- npm run dev -w @envoymesh/social --",
     "social:dev:4030": "npm run build:envoy-harness && node scripts/run-with-env.mjs VITE_ENVOYMESH_WS_URL=ws://127.0.0.1:4030/ws -- npm run dev -w @envoymesh/social --",
     "social:dev:with-node": "node scripts/run-with-env.mjs ENVOYMESH_AUTO_NODE=1 -- npm run dev -w @envoymesh/social --",

@@ -19,12 +19,7 @@ if [ "$#" -lt 1 ]; then
 fi
 
 HOST_OS="$(uname -s | tr '[:upper:]' '[:lower:]')"   # darwin | linux | …
-HOST_ARCH="$(uname -m)"
-case "${HOST_ARCH}" in
-  x86_64|amd64) HOST_ARCH_NORM="x64" ;;
-  arm64|aarch64) HOST_ARCH_NORM="arm64" ;;
-  *) HOST_ARCH_NORM="${HOST_ARCH}" ;;
-esac
+HOST_ARCH_NORM="$(node -p process.arch)"
 
 prune_tree() {
   local dest="$1"

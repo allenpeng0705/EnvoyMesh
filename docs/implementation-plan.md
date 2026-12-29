@@ -48,6 +48,7 @@ Maintenance: flip checkboxes when shipping; add one **Changelog** row; refresh *
 - [Phase 69 — Dual-mode EnvoyAI autonomy](#phase-69--dual-mode-envoyai-autonomy-chat--background)
 - [Phase 70 — Context Memory](#phase-70--context-memory-envoy-native--optional-openviking)
 - [Phase 71 — Envoy Local Strata tier](#phase-71--envoy-local-strata-engine-tier-big-local-models)
+- [Phase 72 — Oasis browser + print](#phase-72--oasis-browser--print)
 - [Changelog](#changelog-this-document)
 
 ## Current direction
@@ -2586,6 +2587,29 @@ Use this when adding or promoting a harness in `packages/api/src/coding-provider
 
 ---
 
+## Phase 72 — Oasis browser + print
+
+**Status:** `[x]` First slice implemented (Coding native tools + EnvoyAI mesh.browser/print + packaging)  
+**Design:** [oasis-browser.md](./oasis-browser.md)
+
+**Problem:** EnvoyMesh Coding and EnvoyAI had no first-party Oasis path. OpenClaw still assumed a Chromium `browser` plugin. Family products already run Oasis through envoy-harness.
+
+**Hard rules:**
+- Oasis stays owned by sibling `../envoy-harness`; EnvoyMesh stages `@oasiswww/browser` from that pin.
+- Native-first (`oasis_native` / `oasis_print`); Playwright optional; Chromium not required.
+- Coding / EH turns get native Oasis tools. Ext Agent chat gets none.
+- EnvoyAI uses `mesh.browser` / `mesh.print` with a restricted action set. Do not start with CDP attach.
+- Other Ext Agents unchanged unless they already speak MCP.
+
+- `[x]` Boot env + Coding tool registration
+- `[x]` `mesh.browser` / `mesh.print` on the mesh tool registry and OpenClaw catalog
+- `[x]` Omit the OpenClaw Chromium `browser` plugin from desktop bundles; keep `browser.enabled=false`
+- `[x]` Stage and verify `@oasiswww/browser`, its native package, and dependencies with the harness node runtime
+- `[ ]` Knowledge / export UI for print (later product slice)
+- `[ ]` Optional Playwright compatibility packaging
+
+---
+
 ## Phase EA — EH as built-in Ext Agent; Pi optional (unbundled)
 
 **Status:** `[x]` Implemented 2026-12-09 (EA-0–EA-5); attach measured installer sizes on tagged release  
@@ -2607,6 +2631,7 @@ Use this when adding or promoting a harness in `packages/api/src/coding-provider
 ## Changelog (this document)
 | Date | Change |
 |------|--------|
+| 2026-12-28 | **Phase 72 first slice.** [oasis-browser.md](./oasis-browser.md): harness-owned native Oasis for Coding; EnvoyAI `mesh.browser` / `mesh.print`; OpenClaw Chromium browser plugin omitted; stage `@oasiswww/browser`. |
 | 2026-12-09 | **Phase EA design reviewed.** Hard-cut = one-shot + marker; EA-2 package-script checklist (tauri `package.json`, build-desktop, confs, CI, verify); prefer `STAGE_PI_BUNDLE=1` opt-in. |
 | 2026-12-09 | **Phase EA designed.** [eh-builtin-ext-agent-design.md](./eh-builtin-ext-agent-design.md): evaluate EH vs Pi for Ext Agent; EH becomes built-in Ext Agent (chat-safe); Pi optional unbundled. |
 | 2026-12-09 | **Phase 71 designed.** [envoy-local-strata.md](./envoy-local-strata.md): Strata (MIT, llama.cpp-derived, OpenAI-compatible) as an opt-in Envoy Local engine tier — all download/install in EnvoyMesh code (pinned `strata-control` archives, no installer scripts, nothing vendored), borrowed-engine lifecycle over the `strata` CLI, provider auto-register but **manually selected only** (no automatic fallback), **manual per-model downloads** with a hardware-fit picker, all four upstream families, macOS/Linux/Windows; embeddings stay on llama.cpp. |

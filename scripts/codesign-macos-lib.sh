@@ -127,9 +127,44 @@ codesign_macos_sign_one() {
   return 1
 }
 
+# Oasis checks its native HTTP helper against a size + sha256 manifest, so
+# the manifest has to follow every re-sign of that binary.
+codesign_macos_refresh_oasis_manifest() {
+  local f="$1"
+  local pkg manifest
+  case "$f" in
+    */native-http-macos/libexec/oasis-native-http-macos-*)
+      pkg="${f%/native-http-macos/libexec/*}"
+      manifest="$pkg/manifests/native-http-macos-artifact.json"
+      ;;
+    */native-http-transport/libexec/oasis-native-http-*)
+      pkg="${f%/native-http-transport/libexec/*}"
+      manifest="$pkg/manifests/native-http-${f##*/oasis-native-http-}-artifact.json"
+      ;;
+    *) return 0 ;;
+  esac
+  [ -f "$manifest" ] || return 0
+  if ! node -e '
+    const fs = require("node:fs");
+    const { createHash } = require("node:crypto");
+    const [bin, manifestPath] = process.argv.slice(1);
+    const bytes = fs.readFileSync(bin);
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    manifest.bytes = bytes.length;
+    manifest.sha256 = createHash("sha256").update(bytes).digest("hex");
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+  ' "$f" "$manifest"; then
+    CODESIGN_FAILED=$((CODESIGN_FAILED + 1))
+    echo "  ✗ could not refresh Oasis manifest: $manifest" >&2
+    return 1
+  fi
+  return 0
+}
+
 codesign_macos_sign_file() {
   local f="$1"
   if codesign_macos_sign_one "$f"; then
+    codesign_macos_refresh_oasis_manifest "$f" || return 1
     CODESIGN_SIGNED=$((CODESIGN_SIGNED + 1))
     return 0
   fi
@@ -231,6 +266,12 @@ codesign_macos_retry_missing_timestamps() {
           codesign_macos_sign_without_timestamp "$f" || true
         fi
       fi
+      case "$f" in
+        */libexec/oasis-native-http-*)
+          codesign_macos_refresh_oasis_manifest "$f" || true
+          nested_changed=1
+          ;;
+      esac
     done
   fi
 

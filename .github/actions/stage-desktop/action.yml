@@ -1,0 +1,155 @@
+name: Stage EnvoyMesh desktop resources
+description: Fetch the pinned envoy-harness and OpenClaw checkouts, then stage and verify every desktop resource.
+
+inputs:
+  kubo:
+    description: "1 to include the Kubo sidecar (full bundles)"
+    default: "1"
+  apns-key:
+    description: Contents of the APNs .p8 key named in push-config.json
+    default: ""
+  fcm-service-account:
+    description: Contents of the FCM service account JSON named in push-config.json
+    default: ""
+  windows-cert:
+    description: Base64-encoded Authenticode .pfx certificate
+    default: ""
+  windows-cert-password:
+    description: Password for windows-cert
+    default: ""
+
+outputs:
+  sign-args:
+    description: Extra Tauri arguments that enable Windows code signing
+    value: ${{ steps.sign.outputs.args }}
+
+runs:
+  using: composite
+  steps:
+    - name: Free disk space (Linux)
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+        df -h /
+
+    - name: Apt dependencies (Linux)
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf rsync
+
+    - name: Enable long paths (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        git config --global core.longpaths true
+        New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name LongPathsEnabled -Value 1 -PropertyType DWord -Force | Out-Null
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: npm
+
+    - name: Fetch pinned envoy-harness and OpenClaw
+      shell: bash
+      run: |
+        set -euo pipefail
+        fetch_pin() {
+          local url="$1" pin_file="$2" dest="$3" commit
+          commit="$(tr -d '[:space:]' < "$pin_file")"
+          mkdir -p "$dest"
+          git -C "$dest" init -q
+          git -C "$dest" remote add origin "$url"
+          git -C "$dest" fetch -q --depth 1 origin "$commit"
+          git -C "$dest" checkout -q --detach FETCH_HEAD
+          echo "$url @ $commit -> $dest"
+        }
+        # envoy-harness links back to ../EnvoyMesh, so keep that folder name.
+        if [ "$(basename "$PWD")" != "EnvoyMesh" ]; then
+          echo "::error::EnvoyMesh must be checked out in a folder named EnvoyMesh"
+          exit 1
+        fi
+        fetch_pin https://github.com/allenpeng0705/envoy-harness.git scripts/envoy-harness.pin ../envoy-harness
+        fetch_pin https://github.com/openclaw/openclaw.git scripts/openclaw.pin packages/openclaw
+
+    - name: Install dependencies
+      shell: bash
+      run: |
+        set -euo pipefail
+        npm install -g pnpm@10
+        npm ci
+        # Builds the EnvoyMesh packages the harness uses, then installs the
+        # harness while keeping its lockfile unchanged.
+        node scripts/lib/harness-install.mjs install ../envoy-harness
+
+    - name: Provide optional push credentials
+      shell: bash
+      env:
+        APNS_KEY: ${{ inputs.apns-key }}
+        FCM_SERVICE_ACCOUNT: ${{ inputs.fcm-service-account }}
+      run: |
+        node -e '
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const cfg = JSON.parse(fs.readFileSync("push-config.json", "utf8"));
+          const write = (name, value) => {
+            if (value) fs.writeFileSync(path.basename(name), value, { mode: 0o600 });
+          };
+          write(cfg.apns.keyPath, process.env.APNS_KEY);
+          write(cfg.fcm.serviceAccountJsonPath, process.env.FCM_SERVICE_ACCOUNT);
+          if (!process.env.APNS_KEY || !process.env.FCM_SERVICE_ACCOUNT) {
+            console.log("::warning::Push credentials are missing; this build cannot send every EnvoyGo notification.");
+          }
+        '
+
+    - name: Stage and verify desktop resources (macOS, Linux)
+      if: runner.os != 'Windows'
+      shell: bash
+      env:
+        ENVOYMESH_STAGE_ONLY: "1"
+        STAGE_KUBO_BUNDLE: ${{ inputs.kubo }}
+        REQUIRE_PUSH_CREDENTIALS: "0"
+      run: bash scripts/build-desktop.sh
+
+    - name: Stage and verify desktop resources (Windows)
+      if: runner.os == 'Windows'
+      shell: powershell
+      env:
+        ENVOYMESH_STAGE_ONLY: "1"
+        REQUIRE_PUSH_CREDENTIALS: "0"
+        WINDOWS_CERT: ${{ inputs.windows-cert }}
+        ENVOYMESH_WINDOWS_CERT_PASSWORD: ${{ inputs.windows-cert-password }}
+      run: |
+        $ErrorActionPreference = "Stop"
+        # build-desktop.ps1 runs pnpm outside CI mode on purpose.
+        Remove-Item Env:CI -ErrorAction SilentlyContinue
+        if ($env:WINDOWS_CERT) {
+          $pfx = Join-Path $env:RUNNER_TEMP "windows-sign.pfx"
+          [System.IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERT))
+          $env:ENVOYMESH_WINDOWS_CERT = $pfx
+        }
+        $buildArgs = @{}
+        if ("${{ inputs.kubo }}" -eq "1") { $buildArgs.Full = $true }
+        & .\scripts\build-desktop.ps1 @buildArgs
+        exit $LASTEXITCODE
+
+    - name: Collect Windows signing arguments
+      id: sign
+      shell: bash
+      run: |
+        overlay="$PWD/.cache/tauri.conf.windows-sign.json"
+        if [ -f "$overlay" ]; then
+          if command -v cygpath >/dev/null 2>&1; then overlay="$(cygpath -m "$overlay")"; fi
+          echo "args=--config $overlay" >> "$GITHUB_OUTPUT"
+        else
+          echo "args=" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Reclaim disk space used by staging
+      shell: bash
+      run: |
+        rm -rf packages/openclaw ../openclaw || true
+        npm cache clean --force || true
+        df -h . || true

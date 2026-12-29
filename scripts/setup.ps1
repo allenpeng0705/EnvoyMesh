@@ -25,7 +25,7 @@
 #   -LocalEnvoyHarnessPath <path> Use an existing envoy-harness checkout
 #                                  (forwarded to install-envoy-harness.ps1).
 #   -SkipEnvoyHarnessBuild        Skip harness pnpm build when dist is ready
-#                                  (step 2). Still clones sibling if missing.
+#                                  (step 3). Still clones sibling if missing.
 #   -SkipOpenClawBuild            Skip pnpm install + build + smoke for OpenClaw
 #                                  (step 5). Useful for fast re-runs once the
 #                                  build is already verified.
@@ -280,7 +280,7 @@ if ($nodeMajor -lt 22) {
 
 if (-not (Get-Command "pnpm" -ErrorAction SilentlyContinue)) {
     Write-Info "Installing pnpm..."
-    npm install -g pnpm
+    npm install -g pnpm@10
     if ($LASTEXITCODE -ne 0) {
         Write-Fail "Could not install pnpm"
         exit 1
@@ -298,10 +298,10 @@ try {
 Write-Ok "node $(node -v), pnpm $pnpmVersion"
 
 # -----------------------------------------------------------------------------
-# Step 2: Sibling envoy-harness (required for file: deps + node:dev)
+# Step 2: Sibling envoy-harness checkout (required for file: deps)
 # -----------------------------------------------------------------------------
 
-Write-Step "2/7  envoy-harness sibling bootstrap..."
+Write-Step "2/7  envoy-harness sibling checkout..."
 $installHarnessPs1 = Join-Path $PSScriptRoot "install-envoy-harness.ps1"
 if (-not (Test-Path $installHarnessPs1)) {
     Write-Fail "install-envoy-harness.ps1 not found"
@@ -309,18 +309,18 @@ if (-not (Test-Path $installHarnessPs1)) {
 }
 $harnessArgs = @{}
 if ($LocalEnvoyHarnessPath) { $harnessArgs["LocalEnvoyHarnessPath"] = $LocalEnvoyHarnessPath }
-if ($SkipEnvoyHarnessBuild) { $harnessArgs["SkipBuild"] = $true }
-& $installHarnessPs1 @harnessArgs
+& $installHarnessPs1 @harnessArgs -CloneOnly
 if ($LASTEXITCODE -ne 0) {
     Write-Fail "install-envoy-harness.ps1 failed (exit $LASTEXITCODE)"
     exit 1
 }
 
 # -----------------------------------------------------------------------------
-# Step 3: EnvoyMesh dependencies
+# Step 3: EnvoyMesh dependencies, then the envoy-harness build
+# envoy-harness compiles against EnvoyMesh packages, so those come first.
 # -----------------------------------------------------------------------------
 
-Write-Step "3/7  Installing EnvoyMesh dependencies..."
+Write-Step "3/7  Installing EnvoyMesh dependencies and building envoy-harness..."
 
 pnpm install
 if ($LASTEXITCODE -ne 0) {
@@ -328,6 +328,12 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 Write-Ok "EnvoyMesh dependencies installed"
+if ($SkipEnvoyHarnessBuild) { $harnessArgs["SkipBuild"] = $true }
+& $installHarnessPs1 @harnessArgs
+if ($LASTEXITCODE -ne 0) {
+    Write-Fail "install-envoy-harness.ps1 failed (exit $LASTEXITCODE)"
+    exit 1
+}
 
 # -----------------------------------------------------------------------------
 # Step 4: OpenClaw bootstrap + extension copy

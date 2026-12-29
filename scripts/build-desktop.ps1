@@ -100,13 +100,19 @@
 #   -SkipPi       Back-compat no-op (Pi already skipped by default).
 #
 #   build:win / tauri:build:win -> full (Kubo; Pi omitted)
-#   build:win:slim -> slim conf (no Kubo; Pi omitted)
+#   build:win:slim -> default conf (no Kubo; Pi omitted)
+#
+# Windows code signing (Authenticode):
+#   Copy scripts\sign-windows-release.env.example to scripts\sign-windows-release.env
+#   and set a certificate thumbprint or .pfx path. Unsigned otherwise.
+#
+# CI: $env:ENVOYMESH_STAGE_ONLY = "1" stages and verifies resources, then stops.
 #
 #   Optional Pi terminal needs user-installed CLI, or -IncludePi for a local
 #   staged tree + capabilities/default.json allow-pick-directory.
 #
 # Prerequisites (Windows):
-#   * Node.js 22+ (https://nodejs.org)
+#   * Node.js 22.19+ (https://nodejs.org)
 #   * Rust stable (rustup)
 #   * Microsoft Visual Studio Build Tools 2022 with the "Desktop development
 #     with C++" workload (for the MSVC linker) -- see
@@ -378,6 +384,16 @@ function Ensure-OpenClawSelfReference {
         Write-Fail "node_modules\openclaw\dist is missing after materialize"
         exit 1
     }
+    # EnvoyAI browses with Oasis. Never ship the Chromium browser plugin.
+    foreach ($ocRoot in @($OpenClawRoot, $selfRefDir)) {
+        foreach ($extDir in @("extensions", "dist\extensions", "dist-runtime\extensions")) {
+            $browserDir = Join-Path $ocRoot "$extDir\browser"
+            if (-not (Remove-TreeWindowsSafe $browserDir)) {
+                Write-Fail "could not remove OpenClaw Chromium browser plugin at $browserDir"
+                exit 1
+            }
+        }
+    }
     Write-Info "OpenClaw node_modules\openclaw self-ref materialized (real copies for NSIS)"
 }
 
@@ -437,10 +453,24 @@ function Invoke-OpenClawSiblingBuild {
             Write-Fail "Sibling path exists but is not an OpenClaw checkout: $sibling"
             return $false
         }
-        Write-Info "Cloning OpenClaw (depth 1)..."
-        & git clone --depth 1 $repoUrl $sibling
-        if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $sibling "package.json"))) {
-            Write-Fail "git clone failed for $repoUrl -> $sibling"
+        # Build the same commit that packages\openclaw is on.
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        $commit = "$(& git -C $DestOpenClawSrc rev-parse HEAD 2>$null)".Trim()
+        if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $DestOpenClawSrc ".git"))) {
+            $commit = (Get-Content (Join-Path $PSScriptRoot "openclaw.pin") -Raw).Trim()
+        }
+        Write-Info "Fetching OpenClaw $commit (depth 1)..."
+        New-Item -ItemType Directory -Force -Path $sibling | Out-Null
+        & git -C $sibling init -q 2>&1 | Out-Null
+        if ($LASTEXITCODE -eq 0) { & git -C $sibling remote add origin $repoUrl 2>&1 | Out-Null }
+        if ($LASTEXITCODE -eq 0) { & git -C $sibling fetch -q --depth 1 origin $commit 2>&1 | Out-Null }
+        if ($LASTEXITCODE -eq 0) { & git -C $sibling checkout -q --detach FETCH_HEAD 2>&1 | Out-Null }
+        $fetchExit = $LASTEXITCODE
+        $ErrorActionPreference = $prevEap
+        if ($fetchExit -ne 0 -or -not (Test-Path (Join-Path $sibling "package.json"))) {
+            Remove-Item -Recurse -Force $sibling -ErrorAction SilentlyContinue
+            Write-Fail "git fetch failed for $repoUrl@$commit -> $sibling"
             return $false
         }
     }
@@ -501,7 +531,7 @@ function Invoke-OpenClawSiblingBuild {
 # Excludes OpenClaw Diff UI and all third-party chat/IM channels (Social is chat).
 $script:OpenClawDefaultAllowlist = @(
     "envoymesh", "device-pair", "webhooks", "policy",
-    "browser", "file-transfer", "openshell",
+    "file-transfer", "openshell",
     "memory-wiki", "active-memory", "llm-task", "canvas",
     "duckduckgo", "brave", "exa", "firecrawl", "google", "xai",
     "moonshot", "minimax", "ollama", "perplexity", "searxng", "tavily"
@@ -988,6 +1018,14 @@ if (-not $SkipTypecheck) {
         Write-Info "file: peer package links present"
     }
 
+    # envoy-harness imports these EnvoyMesh packages, so they must exist first.
+    Write-Info "Building EnvoyMesh packages used by envoy-harness..."
+    $preBuildExit = Invoke-ExternalQuiet npx tsc -b packages/identity packages/agent-adapter
+    if ($preBuildExit -ne 0) {
+        Write-Fail "could not build packages/identity and packages/agent-adapter (exit $preBuildExit)"
+        exit 1
+    }
+
     Write-Info "Building peer envoy-harness (required for tsc)..."
     $ehBuildExit = Invoke-ExternalQuiet npm run build:envoy-harness
     if ($ehBuildExit -ne 0) {
@@ -1047,15 +1085,43 @@ Write-Info "Staging Node.js sidecar..."
 $nodeRuntimeDest = Join-Path $TauriResources "node-runtime"
 $nodeExe = Join-Path $nodeRuntimeDest "node.exe"
 $nodeDownloadUrl = $null
-if ($ForceNodeSidecar -or -not (Test-Path $nodeExe)) {
-    $nodeVersion = (node -p "process.versions.node")
-    $nodeArch = switch ($env:PROCESSOR_ARCHITECTURE) {
-        "AMD64" { "x64" }
-        "ARM64" { "arm64" }
-        default {
-            Write-Fail "Unsupported architecture: $($env:PROCESSOR_ARCHITECTURE)"
-            exit 1
-        }
+$nodeVersionScript = Join-Path $PSScriptRoot "resolve-node-sidecar-version.mjs"
+$nodeArch = (node -p "process.arch")
+if ($nodeArch -ne "x64" -and $nodeArch -ne "arm64") {
+    Write-Fail "Unsupported architecture: $nodeArch"
+    exit 1
+}
+$reuseSidecar = (-not $ForceNodeSidecar) -and (Test-Path $nodeExe)
+if ($reuseSidecar) {
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $stagedVersion = ""
+    $stagedArch = ""
+    $stagedOk = $false
+    try {
+        $stagedVersion = "$(& $nodeExe --version 2>$null)".Trim()
+        $stagedArch = "$(& $nodeExe -p process.arch 2>$null)".Trim()
+        & node $nodeVersionScript --check "$stagedVersion" 2>$null
+        $stagedOk = ($LASTEXITCODE -eq 0) -and ($stagedArch -eq $nodeArch)
+    } catch {
+        $stagedOk = $false
+    } finally {
+        $ErrorActionPreference = $prevEap
+    }
+    if (-not $stagedOk) {
+        Write-Warn "Staged sidecar ($stagedVersion $stagedArch) is unusable -- downloading a new one."
+        $reuseSidecar = $false
+    }
+}
+if (-not $reuseSidecar) {
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $nodeVersion = "$(& node $nodeVersionScript --prefer-host)".Trim()
+    $nodeVersionExit = $LASTEXITCODE
+    $ErrorActionPreference = $prevEap
+    if ($nodeVersionExit -ne 0 -or -not $nodeVersion) {
+        Write-Fail "Could not resolve a Node.js sidecar version"
+        exit 1
     }
     $nodeArchive = "node-v${nodeVersion}-win-${nodeArch}.zip"
     $nodeDownloadUrl = "https://nodejs.org/dist/v${nodeVersion}/${nodeArchive}"
@@ -1121,12 +1187,17 @@ if (-not (Test-Path $stageNodePs1)) {
 # build continued to push-credentials and reported a confusing later failure.
 $stageError = $null
 $stageNodeExit = 0
+# Probe the staged runtime with the Node binary that ships in the bundle.
+$prevNodeExe = $env:ENVOYMESH_NODE_EXE
+$env:ENVOYMESH_NODE_EXE = $nodeExe
 try {
     & $stageNodePs1 -Dest (Join-Path $TauriResources "node")
     $stageNodeExit = $LASTEXITCODE
 } catch {
     $stageError = $_.Exception.Message
     if ($null -eq $stageNodeExit -or $stageNodeExit -eq 0) { $stageNodeExit = 1 }
+} finally {
+    $env:ENVOYMESH_NODE_EXE = $prevNodeExe
 }
 if ($stageError -or ($stageNodeExit -ne 0)) {
     Write-Fail "stage-bundle-node-runtime.ps1 failed"
@@ -1424,6 +1495,23 @@ if (-not $openclawStaged -or $ForceOpenClaw) {
         Write-Info "packages\openclaw missing -- install-openclaw.ps1 will clone from GitHub..."
     }
 
+    # Delegate the wrapper install / entry.js bootstrap to install-openclaw.ps1
+    # when it's present (matches the bash twin's behavior).
+    $installOpenclawPs1 = Join-Path $PSScriptRoot "install-openclaw.ps1"
+    if (Test-Path $installOpenclawPs1) {
+        & $installOpenclawPs1
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warn "install-openclaw.ps1 returned non-zero (continuing)"
+        }
+    } else {
+        Write-Warn "install-openclaw.ps1 not found -- assuming OpenClaw is already bootstrapped"
+    }
+
+    if (-not (Test-Path (Join-Path $openclawSrc "package.json"))) {
+        Write-Fail "packages\openclaw still missing after bootstrap -- drop a clone in or run scripts\setup.ps1"
+        exit 1
+    }
+
     # Copy EnvoyMesh channel extension into OpenClaw source if it's at the
     # repo root (the path setup.ps1 uses).
     if (Test-Path (Join-Path $RepoRoot "OpenClawExtension")) {
@@ -1472,28 +1560,11 @@ if (-not $openclawStaged -or $ForceOpenClaw) {
         }
     }
 
-    # Delegate the wrapper install / entry.js bootstrap to install-openclaw.ps1
-    # when it's present (matches the bash twin's behavior).
-    $installOpenclawPs1 = Join-Path $PSScriptRoot "install-openclaw.ps1"
-    if (Test-Path $installOpenclawPs1) {
-        & $installOpenclawPs1
-        if ($LASTEXITCODE -ne 0) {
-            Write-Warn "install-openclaw.ps1 returned non-zero (continuing)"
-        }
-    } else {
-        Write-Warn "install-openclaw.ps1 not found -- assuming OpenClaw is already bootstrapped"
-    }
-
-    if (-not (Test-Path (Join-Path $openclawSrc "package.json"))) {
-        Write-Fail "packages\openclaw still missing after bootstrap -- drop a clone in or run scripts\setup.ps1"
-        exit 1
-    }
-
     # Build OpenClaw (pnpm install + build). pnpm is required by the build
-    # process; bundle.ps1 + setup.ps1 also require pnpm 9.
+    # process; pnpm 10 switches to the version each project pins.
     if (-not (Get-Command "pnpm" -ErrorAction SilentlyContinue)) {
-        Write-Info "Installing pnpm@9..."
-        npm install -g pnpm@9
+        Write-Info "Installing pnpm@10..."
+        npm install -g pnpm@10
         if ($LASTEXITCODE -ne 0) {
             Write-Fail "Could not install pnpm"
             exit 1
@@ -2787,29 +2858,39 @@ Write-Host ""
 
 if ($Full) {
     Write-Info "Fetching Kubo sidecar into src-tauri\resources\kubo (-Full)..."
-    $fetchKubo = Join-Path $PSScriptRoot "fetch-kubo-sidecar.sh"
-    if (-not (Test-Path $fetchKubo)) {
-        Write-Fail "fetch-kubo-sidecar.sh missing at $fetchKubo"
+    # Native download: running fetch-kubo-sidecar.sh through WSL would fetch
+    # the Linux binary, and CI runners have no WSL distribution.
+    $kuboVersion = "0.32.1"  # keep in sync with scripts/fetch-kubo-sidecar.sh
+    $kuboArch = if ($nodeArch -eq "arm64") { "arm64" } else { "amd64" }
+    $kuboArchive = "kubo_v${kuboVersion}_windows-$kuboArch.zip"
+    $kuboDest = Join-Path $TauriResources "kubo"
+    $kuboExe = Join-Path $kuboDest "ipfs.exe"
+    $kuboTmp = Join-Path ([System.IO.Path]::GetTempPath()) ("kubo-sidecar-" + [System.Guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Force -Path $kuboTmp, $kuboDest | Out-Null
+    try {
+        $kuboZip = Join-Path $kuboTmp "kubo.zip"
+        $kuboFetched = $false
+        foreach ($kuboUrl in @(
+            "https://github.com/ipfs/kubo/releases/download/v$kuboVersion/$kuboArchive",
+            "https://dist.ipfs.tech/kubo/v$kuboVersion/$kuboArchive"
+        )) {
+            Write-Info "Downloading $kuboUrl"
+            try {
+                Invoke-WebRequest -UseBasicParsing -Uri $kuboUrl -OutFile $kuboZip -TimeoutSec 600 -ErrorAction Stop
+                $kuboFetched = $true
+                break
+            } catch {
+                Write-Warn "Download failed: $($_.Exception.Message)"
+            }
+        }
+        if (-not $kuboFetched) { throw "could not download $kuboArchive" }
+        Expand-Archive -Path $kuboZip -DestinationPath $kuboTmp -Force
+        Copy-Item -Force (Join-Path $kuboTmp "kubo\ipfs.exe") $kuboExe
+    } catch {
+        Write-Fail "Could not fetch Kubo: $($_.Exception.Message)"
         exit 1
-    }
-    $bash = Get-Command bash -ErrorAction SilentlyContinue
-    if (-not $bash) {
-        Write-Fail "bash not found -- install Git for Windows so -Full can run fetch-kubo-sidecar.sh"
-        exit 1
-    }
-    # Use Invoke-BashScript (defined above) to handle CRLF + WSL path
-    # conversion in one place. Don't use `& bash $fetchKubo` directly --
-    # see Invoke-BashScript for the three Windows-on-bash quirks it covers.
-    $kuboExit = Invoke-BashScript -ScriptPath $fetchKubo
-    if ($kuboExit -ne 0) {
-        Write-Fail "fetch-kubo-sidecar.sh failed (exit $kuboExit)"
-        exit 1
-    }
-    $kuboExe = Join-Path $TauriResources "kubo\ipfs.exe"
-    $kuboBin = Join-Path $TauriResources "kubo\ipfs"
-    if (-not (Test-Path $kuboExe) -and -not (Test-Path $kuboBin)) {
-        Write-Fail "Kubo binary missing after fetch (expected $kuboExe)"
-        exit 1
+    } finally {
+        Remove-Item -Recurse -Force $kuboTmp -ErrorAction SilentlyContinue
     }
     Write-Ok "Kubo staged for full bundle"
 }
@@ -2879,6 +2960,18 @@ if (Test-Path $verifyPs1) {
     exit 1
 }
 Write-Host ""
+
+& (Join-Path $PSScriptRoot "sign-windows-staged-resources.ps1")
+if ($LASTEXITCODE -ne 0) {
+    Write-Fail "sign-windows-staged-resources.ps1 failed (exit $LASTEXITCODE)"
+    exit 1
+}
+$windowsSignConf = Join-Path $RepoRoot ".cache\tauri.conf.windows-sign.json"
+
+if ($env:ENVOYMESH_STAGE_ONLY -eq "1") {
+    Write-Ok "ENVOYMESH_STAGE_ONLY=1 -- resources staged and verified; skipping the Tauri build."
+    exit 0
+}
 
 # -----------------------------------------------------------------------------
 # Step 3: Build Tauri
@@ -2957,6 +3050,9 @@ if ($Full) {
     $tauriArgs += @("--config", $fullConf)
 } else {
     Write-Info "Default config: tauri.conf.json (OpenClaw + EH; no Kubo; Pi not bundled)"
+}
+if (Test-Path $windowsSignConf) {
+    $tauriArgs += @("--config", $windowsSignConf)
 }
 
 Push-Location $TauriAppDir
@@ -3061,10 +3157,23 @@ $msiMsi = Get-ChildItem -Path $TauriTarget -Recurse -Filter "*.msi" -ErrorAction
           Where-Object { $_.FullName -match '[\\/]release[\\/]bundle[\\/]msi[\\/][^\\/]+\.msi$' } |
           Sort-Object LastWriteTime -Descending | Select-Object -First 1
 
+# Only publish the format this run built; the other may be left from an older build.
+if ($SkipMsi) { $msiMsi = $null } else { $nsisExe = $null }
+
 if (-not $nsisExe -and -not $msiMsi) {
     Write-Fail "No NSIS .exe or MSI .msi found under $TauriTarget\"
     Write-Info "  Looked for **/release/bundle/nsis/*.exe and **/release/bundle/msi/*.msi"
     exit 1
+}
+
+if (Test-Path $windowsSignConf) {
+    foreach ($bundle in @($nsisExe, $msiMsi)) {
+        if ($null -eq $bundle) { continue }
+        if (-not (Get-AuthenticodeSignature -LiteralPath $bundle.FullName).SignerCertificate) {
+            Write-Fail "Windows signing was enabled but $($bundle.Name) is unsigned"
+            exit 1
+        }
+    }
 }
 
 $arch = "x64"
@@ -3078,6 +3187,10 @@ if (Test-Path $destDir) {
     Remove-Item -Recurse -Force $destDir
 }
 New-Item -ItemType Directory -Force -Path $destDir | Out-Null
+
+# Drop in-app update files left from an earlier build of this version.
+Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $publishRoot "latest.json")
+Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $publishRoot "${base}.*.sig")
 
 $copied = 0
 foreach ($bundle in @($nsisExe, $msiMsi)) {
@@ -3117,6 +3230,10 @@ Write-Host ""
 Write-Host "  Folder:  $Published"
 Get-ChildItem -Path $publishRoot -Filter "envoymesh-desktop-${Version}-*" -ErrorAction SilentlyContinue |
     ForEach-Object { Write-Host ("  {0}  ({1:N1} MB)" -f $_.FullName, ($_.Length / 1MB)) }
+Write-Host ""
+Write-Host "  For in-app updates, collect every platform's installer in release\ on the"
+Write-Host "  machine with the update signing key and run:"
+Write-Host "    scripts/release.sh"
 Write-Host ""
 Write-Host "  Cargo keeps intermediates under:"
 Write-Host "    $TauriTarget\"

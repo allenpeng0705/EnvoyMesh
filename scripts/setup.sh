@@ -20,7 +20,7 @@
 #   --local-envoy-harness PATH  Use an existing envoy-harness checkout
 #                               (forwarded to install-envoy-harness.sh).
 #   --skip-envoy-harness-build  Skip harness pnpm build when dist is ready
-#                               (step 2). Still clones sibling if missing.
+#                               (step 3). Still clones sibling if missing.
 #   --skip-openclaw-build       Skip pnpm install + build + smoke for OpenClaw
 #                               (step 5). Useful for fast re-runs once the
 #                               build is already verified.
@@ -267,42 +267,39 @@ if [ "$NODE_MAJOR" -lt 22 ]; then
 fi
 if ! command -v pnpm &> /dev/null; then
   echo "  Installing pnpm..."
-  npm install -g pnpm || { echo "  ✗ Could not install pnpm"; exit 1; }
+  npm install -g pnpm@10 || { echo "  ✗ Could not install pnpm"; exit 1; }
 fi
 # pnpm warns on npm "workspaces" in root package.json — check version outside repo root.
 echo "  ✓ node $(node -v), pnpm $(cd /tmp && pnpm -v 2>/dev/null || echo '?')"
 echo ""
 
-# ---- Step 2: Sibling envoy-harness (required for file: deps + node:dev) ----
-echo "[2/7] envoy-harness sibling bootstrap..."
+# ---- Step 2: Sibling envoy-harness checkout (required for file: deps) ----
+echo "[2/7] envoy-harness sibling checkout..."
+if [ ! -f scripts/install-envoy-harness.sh ]; then
+  echo "  ✗ scripts/install-envoy-harness.sh not found"
+  exit 1
+fi
 HARNESS_ARGS=()
 if [ -n "$LOCAL_ENVOY_HARNESS_PATH" ]; then
   HARNESS_ARGS+=(--local "$LOCAL_ENVOY_HARNESS_PATH")
 fi
+bash scripts/install-envoy-harness.sh --clone-only ${HARNESS_ARGS[@]+"${HARNESS_ARGS[@]}"} || {
+  echo "  ✗ install-envoy-harness.sh failed"
+  exit 1
+}
+echo ""
+
+# ---- Step 3: EnvoyMesh dependencies, then the envoy-harness build ----
+# envoy-harness compiles against EnvoyMesh packages, so those come first.
+echo "[3/7] Installing EnvoyMesh dependencies and building envoy-harness..."
+pnpm install
 if [ "$SKIP_ENVOY_HARNESS_BUILD" = "1" ]; then
   HARNESS_ARGS+=(--skip-build)
 fi
-if [ -f scripts/install-envoy-harness.sh ]; then
-  if [ "${#HARNESS_ARGS[@]}" -gt 0 ]; then
-    bash scripts/install-envoy-harness.sh "${HARNESS_ARGS[@]}" || {
-      echo "  ✗ install-envoy-harness.sh failed"
-      exit 1
-    }
-  else
-    bash scripts/install-envoy-harness.sh || {
-      echo "  ✗ install-envoy-harness.sh failed"
-      exit 1
-    }
-  fi
-else
-  echo "  ✗ scripts/install-envoy-harness.sh not found"
+bash scripts/install-envoy-harness.sh ${HARNESS_ARGS[@]+"${HARNESS_ARGS[@]}"} || {
+  echo "  ✗ install-envoy-harness.sh failed"
   exit 1
-fi
-echo ""
-
-# ---- Step 3: EnvoyMesh dependencies ----
-echo "[3/7] Installing EnvoyMesh dependencies..."
-pnpm install
+}
 echo ""
 
 # ---- Step 4: OpenClaw bootstrap + extension ----

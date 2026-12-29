@@ -1,9 +1,14 @@
 name: tauri-release
 
 # Native installers for apps/tauri (Social UI + spawned Node runtime).
-# Tag push v* (e.g. v0.2.2): signed desktop assets + latest.json on that GitHub Release
+# Tag push v* (e.g. v0.2.2): signed desktop assets + latest.json on a draft GitHub Release
 # (same Release you can attach iOS/Android packages to). Legacy desktop-v* / tauri-v* still work.
 # workflow_dispatch: signed builds as Actions artifacts only (no Release).
+#
+# Resources are staged by scripts/build-desktop.sh / build-desktop.ps1 through
+# .github/actions/stage-desktop. Optional secrets:
+#   APNS_AUTH_KEY, FCM_SERVICE_ACCOUNT_JSON  push credentials for EnvoyGo
+#   WINDOWS_CERTIFICATE (base64 .pfx), WINDOWS_CERTIFICATE_PASSWORD  Authenticode
 on:
   push:
     tags:
@@ -26,7 +31,7 @@ jobs:
           - os: macos-latest
             arch: aarch64
             args: --config src-tauri/tauri.conf.full.json --config src-tauri/tauri.conf.release.json --target aarch64-apple-darwin
-          - os: macos-latest
+          - os: macos-26-intel
             arch: x86_64
             args: --config src-tauri/tauri.conf.full.json --config src-tauri/tauri.conf.release.json --target x86_64-apple-darwin
           - os: windows-latest
@@ -36,57 +41,35 @@ jobs:
             arch: x86_64
             args: --config src-tauri/tauri.conf.full.json --config src-tauri/tauri.conf.release.json
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check that the tag matches VERSION
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME#desktop-}"
+          TAG="${TAG#tauri-}"
+          if [ "v$(tr -d '[:space:]' < VERSION)" != "$TAG" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match VERSION $(cat VERSION)"
+            exit 1
+          fi
+
       - name: Rust stable
         uses: dtolnay/rust-toolchain@stable
+
+      - name: Stage and verify desktop resources
+        id: stage
+        uses: ./.github/actions/stage-desktop
         with:
-          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
-
-      - name: Apt dependencies (Linux)
-        if: matrix.os == 'ubuntu-latest'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: npm ci
-        run: npm ci
-
-      - name: Build Node + Social (Tauri prerequisites)
-        run: |
-          npm run social:build
-          npm run node:build
-
-      - name: Install pnpm (OpenClaw gateway build)
-        run: npm install -g pnpm@9
-
-      - name: Stage OpenClaw + bundled skills for Tauri
-        run: bash scripts/stage-tauri-openclaw-bundle.sh
-
-      # Phase EA — Pi is optional (user-installed CLI). Do not stage resources/pi
-      # for release. Maintainers: STAGE_PI_BUNDLE=1 bash scripts/stage-tauri-pi-bundle.sh
-
-      - name: Fetch Kubo sidecar (full bundles)
-        run: bash scripts/fetch-kubo-sidecar.sh
-
-      - name: Stage Node runtime + push credentials
-        run: |
-          bash scripts/stage-tauri-node-bundle.sh
-          bash scripts/stage-tauri-push-credentials.sh
-        env:
-          # CI may not have AuthKey / SA in the workspace; do not fail the release on that.
-          REQUIRE_PUSH_CREDENTIALS: "0"
-
-      - name: Verify Tauri resources (Node + OpenClaw + EH + Social)
-        run: bash scripts/verify-tauri-resources.sh
+          kubo: "1"
+          apns-key: ${{ secrets.APNS_AUTH_KEY }}
+          fcm-service-account: ${{ secrets.FCM_SERVICE_ACCOUNT_JSON }}
+          windows-cert: ${{ secrets.WINDOWS_CERTIFICATE }}
+          windows-cert-password: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
 
       - name: Build + publish signed release (updater artifacts + latest.json)
         if: startsWith(github.ref, 'refs/tags/')
@@ -100,11 +83,12 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: EnvoyMesh ${{ github.ref_name }}
           releaseBody: Desktop home-node installers and OTA updater packages. See docs/ota.md.
-          releaseDraft: false
+          # Draft until every platform is uploaded; publish it when the workflow finishes.
+          releaseDraft: true
           prerelease: false
           includeUpdaterJson: true
           updaterJsonPreferNsis: true
-          args: ${{ matrix.args }}
+          args: ${{ matrix.args }} ${{ steps.stage.outputs.sign-args }}
 
       - name: Build signed bundles (manual dispatch — no GitHub Release)
         if: github.event_name == 'workflow_dispatch'
@@ -112,7 +96,7 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: npx tauri build ${{ matrix.args }}
+        run: npx tauri build ${{ matrix.args }} ${{ steps.stage.outputs.sign-args }}
 
       - name: Upload bundle artifacts (Actions artifacts)
         uses: actions/upload-artifact@v4
@@ -130,7 +114,7 @@ jobs:
           - os: macos-latest
             arch: aarch64
             args: --config src-tauri/tauri.conf.slim.json --config src-tauri/tauri.conf.release.json --target aarch64-apple-darwin
-          - os: macos-latest
+          - os: macos-26-intel
             arch: x86_64
             args: --config src-tauri/tauri.conf.slim.json --config src-tauri/tauri.conf.release.json --target x86_64-apple-darwin
           - os: windows-latest
@@ -140,6 +124,7 @@ jobs:
             arch: x86_64
             args: --config src-tauri/tauri.conf.slim.json --config src-tauri/tauri.conf.release.json
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
     permissions:
       contents: write
     steps:
@@ -147,40 +132,16 @@ jobs:
 
       - name: Rust stable
         uses: dtolnay/rust-toolchain@stable
+
+      - name: Stage and verify desktop resources
+        id: stage
+        uses: ./.github/actions/stage-desktop
         with:
-          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
-
-      - name: Apt dependencies (Linux)
-        if: matrix.os == 'ubuntu-latest'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: npm ci
-        run: npm ci
-
-      - name: Build Node + Social (Tauri prerequisites)
-        run: |
-          npm run social:build
-          npm run node:build
-
-      - name: Install pnpm (OpenClaw gateway build)
-        run: npm install -g pnpm@9
-
-      - name: Stage OpenClaw + bundled skills for Tauri
-        run: bash scripts/stage-tauri-openclaw-bundle.sh
-
-      - name: Stage Node runtime + push credentials
-        run: |
-          bash scripts/stage-tauri-node-bundle.sh
-          bash scripts/stage-tauri-push-credentials.sh
-        env:
-          REQUIRE_PUSH_CREDENTIALS: "0"
+          kubo: "0"
+          apns-key: ${{ secrets.APNS_AUTH_KEY }}
+          fcm-service-account: ${{ secrets.FCM_SERVICE_ACCOUNT_JSON }}
+          windows-cert: ${{ secrets.WINDOWS_CERTIFICATE }}
+          windows-cert-password: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
 
       # Slim is dispatch-only: never publish a GitHub Release from a branch name.
       - name: Build signed slim bundles (no GitHub Release)
@@ -188,7 +149,7 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: npx tauri build ${{ matrix.args }}
+        run: npx tauri build ${{ matrix.args }} ${{ steps.stage.outputs.sign-args }}
 
       - name: Upload slim bundle artifacts
         uses: actions/upload-artifact@v4

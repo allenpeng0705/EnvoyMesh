@@ -82,12 +82,12 @@ describe("ToolRegistry", () => {
 
       const tools = registry.listTools();
       // default tools + 2 additional
-      expect(tools).toHaveLength(68);
+      expect(tools).toHaveLength(70);
       expect(tools.map((t) => t.name).sort()).toEqual(
         [
           "bond.send_hello", "chat.send", "discovery.search", "knowledge.query",
           "mesh.acknowledge-escalation", "mesh.add-trigger", "mesh.agent_card.request",
-          "mesh.approve", "mesh.capability_provider.start", "mesh.chat_rag_search",
+          "mesh.approve", "mesh.browser", "mesh.capability_provider.start", "mesh.chat_rag_search",
           "mesh.discover_cluster", "mesh.escalate", "mesh.get-contact-disclosure", "mesh.get-digest",
           "mesh.get-digest-config", "mesh.get-external-agent", "mesh.get_agent_card",
           "mesh.get-mode", "mesh.get-style", "mesh.intelligence_report",
@@ -100,6 +100,7 @@ describe("ToolRegistry", () => {
           "mesh.market.search", "mesh.market.shortlist", "mesh.match_capability_route",
           "mesh.mcp.call_tool", "mesh.mcp.list_tools",
           "mesh.notes_create", "mesh.notes_export_mcp", "mesh.notes_export_obsidian",
+          "mesh.print",
           "mesh.probe_peer",
           "mesh.reject", "mesh.reject-all", "mesh.remove-trigger",
           "mesh.revoke-external-agent", "mesh.session-summary", "mesh.set-contact-disclosure",
@@ -116,8 +117,8 @@ describe("ToolRegistry", () => {
     it("default tools are pre-registered", () => {
       const registry = new ToolRegistry();
       const tools = registry.listTools();
-      // Default tools: 66 (includes market/notes + MCP consumer + agent-network probe tools)
-      expect(tools.length).toBe(66);
+      // Default tools: 68 (includes market/notes + MCP consumer + agent-network probe + Oasis mesh tools)
+      expect(tools.length).toBe(68);
     });
   });
 

@@ -28,6 +28,7 @@ apps/tauri/src-tauri/resources/envoy-harness-adapter/*
 !.env.example
 scripts/sign-macos-release.env
 scripts/sign-macos-appstore.env
+scripts/sign-windows-release.env
 apps/tauri/src-tauri/Entitlements.appstore.plist
 apps/tauri/src-tauri/EnvoyMesh_AppStore.provisionprofile
 # Local runtime data (profiles, keys, RAG DB). Exception: committed template only.
@@ -85,6 +86,7 @@ apps/envoygo/lib/l10n/untranslated.json
 !/docs/implementation-plan.md
 !/docs/family-harness-alignment-design.md
 !/docs/eh-builtin-ext-agent-design.md
+!/docs/oasis-browser.md
 !/docs/evidence
 /docs/evidence/*
 !/docs/evidence/social-rpc-defaults.md

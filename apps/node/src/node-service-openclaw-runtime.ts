@@ -1525,6 +1525,7 @@ async function startOpenClawInner(
     } : {}),
     tools: agentSection.tools,
     plugins: agentSection.plugins,
+    browser: agentSection.browser,
     ...(modelSection.models ? { models: modelSection.models } : {}),
   }, null, 2), "utf-8");
 

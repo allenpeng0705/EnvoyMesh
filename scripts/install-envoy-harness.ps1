@@ -9,12 +9,14 @@
 #   .\scripts\install-envoy-harness.ps1
 #   .\scripts\install-envoy-harness.ps1 -LocalEnvoyHarnessPath D:\src\envoy-harness
 #   .\scripts\install-envoy-harness.ps1 -SkipBuild
+#   .\scripts\install-envoy-harness.ps1 -CloneOnly
 # =============================================================================
 
 [CmdletBinding()]
 param(
     [string]$LocalEnvoyHarnessPath = "",
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    [switch]$CloneOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -24,16 +26,18 @@ function Write-Ok([string]$m) { Write-Host "  OK $m" -ForegroundColor Green }
 function Write-Warn([string]$m) { Write-Host "  WARN $m" -ForegroundColor Yellow }
 function Write-Fail([string]$m) { Write-Host "  FAIL $m" -ForegroundColor Red; throw $m }
 
-function Invoke-GitQuiet {
-    param([Parameter(ValueFromRemainingArguments = $true)][string[]]$GitArgs)
+function Invoke-HarnessInstall {
+    param([string[]]$InstallArgs)
+    $helper = Join-Path $PSScriptRoot "lib\harness-install.mjs"
     $prevEap = $ErrorActionPreference
-    $ErrorActionPreference = "SilentlyContinue"
+    $ErrorActionPreference = "Continue"
     try {
-        & git -c core.autocrlf=false -c core.safecrlf=false @GitArgs 2>$null | Out-Null
-        return ($LASTEXITCODE -eq 0)
+        & node $helper @InstallArgs 2>&1 | ForEach-Object { Write-Host "$_" }
+        $exitCode = $LASTEXITCODE
     } finally {
         $ErrorActionPreference = $prevEap
     }
+    if ($exitCode -ne 0) { Write-Fail "harness-install $InstallArgs failed (exit $exitCode)" }
 }
 
 function Test-HarnessDistReady {
@@ -42,7 +46,9 @@ function Test-HarnessDistReady {
         "packages/envoy-harness/package.json",
         "packages/envoy-harness/dist/index.js",
         "packages/envoy-harness-adapter/dist/index.js",
-        "packages/envoy-harness-client/dist/index.js"
+        "packages/envoy-harness-client/dist/index.js",
+        "packages/agent-catalog/dist/index.js",
+        "packages/envoy-harness-ehui/dist/index.js"
     )
     foreach ($rel in $need) {
         if (-not (Test-Path (Join-Path $Dir $rel))) { return $false }
@@ -107,9 +113,7 @@ if (-not (Test-Path $HarnessDir)) {
         Write-Fail "git not found — cannot clone envoy-harness"
     }
     Write-Info "Cloning $RepoUrl -> $DefaultSibling"
-    if (-not (Invoke-GitQuiet clone --depth 1 $RepoUrl $DefaultSibling)) {
-        Write-Fail "git clone failed"
-    }
+    Invoke-HarnessInstall @("clone", $DefaultSibling, $RepoUrl)
     $HarnessDir = $DefaultSibling
 } elseif (-not (Test-Path (Join-Path $HarnessDir "packages/envoy-harness/package.json"))) {
     Write-Fail "$HarnessDir exists but is not an envoy-harness monorepo"
@@ -131,13 +135,19 @@ if (-not (Test-Path $DefaultSibling) -and ($HarnessDir -ne $DefaultSibling)) {
     Ensure-SiblingLink -Src $HarnessDir -Dest $DefaultSibling
 }
 
+if ($CloneOnly) {
+    $global:LASTEXITCODE = 0
+    return
+}
+
 if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
     Write-Info "Installing pnpm..."
-    npm install -g pnpm
+    npm install -g pnpm@10
     if ($LASTEXITCODE -ne 0) { Write-Fail "Could not install pnpm" }
 }
 
 if ($SkipBuild -and (Test-HarnessDistReady $HarnessDir)) {
+    Invoke-HarnessInstall @("link-mesh", $HarnessDir)
     Write-Ok "envoy-harness dist ready (-SkipBuild)"
     return
 }
@@ -146,28 +156,7 @@ if ($SkipBuild) {
 }
 
 Write-Info "pnpm install + build in $HarnessDir ..."
-Push-Location $HarnessDir
-try {
-    $prevEap = $ErrorActionPreference
-    $ErrorActionPreference = "SilentlyContinue"
-    pnpm install 2>&1 | Out-Null
-    if ($LASTEXITCODE -ne 0) { Write-Fail "pnpm install failed in envoy-harness" }
-    # Seed order breaks the peer↔harness cycle for stale Windows dist:
-    # process → peer (discovery exports) → harness → client, then full workspace.
-    pnpm --filter @envoymesh/envoy-process run build 2>&1 | Out-Null
-    if ($LASTEXITCODE -ne 0) { Write-Fail "envoy-process build failed" }
-    pnpm --filter @envoymesh/envoy-harness-peer run build 2>&1 | Out-Null
-    if ($LASTEXITCODE -ne 0) { Write-Fail "envoy-harness-peer build failed" }
-    pnpm --filter @envoymesh/envoy-harness run build 2>&1 | Out-Null
-    if ($LASTEXITCODE -ne 0) { Write-Fail "envoy-harness build failed" }
-    pnpm --filter @envoymesh/envoy-harness-client run build 2>&1 | Out-Null
-    if ($LASTEXITCODE -ne 0) { Write-Fail "envoy-harness-client build failed" }
-    pnpm -r run build 2>&1 | Out-Null
-    if ($LASTEXITCODE -ne 0) { Write-Fail "envoy-harness pnpm -r run build failed" }
-    $ErrorActionPreference = $prevEap
-} finally {
-    Pop-Location
-}
+Invoke-HarnessInstall @("install", $HarnessDir, "--build")
 
 if (-not (Test-HarnessDistReady $HarnessDir)) {
     Write-Fail "envoy-harness build did not produce expected dist/ entries"
